@@ -56,3 +56,4 @@ pull request and every push to `main`.
 
 - [Git and GitHub workflow](CONTRIBUTING.md)
 - [Vimeo and Nuevo integration handoff](docs/vimeo-nuevo-handoff.md)
+- [Decision records](docs/decisions/README.md)
