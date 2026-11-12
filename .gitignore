@@ -43,3 +43,4 @@ auth.json
 /public/fonts-manifest.dev.json
 _ide_helper.php
 Thumbs.db
+/.impeccable/config.local.json

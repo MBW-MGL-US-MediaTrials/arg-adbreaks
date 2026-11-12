@@ -45,6 +45,11 @@ php artisan boost:add-skill "https://github.com/pbakaus/impeccable/tree/<commit>
 Install from that exact folder; pointing at the repository root picks up test
 fixtures instead of the real skill.
 
+[PRODUCT.md](PRODUCT.md) records the product context Impeccable reads: users,
+purpose, constraints, and open decisions. Update it with `/impeccable init`
+when those facts change. `.github/hooks/impeccable.json` runs Impeccable's
+design checks after agent edits; settings live in `.impeccable/config.json`.
+
 ## Verification
 
 ```sh

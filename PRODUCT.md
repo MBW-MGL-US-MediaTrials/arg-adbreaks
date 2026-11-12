@@ -1,0 +1,48 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- **Survey participants** are redirected from an external survey engine into
+  the app, watch an assigned portion of a show, and return to the survey.
+- **The development team** uses internal tools to set up and operate the study.
+  These tools have not been built yet.
+
+## Product Purpose
+
+The app sits between survey-engine steps. It plays a portion of a show for a
+participant. When a completion trigger fires, it sends the participant back to
+the survey engine.
+
+Success means the participant gets through playback and back to the survey
+reliably, with no confusion or dead ends.
+
+## Operating Context
+
+- Participants arrive by redirect from the survey engine and leave by redirect
+  back to it.
+- Media is hosted on Vimeo and played with Video.js and the Nuevo plugin. See
+  [docs/vimeo-nuevo-handoff.md](docs/vimeo-nuevo-handoff.md).
+- The expected targets are current desktop and laptop browsers. Confirm the
+  exact browser and OS matrix before playback work.
+
+## Capabilities and Constraints
+
+- Participant data that can identify a person, such as an IP address, must
+  never be committed to the repository and must stay in ignored storage.
+- Open decision: whether returning to the survey is automatic when the
+  completion trigger fires or needs the participant to press a button.
+- Open decision: the design of Creative pods and test cells.
+- Open decision: the scope of the development team's tools.
+
+## Product Principles
+
+1. The participant's path is short and unambiguous: arrive, watch, return.
+2. Design stays minimal. The content and the task lead, not the interface.
+3. All development-team tools share one consistent look and feel.
+4. Protect participant privacy by default.
