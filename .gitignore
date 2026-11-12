@@ -37,7 +37,8 @@ auth.json
 /.cursor/
 /.idea
 /.nova
-/.vscode
+/.vscode/*
+!/.vscode/mcp.json
 /.zed
 /public/fonts-manifest.dev.json
 _ide_helper.php
