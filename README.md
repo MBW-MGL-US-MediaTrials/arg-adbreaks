@@ -3,8 +3,9 @@ This repo holds the laravel application for working with the media files and ser
 
 ## Local development
 
-The application uses Laravel 13 with SQLite by default. Install PHP 8.3 or
-newer, Composer, and a Node.js version supported by Vite 8 (20.19+ or 22.12+).
+The application uses Laravel 13 with SQLite by default. Install PHP 8.4.1 or
+newer (the locked Symfony 8 components require it), Composer, and a Node.js
+version supported by Vite 8 (20.19+ or 22.12+).
 
 From the repository root:
 
@@ -44,8 +45,12 @@ fixtures instead of the real skill.
 
 ```sh
 composer test
+vendor/bin/pint --test
 npm run build
 ```
+
+[CI](.github/workflows/ci.yml) runs these checks on PHP 8.4 and 8.5 for every
+pull request and every push to `main`.
 
 ## Contributor and integration guidance
 
