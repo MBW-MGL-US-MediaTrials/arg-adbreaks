@@ -28,6 +28,18 @@ Run `php artisan boost:update` to refresh the generated guidelines and skills.
 agent guidance as Markdown files in [.ai/guidelines/](.ai/guidelines/), then run
 `php artisan boost:update` to compose them into `AGENTS.md`.
 
+Third-party skills live in [.ai/skills/](.ai/skills/) and are linked into
+`.github/skills/`. The [Impeccable](https://impeccable.style) design skill is
+pinned to upstream commit `b4bff16` (v4.8.2) and covers UI design, critique,
+and audits. To update it, reinstall from a newer commit with `--force`:
+
+```sh
+php artisan boost:add-skill "https://github.com/pbakaus/impeccable/tree/<commit>/.github/skills/impeccable" --all --force
+```
+
+Install from that exact folder; pointing at the repository root picks up test
+fixtures instead of the real skill.
+
 ## Verification
 
 ```sh
