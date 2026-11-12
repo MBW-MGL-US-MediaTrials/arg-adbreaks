@@ -30,3 +30,8 @@ Run `php artisan boost:update` to refresh the generated guidelines and skills.
 composer test
 npm run build
 ```
+
+## Contributor and integration guidance
+
+- [Git and GitHub workflow](CONTRIBUTING.md)
+- [Vimeo and Nuevo integration handoff](docs/vimeo-nuevo-handoff.md)
