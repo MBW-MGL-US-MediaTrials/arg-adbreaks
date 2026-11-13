@@ -29,6 +29,12 @@ return [
             'issue' => 18,
         ],
         [
+            'label' => 'Player',
+            'description' => 'Scrub synced Content to find candidate Creative pod positions.',
+            'route' => 'dev.player.index',
+            'issue' => 21,
+        ],
+        [
             'label' => 'Creative pods',
             'description' => 'Scrub each Content and mark where its Creative pods play.',
             'route' => null,

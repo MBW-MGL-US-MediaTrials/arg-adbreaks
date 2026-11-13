@@ -16,6 +16,9 @@
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @isset($head)
+            {{ $head }}
+        @endisset
     </head>
     <body class="min-h-screen bg-graphite-950 font-sans text-graphite-100 antialiased">
         <a
@@ -81,5 +84,9 @@
 
             {{ $slot }}
         </main>
+
+        @isset($scripts)
+            {!! $scripts !!}
+        @endisset
     </body>
 </html>

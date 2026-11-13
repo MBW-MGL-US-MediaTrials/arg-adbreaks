@@ -10,8 +10,8 @@ verified in this repository.
 
 Carry forward integration knowledge, not the old application architecture.
 This repository implements the server-side Vimeo API client and catalog
-synchronization described below. The Video.js/Nuevo playback integration is
-not implemented.
+synchronization described below, plus a development-only Content scrub player.
+Participant playback and completion behavior are not implemented here.
 
 ## Project baseline
 
@@ -151,6 +151,13 @@ Validate the player element, `window.videojs`, the license value, and
 `player.nuevo`; missing dependencies must produce explicit errors. Reuse this
 small boundary rather than copying the old participant playback runtime.
 
+The development scrub page uses the `license` Video.js initialization option
+and then calls `player.nuevo()` without plugin-specific options. This setup,
+including the requirement to load the Video.js and Nuevo scripts in `<body>`,
+is documented by [Nuevo Player Setup](https://www.nuevodevel.com/nuevo/doc).
+The page's `vjs-fluid`, `controls`, and `playsinline` attributes follow that
+setup. Do not add other Nuevo options unless a feature needs them.
+
 The source license endpoint safely serialized JavaScript defining
 `window.licenseKey`, set a JavaScript content type, disabled caching, and failed
 on missing configuration. The browser-visible player license is distinct from
@@ -203,7 +210,7 @@ is not assumed necessary.
 1. Configure the approved Content and Creative API folder URIs.
 2. Verify catalog discovery with `php artisan media:sync`.
 3. Confirm Nuevo licensing and the playback/browser baseline.
-4. Build a minimal standalone Nuevo browser player.
+4. Build a minimal standalone Nuevo scrub player for development.
 5. Implement the accepted Creative pod and test-cell model in this repository.
 6. Validate the agreed browser/OS matrix.
 
@@ -212,7 +219,9 @@ independently of Creative pods, test cells, surveys, and casting.
 
 ### Acceptance criteria
 
-- Start, pause, seek, volume, fullscreen, and completion work across the matrix.
+- The development scrub player supports start, pause, seek, volume, and
+  fullscreen. It has no completion action or survey redirect; those behaviors
+  belong to participant playback work.
 - HLS and any intended MP4 fallback are exercised separately.
 - Permission, processing, missing-source, expired-link, and playback errors
   produce actionable failures.

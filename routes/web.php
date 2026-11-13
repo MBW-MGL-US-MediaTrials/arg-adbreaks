@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
+use App\Http\Controllers\Dev\PlayerController;
 use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,7 @@ Route::prefix('dev')
     ->name('dev.')
     ->group(function (): void {
         Route::view('/', 'dev.index')->name('index');
+        Route::get('/player', [PlayerController::class, 'index'])->name('player.index');
 
         Route::prefix('catalog')
             ->name('catalog.')

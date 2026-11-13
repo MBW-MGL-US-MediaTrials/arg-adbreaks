@@ -1,6 +1,10 @@
+import { initializeNuevoPlayer } from './nuevo-player.js';
+
 const POLL_INTERVAL_MS = 3000;
 
 const syncRun = document.querySelector('[data-sync-run-url]');
+
+document.querySelectorAll('[data-nuevo-player]').forEach(initializeNuevoPlayer);
 
 if (syncRun) {
     const poll = async () => {
