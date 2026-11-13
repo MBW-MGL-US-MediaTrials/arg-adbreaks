@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\CreativePodController;
+use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,7 @@ Route::get('/', function () {
 });
 
 Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
+Route::get('/pause-creatives/{pauseCreative:key}/image', [PauseCreativeController::class, 'image'])->name('pause-creatives.image');
 
 Route::prefix('dev')
     ->name('dev.')
@@ -34,5 +36,14 @@ Route::prefix('dev')
                 Route::post('/{mediaAsset}', [CreativePodController::class, 'store'])->name('store');
                 Route::patch('/{mediaAsset}/{creativePod}', [CreativePodController::class, 'update'])->name('update');
                 Route::delete('/{mediaAsset}/{creativePod}', [CreativePodController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('pause-creatives')
+            ->name('pause-creatives.')
+            ->group(function (): void {
+                Route::get('/', [PauseCreativeController::class, 'index'])->name('index');
+                Route::post('/', [PauseCreativeController::class, 'store'])->name('store');
+                Route::patch('/{pauseCreative}', [PauseCreativeController::class, 'update'])->name('update');
+                Route::delete('/{pauseCreative}', [PauseCreativeController::class, 'destroy'])->name('destroy');
             });
     });

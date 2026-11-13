@@ -35,6 +35,12 @@ return [
             'issue' => 25,
         ],
         [
+            'label' => 'Pause Creatives',
+            'description' => 'Upload the image each test cell shows when a participant pauses.',
+            'route' => 'dev.pause-creatives.index',
+            'issue' => 29,
+        ],
+        [
             'label' => 'Test cells',
             'description' => 'Choose the Creatives for each pod position and the pause Creative.',
             'route' => null,

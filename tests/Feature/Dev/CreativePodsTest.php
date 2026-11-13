@@ -17,7 +17,7 @@ class CreativePodsTest extends TestCase
     public function test_page_lists_only_content_and_uses_the_default_source(): void
     {
         $content = MediaAsset::factory()->content()->create(['title' => 'Big Buck Bunny']);
-        $creative = MediaAsset::factory()->creative()->create(['title' => 'Pause Creative']);
+        $creative = MediaAsset::factory()->creative()->create(['title' => 'Brand Creative']);
 
         $content->sources()->create([
             'source_key' => 'hls',
@@ -36,7 +36,7 @@ class CreativePodsTest extends TestCase
             ->assertSee('Big Buck Bunny')
             ->assertSee('value="hls" selected', false)
             ->assertSee('<source src="https://media.example.test/bunny.m3u8" type="application/x-mpegURL">', false)
-            ->assertDontSee('Pause Creative');
+            ->assertDontSee('Brand Creative');
     }
 
     public function test_page_can_select_an_alternate_source_for_the_content(): void
