@@ -65,8 +65,11 @@ with a visible warning. If a token is configured and Vimeo fails, the command
 reports the failure instead of succeeding silently; the restored setup stays
 in place and the refresh can be retried.
 
-Not implemented yet: the ordered CSV import and save, the refresh step inside
-seeding, and the scheduled expiry-aware refresh. Today `php artisan media:sync`
-refreshes the full catalog and must be run by hand after seeding. Tests must
-cover clean CSV restoration, repeat seeding, the refresh step with faked
-Vimeo responses, and refresh failure.
+Implemented: the ordered CSV import and save for the catalog
+(`010_media_assets.csv`, with validation that reports file and line), covered by
+tests for clean restoration, repeat seeding, and malformed rows.
+
+Not implemented yet: the refresh step inside seeding and the scheduled
+expiry-aware refresh. Until then, run a catalog sync (the `/dev/catalog` button
+or `php artisan media:sync`) after seeding to create playback links. Tests must
+cover the refresh step with faked Vimeo responses and refresh failure.

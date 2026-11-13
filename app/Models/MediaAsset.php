@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'vimeo_modified_at',
     'is_active',
     'is_missing_from_vimeo',
+    'synced_at',
 ])]
 class MediaAsset extends Model
 {
@@ -52,6 +53,7 @@ class MediaAsset extends Model
             'vimeo_modified_at' => 'datetime',
             'is_active' => 'boolean',
             'is_missing_from_vimeo' => 'boolean',
+            'synced_at' => 'datetime',
         ];
     }
 }

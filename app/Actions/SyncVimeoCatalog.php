@@ -6,13 +6,17 @@ namespace App\Actions;
 
 use App\Models\MediaAsset;
 use App\Models\MediaSource;
+use App\Support\MediaAssetCatalogCsv;
 use App\Support\VimeoCatalogScanner;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class SyncVimeoCatalog
 {
-    public function __construct(private VimeoCatalogScanner $scanner) {}
+    public function __construct(
+        private VimeoCatalogScanner $scanner,
+        private MediaAssetCatalogCsv $catalogCsv,
+    ) {}
 
     /**
      * @return array{scanned: int, created: int, updated: int, unchanged: int, missing: int}
@@ -26,7 +30,9 @@ class SyncVimeoCatalog
             ->keyBy('vimeo_video_id');
         $discoveredVimeoIds = array_fill_keys(array_column($videos, 'vimeo_video_id'), true);
 
-        return DB::transaction(function () use ($videos, $assetsByVimeoId, $discoveredVimeoIds): array {
+        $syncedAt = now();
+
+        return DB::transaction(function () use ($videos, $assetsByVimeoId, $discoveredVimeoIds, $syncedAt): array {
             $counts = [
                 'scanned' => count($videos),
                 'created' => 0,
@@ -66,6 +72,7 @@ class SyncVimeoCatalog
                 ]);
 
                 $assetChanged = $asset->isDirty();
+                $asset->synced_at = $syncedAt;
                 $asset->save();
                 $sourcesChanged = $this->syncSources($asset, $video);
 
@@ -76,6 +83,8 @@ class SyncVimeoCatalog
                 };
                 $counts[$outcome]++;
             }
+
+            $this->catalogCsv->write();
 
             return $counts;
         });

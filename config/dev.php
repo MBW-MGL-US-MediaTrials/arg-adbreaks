@@ -25,7 +25,7 @@ return [
         [
             'label' => 'Catalog',
             'description' => 'Browse the Content and Creative synced from Vimeo.',
-            'route' => null,
+            'route' => 'dev.catalog.index',
             'issue' => 18,
         ],
         [
@@ -47,6 +47,19 @@ return [
             'issue' => 33,
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Seed data
+    |--------------------------------------------------------------------------
+    |
+    | Approved study setup is committed as ordered CSV files in this directory
+    | (decisions 0005 and 0006). Setup tools write these files on every save,
+    | and DatabaseSeeder restores them.
+    |
+    */
+
+    'seed_data_path' => database_path('seeders/data'),
 
     'issues_url' => 'https://github.com/MBW-MGL-US-MediaTrials/Netflix-BrandXContent-2026-Laravel/issues',
 

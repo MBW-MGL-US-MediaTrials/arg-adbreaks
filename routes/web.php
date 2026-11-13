@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Dev\CatalogController;
+use App\Http\Controllers\Dev\CatalogSyncController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -10,4 +12,13 @@ Route::prefix('dev')
     ->name('dev.')
     ->group(function (): void {
         Route::view('/', 'dev.index')->name('index');
+
+        Route::prefix('catalog')
+            ->name('catalog.')
+            ->group(function (): void {
+                Route::get('/', [CatalogController::class, 'index'])->name('index');
+                Route::patch('/assets/{mediaAsset}', [CatalogController::class, 'update'])->name('update');
+                Route::post('/sync-runs', [CatalogSyncController::class, 'store'])->name('sync-runs.store');
+                Route::get('/sync-runs/{mediaSyncRun}', [CatalogSyncController::class, 'show'])->name('sync-runs.show');
+            });
     });

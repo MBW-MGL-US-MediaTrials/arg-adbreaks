@@ -55,10 +55,9 @@ and obtain explicit approval before resetting the owner's database; never use
 it on a shared or live study database. Normal provisioning and deployment use
 `php artisan migrate --seed` with environment-supplied credentials.
 
-The current `MediaAssetSeeder` calls the live Vimeo importer; it is not an
-offline snapshot of approved setup. The catalog work in #18 must add the
-durable seed-data workflow while retaining one implementation of Vimeo
-discovery and synchronization. Pod and test-cell tooling must follow the same
-rule. The exact UI mechanism for writing or exporting seed data still needs
-agreement before implementation. Decision 0006 refines the format and the
-playback-link refresh.
+Implemented for the catalog (#18): `MediaAssetSeeder` restores
+`database/seeders/data/010_media_assets.csv` without calling Vimeo, and every
+catalog sync or catalog save rewrites that file in the same transaction as the
+database change. There is still one implementation of Vimeo discovery and
+synchronization. Pod and test-cell tooling must follow the same rule. Decision
+0006 refines the format and the playback-link refresh.

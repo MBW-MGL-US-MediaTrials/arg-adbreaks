@@ -42,9 +42,11 @@ bootstrap credentials fail explicitly; no password is built into the codebase.
 Use a strong, unique password outside local development.
 
 Plain `php artisan migrate` does not run seeders. Deployment must explicitly use
-`migrate --seed` or `db:seed`. Today the default seeder does not call Vimeo;
-catalog imports are an explicit `media:sync` or `MediaAssetSeeder` operation.
-See [Reproducible study setup](#reproducible-study-setup) for the planned
+`migrate --seed` or `db:seed`. The default seeder never calls Vimeo: it
+restores the committed catalog CSV. Importing from Vimeo is the **Sync with
+Vimeo** button on `/dev/catalog` (a queued job, so `composer run dev` must be
+running) or `php artisan media:sync`. See
+[Reproducible study setup](#reproducible-study-setup) for the planned
 playback-link refresh during seeding.
 
 ### Reproducible study setup
@@ -69,21 +71,28 @@ against a shared or live study database. On an existing deployment, use
 
 Restoring the approved setup must not depend on Vimeo. Credentials remain
 environment-supplied; signed playback links and participant/runtime data are
-not seed data. The committed catalog snapshot and setup-save workflow are
-requirements for the upcoming tools, not implemented features of the current
-live importer.
+not seed data.
 
-The chosen format is ordered CSV files under `database/seeders/`, with numeric
+The chosen format is ordered CSV files in `database/seeders/data/`, with numeric
 filename prefixes defining dependency order. Setup saves must preserve those
 files for review and commit. Seed stable Vimeo IDs and API/folder locations,
 not signed playback links. See
 [decision 0006](docs/decisions/0006-ordered-csv-seeds-and-playback-refresh.md).
 
+The catalog is the first dataset: `010_media_assets.csv`. Every catalog sync
+and every title or active-state save on `/dev/catalog` rewrites it, in the same
+database transaction, so the database and the file never disagree. Review the
+diff and commit it with the change. `MediaAssetSeeder` restores it, upserting
+by Vimeo video ID and stopping with the file name and line number on a malformed
+row. Tests write to a temporary copy (see `tests/TestCase.php`), never the
+committed file.
+
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording
 each link's expiry. Without a Vimeo token the refresh is skipped with a warning.
 A scheduled job will renew links before they expire. Schema migration files
-never call Vimeo. Until this is built, run `php artisan media:sync` by hand
+never call Vimeo. Until this is built, restored assets have no playback links:
+select **Sync with Vimeo** on `/dev/catalog` (or run `php artisan media:sync`)
 after seeding.
 
 ## Laravel Boost

@@ -86,18 +86,14 @@ than being treated as an empty folder.
 Missing assets are retained and flagged so they are not confused with entries
 currently present in Vimeo.
 
-The regular `DatabaseSeeder` stays offline. To explicitly import the external
-catalog during database seeding, run
-`php artisan db:seed --class=MediaAssetSeeder`; alternatively, use
-`php artisan media:sync` for subsequent synchronization.
-
-[Decision 0005](decisions/0005-reproducible-study-setup.md) now requires
-approved catalog identity, durable metadata, and application-owned setup to
-be preserved in committed seed data and restored by default seeding without
-depending on Vimeo. The current live importer does not yet implement that
-snapshot workflow; #18 must account for it. Keep expiring playback links out of
-committed data; [decision 0006](decisions/0006-ordered-csv-seeds-and-playback-refresh.md)
-has `migrate --seed` refresh them for seeded assets after restoring setup.
+The regular `DatabaseSeeder` stays offline: `MediaAssetSeeder` restores the
+committed catalog CSV
+([decision 0005](decisions/0005-reproducible-study-setup.md)). Import from
+Vimeo with **Sync with Vimeo** on `/dev/catalog`, which queues the sync and
+shows its result, or with `php artisan media:sync`. Both rewrite the CSV. Keep
+expiring playback links out of committed data;
+[decision 0006](decisions/0006-ordered-csv-seeds-and-playback-refresh.md) has
+`migrate --seed` refresh them for seeded assets after restoring setup.
 
 ### Sources and lifetime
 
