@@ -1,10 +1,18 @@
+import { initializeCreativePodMarker } from './creative-pod-marker.js';
 import { initializeNuevoPlayer } from './nuevo-player.js';
 
 const POLL_INTERVAL_MS = 3000;
 
 const syncRun = document.querySelector('[data-sync-run-url]');
 
-document.querySelectorAll('[data-nuevo-player]').forEach(initializeNuevoPlayer);
+document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
+    const player = initializeNuevoPlayer(root);
+    const marker = root.closest('[data-creative-pod-marker]');
+
+    if (player && marker) {
+        initializeCreativePodMarker(marker, player);
+    }
+});
 
 if (syncRun) {
     const poll = async () => {

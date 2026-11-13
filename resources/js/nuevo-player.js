@@ -5,6 +5,9 @@ const playbackErrors = {
     4: 'No compatible playback source was found. Try another source or sync the catalog to refresh the playback link.',
 };
 
+/**
+ * @returns {object|null} The Video.js player, or null when it could not start (the reason is shown in the root).
+ */
 export function initializeNuevoPlayer(root) {
     const video = root.querySelector('video');
     const status = root.querySelector('[data-player-error]');
@@ -23,25 +26,25 @@ export function initializeNuevoPlayer(root) {
     if (!(video instanceof HTMLVideoElement)) {
         showError('The player video element is missing.');
 
-        return;
+        return null;
     }
 
     if (!(status instanceof HTMLElement)) {
         console.error('The player error message element is missing.');
 
-        return;
+        return null;
     }
 
     if (typeof window.videojs !== 'function') {
         showError('Video.js did not load. Check the local player files and reload this page.');
 
-        return;
+        return null;
     }
 
     if (typeof window.nuevoLicenseKey !== 'string' || window.nuevoLicenseKey.trim() === '') {
         showError('The Nuevo license did not load. Check NUEVO_LICENSE_KEY for this site and reload.');
 
-        return;
+        return null;
     }
 
     let player;
@@ -58,7 +61,7 @@ export function initializeNuevoPlayer(root) {
             player.dispose();
             showError('Nuevo did not load. Check the local plugin file and reload this page.');
 
-            return;
+            return null;
         }
 
         player.nuevo();
@@ -70,8 +73,12 @@ export function initializeNuevoPlayer(root) {
             status.hidden = true;
             status.textContent = '';
         });
+
+        return player;
     } catch {
         player?.dispose();
         showError('The player could not be initialized. Check the Video.js and Nuevo files, then reload.');
+
+        return null;
     }
 }

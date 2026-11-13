@@ -91,7 +91,9 @@ Creative pod positions follow in `020_creative_pods.csv`: one row per pod with
 the Content's Vimeo video ID, position (1..n) and `at_seconds` (millisecond
 precision). `CreativePodSeeder` makes the table match the file exactly, and
 rejects rows for unknown or non-Content videos, gaps in positions, times that do
-not increase, and times at or past the end of the video.
+not increase, and times at or past the end of the video. The `/dev/creative-pods`
+page writes this file and the database together on every mark, edit, or delete,
+then reads both back and reports an error if either differs.
 
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording

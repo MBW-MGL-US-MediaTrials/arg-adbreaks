@@ -10,7 +10,8 @@ verified in this repository.
 
 Carry forward integration knowledge, not the old application architecture.
 This repository implements the server-side Vimeo API client and catalog
-synchronization described below, plus a development-only Content scrub player.
+synchronization described below, plus the development-only Creative pods page
+(`/dev/creative-pods`), where the Content scrub player now lives.
 Participant playback and completion behavior are not implemented here.
 
 ## Project baseline
@@ -191,8 +192,9 @@ failures.
 ## Creative pods and test cells
 
 The data model is recorded in
-[decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Its
-implementation remains in the follow-up schema and tooling issues. Retain the
+[decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
+pod positions are marked on `/dev/creative-pods` and stored in
+`020_creative_pods.csv`; test cells remain in follow-up issues. Retain the
 study vocabulary, not the old scheduling or delivery mechanisms:
 
 - **Content:** the primary video.

@@ -29,6 +29,8 @@ abstract class SeedCsv
     }
 
     /**
+     * Writes the rows, then reads the file back and fails unless it holds exactly what was written.
+     *
      * @param  iterable<list<string|int|float|null>>  $rows
      *
      * @throws RuntimeException
@@ -37,6 +39,7 @@ abstract class SeedCsv
     {
         $path = $this->path();
         $temporary = $path.'.'.bin2hex(random_bytes(6)).'.tmp';
+        $written = [$this->columns()];
 
         try {
             File::ensureDirectoryExists(dirname($path));
@@ -51,6 +54,7 @@ abstract class SeedCsv
 
                 foreach ($rows as $row) {
                     fputcsv($handle, $row, escape: '');
+                    $written[] = array_map(fn (string|int|float|null $value): string => (string) $value, $row);
                 }
             } finally {
                 fclose($handle);
@@ -59,10 +63,38 @@ abstract class SeedCsv
             if (! rename($temporary, $path)) {
                 throw new RuntimeException("Could not replace {$path}.");
             }
+
+            if ($this->rawRows($path) !== $written) {
+                throw new RuntimeException('the file read back does not match the rows written.');
+            }
         } catch (Throwable $exception) {
             File::delete($temporary);
 
             throw new RuntimeException("Could not write the seed file {$this->fileName()}: {$exception->getMessage()}", previous: $exception);
+        }
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    private function rawRows(string $path): array
+    {
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            throw new RuntimeException("Could not reopen {$path}.");
+        }
+
+        try {
+            $rows = [];
+
+            while (($values = fgetcsv($handle, escape: '')) !== false) {
+                $rows[] = array_map(fn (?string $value): string => (string) $value, $values);
+            }
+
+            return $rows;
+        } finally {
+            fclose($handle);
         }
     }
 

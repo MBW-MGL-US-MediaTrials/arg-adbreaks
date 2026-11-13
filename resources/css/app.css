@@ -16,6 +16,8 @@
     --color-graphite-100: oklch(0.94 0.004 255);
     --color-playhead: oklch(0.74 0.13 245);
     --color-caution: oklch(0.82 0.14 75);
+    /* Label colour reserved for Creative pod positions. */
+    --color-pod: oklch(0.76 0.15 340);
 }
 
 @layer base {
@@ -35,5 +37,20 @@
         outline: 2px solid var(--color-playhead);
         outline-offset: 2px;
         border-radius: 2px;
+    }
+}
+
+@layer components {
+    /* Pod positions drawn on the Video.js progress bar by creative-pod-marker.js. */
+    .creative-pod-tick {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 3px;
+        margin-left: -1.5px;
+        background-color: var(--color-pod);
+        border-radius: 1px;
+        pointer-events: none;
+        z-index: 2;
     }
 }

@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
-use App\Http\Controllers\Dev\PlayerController;
+use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,7 +16,6 @@ Route::prefix('dev')
     ->name('dev.')
     ->group(function (): void {
         Route::view('/', 'dev.index')->name('index');
-        Route::get('/player', [PlayerController::class, 'index'])->name('player.index');
 
         Route::prefix('catalog')
             ->name('catalog.')
@@ -25,5 +24,15 @@ Route::prefix('dev')
                 Route::patch('/assets/{mediaAsset}', [CatalogController::class, 'update'])->name('update');
                 Route::post('/sync-runs', [CatalogSyncController::class, 'store'])->name('sync-runs.store');
                 Route::get('/sync-runs/{mediaSyncRun}', [CatalogSyncController::class, 'show'])->name('sync-runs.show');
+            });
+
+        Route::prefix('creative-pods')
+            ->name('creative-pods.')
+            ->scopeBindings()
+            ->group(function (): void {
+                Route::get('/', [CreativePodController::class, 'index'])->name('index');
+                Route::post('/{mediaAsset}', [CreativePodController::class, 'store'])->name('store');
+                Route::patch('/{mediaAsset}/{creativePod}', [CreativePodController::class, 'update'])->name('update');
+                Route::delete('/{mediaAsset}/{creativePod}', [CreativePodController::class, 'destroy'])->name('destroy');
             });
     });
