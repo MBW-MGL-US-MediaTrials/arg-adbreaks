@@ -127,8 +127,10 @@ confirm coverage for deployment and development hostnames. Do not reuse the
 earlier project's license or vendor files without authorization.
 
 The inspected distribution reportedly bundled Nuevo 15.2.5 with Video.js
-8.23.9. These are reference versions, not dependency pins. Verify the supplied
-distribution's compatibility and streaming support.
+8.23.9. This repository uses the owner-supplied Nuevo 15.7.0 with Video.js
+8.24.0. The files live in `public/vendor/videojs-nuevo/`, and the license
+endpoint is `GET /nuevo/license.js`
+([decision 0007](decisions/0007-nuevo-vendor-files-and-license.md)).
 
 Serve authorized prebuilt vendor assets locally and leave them unmodified.
 Keep application JavaScript and CSS separate and build them through Vite.

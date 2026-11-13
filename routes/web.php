@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
+use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
 
 Route::prefix('dev')
     ->name('dev.')

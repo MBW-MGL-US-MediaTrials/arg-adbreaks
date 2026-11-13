@@ -28,6 +28,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'nuevo' => [
+        'license_key' => env('NUEVO_LICENSE_KEY'),
+    ],
+
     'vimeo' => [
         'access_token' => env('VIMEO_ACCESS_TOKEN'),
         'content_folder_uri' => env('VIMEO_CONTENT_FOLDER_URI'),
