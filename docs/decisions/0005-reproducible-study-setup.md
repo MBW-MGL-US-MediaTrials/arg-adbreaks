@@ -36,12 +36,12 @@ only durable record.
 - Review the generated diff, commit approved configuration, and share it through
   the normal Git workflow. Saving in a tool does not authorize an automatic
   commit or push, nor does it mean the setup has been approved.
-- Default seeding must restore the committed configuration offline and be
+- Restoring the committed configuration must not depend on Vimeo, and must be
   repeatable without duplicating entities or losing approved relationships.
   Include setup seeders in the normal `DatabaseSeeder` path as they are built.
 - Keep secrets, signed/expiring playback URLs, participant records, telemetry,
-  and sync-job history out of committed setup. Refresh Vimeo delivery sources
-  separately; seeding alone does not establish playback readiness.
+  and sync-job history out of committed setup. The seed run refreshes playback
+  links after restoring setup ([decision 0006](0006-ordered-csv-seeds-and-playback-refresh.md)).
 
 ## Consequences
 
@@ -60,4 +60,5 @@ offline snapshot of approved setup. The catalog work in #18 must add the
 durable seed-data workflow while retaining one implementation of Vimeo
 discovery and synchronization. Pod and test-cell tooling must follow the same
 rule. The exact UI mechanism for writing or exporting seed data still needs
-agreement before implementation.
+agreement before implementation. Decision 0006 refines the format and the
+playback-link refresh.

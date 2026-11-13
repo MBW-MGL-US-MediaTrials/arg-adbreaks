@@ -10,14 +10,16 @@
 [Decision 0005](0005-reproducible-study-setup.md) requires reproducible,
 version-controlled setup. The owner clarified the preferred format: CSV files
 in the seeders directory, with filenames determining dependency order. The
-owner considered committing expiring Vimeo links, then preferred preserving
-stable Vimeo locations while fetching temporary playback access separately.
+owner considered committing expiring Vimeo links, then preferred committing
+stable Vimeo locations and having the migrate-and-seed command refresh the
+temporary playback links, so a new machine is ready to play without a separate
+manual Vimeo step.
 
 ## Options considered
 
 - Commit signed playback URLs with expiry metadata alongside stable setup.
-- Commit ordered CSV setup with stable Vimeo identity, and manage expiring
-  playback access separately in the runtime database.
+- Commit ordered CSV setup with stable Vimeo identity, and refresh expiring
+  playback links as part of `php artisan migrate --seed`.
 
 ## Decision
 
@@ -38,28 +40,33 @@ Use the second option, building on decision 0005:
   Store temporary playback sources and their known expiry/refresh state in the
   runtime database. Use provider expiry information where available; do not
   invent a guaranteed lifetime when the provider does not supply one.
-- Refresh missing or expiring playback sources after seeding, and provide
-  scheduled expiry-aware refresh. Keep that operation separate from schema
-  migrations so a Vimeo outage cannot prevent database structure/setup
-  restoration.
+- `php artisan migrate --seed` (and `migrate:fresh --seed`) provisions the
+  whole application: schema migrations run, `DatabaseSeeder` restores the CSV
+  setup, and then the seed run refreshes playback links for the seeded Vimeo
+  assets. Schema migration files themselves never call Vimeo; the refresh is
+  the final step of the seed phase of the same command.
+- The refresh only renews playback links for assets already in the seed data.
+  Discovering new videos in the Vimeo folders remains the catalog sync's job.
+- Record each playback link's expiry, and run a scheduled refresh that renews
+  links before they expire.
 
 ## Consequences
 
-Fresh migrate-and-seed restores approved study setup without an external API.
-Playback on a new machine still requires Vimeo access to acquire current
-delivery links; stable Vimeo identity alone is not a playable source.
-Environment-supplied credentials are required for that separate operation.
-
-The current commands can be invoked in sequence:
+On a new machine, configure the Vimeo token and run:
 
 ```sh
 php artisan migrate --seed
-php artisan media:sync
 ```
 
-Currently `media:sync` refreshes the full catalog, not only expired sources.
-Ordered CSV import/save and expiry-aware scheduling remain implementation work
-for catalog and playback tooling. The eventual provisioning workflow should
-make the separate refresh step convenient without hiding failures or running
-network requests inside migrations. Tests must cover clean CSV restoration,
-repeat seeding, and playback-source refresh failure independently.
+The approved setup is restored from the CSV files first, so it never depends on
+Vimeo. The refresh step then makes the seeded assets playable. If no Vimeo
+token is configured (for example, in automated tests), the refresh is skipped
+with a visible warning. If a token is configured and Vimeo fails, the command
+reports the failure instead of succeeding silently; the restored setup stays
+in place and the refresh can be retried.
+
+Not implemented yet: the ordered CSV import and save, the refresh step inside
+seeding, and the scheduled expiry-aware refresh. Today `php artisan media:sync`
+refreshes the full catalog and must be run by hand after seeding. Tests must
+cover clean CSV restoration, repeat seeding, the refresh step with faked
+Vimeo responses, and refresh failure.

@@ -93,10 +93,11 @@ catalog during database seeding, run
 
 [Decision 0005](decisions/0005-reproducible-study-setup.md) now requires
 approved catalog identity, durable metadata, and application-owned setup to
-be preserved in committed seed data and restored offline by default seeding.
-The current live importer does not yet implement that snapshot workflow; #18
-must account for it. Keep expiring playback sources outside committed data and
-refresh them separately.
+be preserved in committed seed data and restored by default seeding without
+depending on Vimeo. The current live importer does not yet implement that
+snapshot workflow; #18 must account for it. Keep expiring playback links out of
+committed data; [decision 0006](decisions/0006-ordered-csv-seeds-and-playback-refresh.md)
+has `migrate --seed` refresh them for seeded assets after restoring setup.
 
 ### Sources and lifetime
 

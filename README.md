@@ -42,8 +42,10 @@ bootstrap credentials fail explicitly; no password is built into the codebase.
 Use a strong, unique password outside local development.
 
 Plain `php artisan migrate` does not run seeders. Deployment must explicitly use
-`migrate --seed` or `db:seed`. The default seeder stays offline; Vimeo catalog
-imports remain an explicit `media:sync` or `MediaAssetSeeder` operation.
+`migrate --seed` or `db:seed`. Today the default seeder does not call Vimeo;
+catalog imports are an explicit `media:sync` or `MediaAssetSeeder` operation.
+See [Reproducible study setup](#reproducible-study-setup) for the planned
+playback-link refresh during seeding.
 
 ### Reproducible study setup
 
@@ -65,22 +67,24 @@ obtain explicit approval before resetting the owner's database. Never run this
 against a shared or live study database. On an existing deployment, use
 `php artisan migrate --seed` instead.
 
-Fresh seeding must restore the approved setup without Vimeo access. Credentials
-remain environment-supplied; signed playback links and participant/runtime data
-are not seed data. Refresh Vimeo sources separately when playback is needed.
-The committed catalog snapshot and setup-save/export workflow are requirements
-for the upcoming tools, not implemented features of the current live importer.
+Restoring the approved setup must not depend on Vimeo. Credentials remain
+environment-supplied; signed playback links and participant/runtime data are
+not seed data. The committed catalog snapshot and setup-save workflow are
+requirements for the upcoming tools, not implemented features of the current
+live importer.
 
 The chosen format is ordered CSV files under `database/seeders/`, with numeric
 filename prefixes defining dependency order. Setup saves must preserve those
-files for review and commit. Seed stable Vimeo IDs and API/folder locations;
-fetch signed delivery links separately after seeding. Playback expiry metadata
-belongs in the runtime database, with scheduled refresh planned for missing or
-expiring sources. See [decision 0006](docs/decisions/0006-ordered-csv-seeds-and-playback-refresh.md).
+files for review and commit. Seed stable Vimeo IDs and API/folder locations,
+not signed playback links. See
+[decision 0006](docs/decisions/0006-ordered-csv-seeds-and-playback-refresh.md).
 
-Schema migrations must not call Vimeo. For now, `php artisan media:sync` is the
-explicit full-catalog/source refresh command to run after `migrate --seed`;
-the ordered CSV workflow and expiry-aware scheduling are not implemented yet.
+Planned provisioning is a single command: `php artisan migrate --seed` restores
+the CSV setup, then refreshes playback links for the seeded assets, recording
+each link's expiry. Without a Vimeo token the refresh is skipped with a warning.
+A scheduled job will renew links before they expire. Schema migration files
+never call Vimeo. Until this is built, run `php artisan media:sync` by hand
+after seeding.
 
 ## Laravel Boost
 
