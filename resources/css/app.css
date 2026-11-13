@@ -6,4 +6,34 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Dev tools: an editing-suite workspace of graphite panels and 1px seams. */
+    --color-graphite-950: oklch(0.17 0.006 255);
+    --color-graphite-900: oklch(0.205 0.007 255);
+    --color-graphite-800: oklch(0.25 0.008 255);
+    --color-graphite-700: oklch(0.32 0.009 255);
+    --color-graphite-400: oklch(0.72 0.012 255);
+    --color-graphite-100: oklch(0.94 0.004 255);
+    --color-playhead: oklch(0.74 0.13 245);
+    --color-caution: oklch(0.82 0.14 75);
+}
+
+@layer base {
+    .dev-shell {
+        color-scheme: dark;
+        scrollbar-color: var(--color-graphite-700) var(--color-graphite-950);
+        caret-color: var(--color-playhead);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dev-shell ::selection {
+        background-color: oklch(0.74 0.13 245 / 0.35);
+        color: var(--color-white);
+    }
+
+    .dev-shell :focus-visible {
+        outline: 2px solid var(--color-playhead);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
 }
