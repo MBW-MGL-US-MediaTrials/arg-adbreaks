@@ -15,7 +15,7 @@ class DatabaseSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_database_seeder_creates_an_admin_sign_in_without_vimeo_access(): void
+    public function test_database_seeder_creates_the_admin_account_without_vimeo_access(): void
     {
         $this->configureAdmin();
         Http::preventStrayRequests();
@@ -26,9 +26,6 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame('setup-admin@example.test', $user->email);
         $this->assertTrue(Hash::check('bootstrap-password', $user->password));
         $this->assertDatabaseCount('media_assets', 0);
-        $this->withBasicAuth('setup-admin', 'bootstrap-password')
-            ->get(route('dev.index'))
-            ->assertOk();
     }
 
     public function test_reseeding_does_not_duplicate_the_admin_or_reset_its_password(): void

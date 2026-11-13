@@ -34,15 +34,15 @@ Use three route areas:
 
 | Area | Prefix | Audience | Access |
 |---|---|---|---|
-| Setup tools | `/dev` | Development team, laptops | HTTP basic auth against the users table |
+| Setup tools | `/dev` | Development team, laptops | None while the tools run only locally; add access control before any shared deployment |
 | Monitoring | `/admin` | Development team while the study runs | To be decided with the monitoring epic |
 | Participant | Decided with the survey contract (#4) | Survey panelists, phones and laptops | Survey handoff |
 
 Every `/dev` page renders inside the shared `<x-dev.layout>` component and is
 registered in `config/dev.php`. The registry is the only source for the
 navigation bar and the `/dev` overview, so every tool is listed in one place.
-Each development-team member gets their own sign-in through
-`php artisan dev:user {email}`.
+Team accounts can still be created with `php artisan dev:user {email}` for when
+access control returns.
 
 Each capability, such as the video player, the Vimeo client, and Creative pod
 scheduling, has one implementation that pages configure through options.
@@ -52,7 +52,6 @@ scheduling, has one implementation that pages configure through options.
 - `DevNavigationTest` fails when a `/dev` page is not registered, or when the
   registry names a route that does not exist.
 - Participant pages never offer scrubbing or show study configuration.
-- Basic auth has no sign-in throttling yet. The team shares an office IP
-  address, so a per-IP limit would lock out everyone at once; a per-account
-  limit is follow-up work.
+- `/dev` is unauthenticated, so it must not be deployed to a reachable host
+  until access control is added back.
 - The `/admin` area's access model and layout are decided with its own epic.

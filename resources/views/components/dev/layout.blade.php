@@ -66,7 +66,6 @@
                         ])
                         title="Application environment"
                     >{{ $environment }}</span>
-                    <span>{{ auth()->user()?->email }}</span>
                 </div>
             </div>
         </header>

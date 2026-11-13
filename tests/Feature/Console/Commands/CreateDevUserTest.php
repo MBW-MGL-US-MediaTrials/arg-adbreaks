@@ -11,17 +11,17 @@ class CreateDevUserTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_creates_a_team_member_who_can_sign_in_to_dev(): void
+    public function test_creates_a_team_member_account(): void
     {
         $this->artisan('dev:user', ['email' => 'Jordan@Example.com'])
             ->expectsQuestion('Password', 'correct-horse-battery')
             ->expectsOutput('Created a /dev sign-in for jordan@example.com.')
             ->assertSuccessful();
 
-        $this->withBasicAuth('jordan@example.com', 'correct-horse-battery')
-            ->get(route('dev.index'))
-            ->assertOk();
-        $this->assertSame('jordan', User::query()->sole()->name);
+        $user = User::query()->sole();
+        $this->assertSame('jordan@example.com', $user->email);
+        $this->assertTrue(Hash::check('correct-horse-battery', $user->password));
+        $this->assertSame('jordan', $user->name);
     }
 
     public function test_resets_the_password_of_an_existing_team_member_and_keeps_their_name(): void

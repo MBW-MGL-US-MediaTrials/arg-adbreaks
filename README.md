@@ -18,18 +18,23 @@ Open http://localhost:8000. The setup command installs dependencies, creates
 the local `.env`, generates the application key, runs migrations, and builds
 the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
-### Development-team sign-in
+### Development-team access
 
-Set `DEV_ADMIN_PASSWORD` in the ignored local `.env`, then run:
+`/dev` currently has no sign-in: the tools run only on local development
+machines and are not deployed live. Open `/dev` at the configured `APP_URL`.
+Add access control before `/dev` is exposed beyond a local machine.
+
+### Bootstrap administrator account
+
+The default seeder creates an administrator account for later use. Set
+`DEV_ADMIN_PASSWORD` in the ignored local `.env`, then run:
 
 ```sh
 php artisan migrate --seed
 ```
 
-The default sign-in name is `admin`, configurable with `DEV_ADMIN_USERNAME`.
-`DEV_ADMIN_EMAIL` is the account's email identifier; existing email-based team
-sign-ins continue to work. Open `/dev` at the configured `APP_URL` and enter
-the configured username and password in the browser's HTTP basic-auth prompt.
+The default username is `admin`, configurable with `DEV_ADMIN_USERNAME`;
+`DEV_ADMIN_EMAIL` sets the account's email.
 
 The seeder hashes the password and creates the account only if its username
 does not exist. Re-seeding never resets an existing account's password. Missing

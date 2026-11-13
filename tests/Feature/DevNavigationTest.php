@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
@@ -44,15 +43,14 @@ class DevNavigationTest extends TestCase
 
     public function test_navigation_links_shipped_tools_and_marks_the_current_one(): void
     {
-        Route::middleware('auth.basic')->get('/dev/catalog', fn () => view('dev.index'))->name('dev.catalog.index');
+        Route::get('/dev/catalog', fn () => view('dev.index'))->name('dev.catalog.index');
         Route::getRoutes()->refreshNameLookups();
         config(['dev.tools' => [
             ['label' => 'Catalog', 'description' => 'Browse media.', 'route' => 'dev.catalog.index', 'issue' => 18],
             ['label' => 'Test cells', 'description' => 'Assign Creatives.', 'route' => null, 'issue' => 30],
         ]]);
 
-        $html = $this->withBasicAuth(User::factory()->create()->email, 'password')
-            ->get('/dev/catalog')
+        $html = $this->get('/dev/catalog')
             ->assertOk()
             ->getContent();
 
