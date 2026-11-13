@@ -29,3 +29,18 @@ Homestead.json
 .env.production
 .phpactor.json
 auth.json
+
+# Current Laravel defaults
+*.log
+.DS_Store
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode/*
+!/.vscode/mcp.json
+/.zed
+/public/fonts-manifest.dev.json
+_ide_helper.php
+Thumbs.db
+/.impeccable/config.local.json

@@ -1,0 +1,22 @@
+# Decision records
+
+Record significant technical or product decisions here, so later contributors
+can see what was chosen, why, and what was rejected. Examples include the Vimeo
+access model, player licensing, and Creative pod and test-cell design.
+
+## Adding a record
+
+1. Copy [0000-template.md](0000-template.md) to the next number, for example
+   `0001-vimeo-access-model.md`.
+2. Fill in each section and set the status to `Proposed`.
+3. Open a pull request. Set the status to `Accepted` when the decision owner
+   approves it.
+4. Add a row to the index below.
+
+Do not rewrite an accepted record. When a decision changes, add a new record and
+set the old record's status to `Superseded`, linking to the replacement.
+
+## Index
+
+| Number | Title | Status | Date |
+|---|---|---|---|
