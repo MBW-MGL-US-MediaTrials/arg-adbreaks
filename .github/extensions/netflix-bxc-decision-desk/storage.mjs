@@ -34,12 +34,21 @@ function validFinal(final) {
         && validText(final.text) && typeof final.at === 'string' && (final.url === null || typeof final.url === 'string'));
 }
 
-// Threads saved before `earlier` existed have only messages and final; they load with an empty history.
+export const nextSteps = ['owner', 'agent', 'research', 'settled'];
+
+function validStatus(status) {
+    return status === undefined || (hasKeys(status, ['next', 'note', 'by', 'at'])
+        && nextSteps.includes(status.next) && (status.note === null || validText(status.note))
+        && ['owner', 'agent'].includes(status.by) && typeof status.at === 'string');
+}
+
+// Threads saved before `earlier` or `status` existed load without them.
 function validThread(thread) {
-    const keys = Object.hasOwn(thread ?? {}, 'earlier') ? ['messages', 'final', 'earlier'] : ['messages', 'final'];
+    const keys = ['messages', 'final', ...['earlier', 'status'].filter((key) => Object.hasOwn(thread ?? {}, key))];
     return hasKeys(thread, keys) && Array.isArray(thread.messages)
         && thread.messages.every(validMessage) && validFinal(thread.final)
-        && (thread.earlier === undefined || (Array.isArray(thread.earlier) && thread.earlier.every((final) => final !== null && validFinal(final))));
+        && (thread.earlier === undefined || (Array.isArray(thread.earlier) && thread.earlier.every((final) => final !== null && validFinal(final))))
+        && validStatus(thread.status);
 }
 
 export function validateMessageInput(input) {
@@ -126,6 +135,19 @@ export function createStore(repository, dataDirectory) {
     return {
         path,
         read: readState,
+        // A status without a note keeps the existing note, so changing who acts next never discards the context.
+        async setStatus(input, by) {
+            if (!isObject(input) || Object.keys(input).some((key) => !['itemKey', 'next', 'note'].includes(key))
+                || typeof input.itemKey !== 'string' || !keyPattern.test(input.itemKey) || !nextSteps.includes(input.next)
+                || (input.note !== undefined && input.note !== null && !validText(input.note))) {
+                fail('invalid_input', `Provide a known item key, a next step (${nextSteps.join(', ')}) and an optional note of 1–${maxText} characters.`);
+            }
+            return locked((state) => {
+                const thread = threadFor(state, input.itemKey);
+                const note = typeof input.note === 'string' ? input.note.trim() : (thread.status?.note ?? null);
+                thread.status = { next: input.next, note, by, at: new Date().toISOString() };
+            });
+        },
         async addMessage(input, role) {
             validateMessageInput(input);
             return locked((state) => {

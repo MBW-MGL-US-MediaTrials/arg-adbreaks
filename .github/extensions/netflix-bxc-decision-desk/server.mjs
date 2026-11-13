@@ -47,6 +47,7 @@ export async function startServer(desk) {
             const routes = {
                 '/api/refresh': () => desk.refresh(),
                 '/api/message': (input) => desk.addMessage(input, 'owner'),
+                '/api/status': (input) => desk.setStatus(input, 'owner'),
                 '/api/final': (input) => desk.postFinal(input),
             };
             if (request.method !== 'POST' || !Object.hasOwn(routes, request.url)) {

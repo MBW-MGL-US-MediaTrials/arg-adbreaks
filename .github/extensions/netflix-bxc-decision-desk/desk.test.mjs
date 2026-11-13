@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createDesk } from './desk.mjs';
+import { createDesk, nextStepFor } from './desk.mjs';
 import { buildIssueItems, openQuestions } from './sources.mjs';
 import { createStore } from './storage.mjs';
 
@@ -115,6 +115,27 @@ test('corrupt saved discussion is reported and never overwritten', async (t) => 
 
     await assert.rejects(store.addMessage({ itemKey: 'issue:3', text: 'Hi' }, 'owner'), { code: 'storage_corrupt' });
     assert.equal(await readFile(store.path, 'utf8'), '{"format":"something-else"}');
+});
+
+test('the next step defaults from the item, follows an explicit status, and returns to the agent after later owner activity', async (t) => {
+    const store = createStore('owner/one', await directory(t));
+    const thread = async () => (await store.read()).threads['issue:3'];
+    const decision = { kind: 'decision' };
+
+    assert.equal(nextStepFor(decision, { messages: [], final: null }), 'owner');
+    assert.equal(nextStepFor({ kind: 'blocked' }, { messages: [], final: null }), 'dependencies');
+
+    await store.setStatus({ itemKey: 'issue:3', next: 'research', note: 'Waiting on the Content list.' }, 'agent');
+    assert.equal(nextStepFor(decision, await thread()), 'research');
+
+    await store.setStatus({ itemKey: 'issue:3', next: 'owner' }, 'owner');
+    assert.deepEqual([(await thread()).status.next, (await thread()).status.note], ['owner', 'Waiting on the Content list.']);
+
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    await store.addMessage({ itemKey: 'issue:3', text: 'List attached.' }, 'owner');
+    assert.equal(nextStepFor(decision, await thread()), 'agent');
+
+    await assert.rejects(store.setStatus({ itemKey: 'issue:3', next: 'dependencies', note: 'x' }, 'agent'), { code: 'invalid_input' });
 });
 
 test('owner notes wait for an agent reply, and only issue answers are posted to GitHub', async (t) => {

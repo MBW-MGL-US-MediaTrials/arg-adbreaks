@@ -102,6 +102,17 @@ nav { border-right: 1px solid var(--graphite-800); padding: 12px; overflow-y: au
 .final { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--ok); border-radius: 4px; }
 .final h3 { margin: 0; color: var(--ok); }
 
+.standing { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--graphite-800); background: var(--graphite-900); border-radius: 4px; display: grid; gap: 6px; }
+.standing p { margin: 0; }
+.standing-next { font-weight: 600; }
+.next-owner .standing-next { color: var(--caution); }
+.next-agent .standing-next { color: var(--playhead); }
+.next-research .standing-next { color: oklch(0.78 0.11 300); }
+.next-settled .standing-next { color: var(--ok); }
+.standing .actions { align-items: center; }
+.standing .actions button { font-size: 12px; padding: 2px 8px; }
+.standing .actions button[aria-pressed='true'] { border-color: var(--playhead); color: var(--playhead); }
+
 .composer { margin-top: 24px; display: grid; gap: 8px; }
 .composer label { font-weight: 600; }
 textarea {

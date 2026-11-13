@@ -1,9 +1,19 @@
 const kinds = {
-    decision: 'Decisions',
+    decision: 'Decision',
     questions: 'Open questions',
-    awaiting: 'Waiting on you',
+    awaiting: 'Approval',
     blocked: 'Blocked',
 };
+
+const steps = {
+    owner: 'Needs you',
+    research: 'Research team',
+    agent: 'Agent',
+    dependencies: 'Waiting on other work',
+    settled: 'Settled',
+};
+
+const settable = { owner: 'You', agent: 'Agent', research: 'Research team', settled: 'Settled' };
 
 const state = { desk: null, filter: 'all', selected: null, drafts: new Map(), confirming: null, busy: false };
 const $ = (id) => document.getElementById(id);
@@ -57,8 +67,8 @@ function issueLinks(heading, links) {
 }
 
 function renderFilters() {
-    const counts = Object.fromEntries(Object.keys(kinds).map((kind) => [kind, state.desk.items.filter((item) => item.kind === kind).length]));
-    const options = [['all', 'All', state.desk.items.length], ...Object.entries(kinds).map(([kind, name]) => [kind, name, counts[kind]])];
+    const counts = Object.fromEntries(Object.keys(steps).map((step) => [step, state.desk.items.filter((item) => item.next === step).length]));
+    const options = [['all', 'All', state.desk.items.length], ...Object.entries(steps).map(([step, name]) => [step, name, counts[step]])];
     $('filters').replaceChildren(...options.map(([value, name, count]) => el('button', {
         type: 'button',
         'aria-pressed': String(state.filter === value),
@@ -67,19 +77,20 @@ function renderFilters() {
 }
 
 function renderList() {
-    const items = state.desk.items.filter((item) => state.filter === 'all' || item.kind === state.filter);
+    const items = state.desk.items.filter((item) => state.filter === 'all' || item.next === state.filter);
     if (!items.length) {
         $('list').replaceChildren(el('li', { class: 'muted empty' }, 'Nothing here.'));
         return;
     }
-    let lastKind = null;
+    let lastStep = null;
     $('list').replaceChildren(...content(items.flatMap((item) => {
         const nodes = [];
-        if (item.kind !== lastKind) {
-            lastKind = item.kind;
-            nodes.push(el('li', { class: 'group' }, kinds[item.kind]));
+        if (item.next !== lastStep) {
+            lastStep = item.next;
+            nodes.push(el('li', { class: 'group' }, steps[item.next]));
         }
         const flags = [
+            el('span', { class: 'flag' }, kinds[item.kind]),
             item.awaitingAgent ? el('span', { class: 'flag waiting', title: 'Waiting for the agent to reply' }, 'Awaiting reply') : null,
             item.thread.final ? el('span', { class: 'flag done' }, item.thread.final.url ? 'Answer posted' : 'Answer recorded') : null,
             !item.thread.final && item.thread.messages.length ? el('span', { class: 'flag' }, `${item.thread.messages.length} note${item.thread.messages.length === 1 ? '' : 's'}`) : null,
@@ -92,6 +103,40 @@ function renderList() {
         }, el('span', { class: 'item-title' }, label(item)), el('span', { class: 'flags' }, flags))));
         return nodes;
     })));
+}
+
+function renderStanding(item) {
+    const status = item.thread.status;
+    const derived = item.next === 'agent' && (!status || status.next !== 'agent')
+        ? 'You added to this after it was last updated, so the agent acts next.'
+        : item.next === 'dependencies' ? 'Nobody can act until the issues it is blocked by are done.' : null;
+    return el('section', { class: `standing next-${item.next}`, 'aria-label': 'Where this stands' },
+        el('p', { class: 'standing-next' }, el('span', { class: 'muted' }, 'Next step: '), settable[item.next] ?? steps[item.next]),
+        derived ? el('p', { class: 'muted small' }, derived) : null,
+        status?.note ? el('p', { class: 'text' }, status.note) : null,
+        status ? el('p', { class: 'meta' }, `Updated by ${status.by === 'owner' ? 'you' : 'the agent'} · ${time(status.at)}`) : null,
+        el('div', { class: 'actions', role: 'group', 'aria-label': 'Set next step' },
+            el('span', { class: 'muted small' }, 'Hand to:'),
+            Object.entries(settable).map(([next, name]) => el('button', {
+                type: 'button',
+                'aria-pressed': String(item.next === next),
+                disabled: state.busy,
+                onclick: () => setNext(item, next),
+            }, name))));
+}
+
+async function setNext(item, next) {
+    state.busy = true;
+    renderDetail();
+    try {
+        state.desk = await api('/api/status', { itemKey: item.key, next });
+        say(`Next step: ${settable[next]}.`);
+    } catch (error) {
+        say(error.message);
+    } finally {
+        state.busy = false;
+        render();
+    }
 }
 
 function renderThread(item) {
@@ -155,6 +200,7 @@ function renderDetail() {
     $('detail').replaceChildren(...content([
         el('p', { class: 'kind' }, kinds[item.kind], item.milestone ? ` · ${item.milestone}` : ''),
         el('h2', {}, item.url ? el('a', { href: item.url, target: '_blank', rel: 'noopener' }, label(item)) : label(item)),
+        renderStanding(item),
         issueLinks('Blocked by', item.blockers),
         issueLinks('Blocks', item.blocking),
         item.questions.length ? [el('h3', {}, 'Open questions'), el('ol', { class: 'questions' }, item.questions.map((question) => el('li', {}, question)))] : null,

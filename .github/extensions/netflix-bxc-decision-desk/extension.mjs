@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createDesk } from './desk.mjs';
 import { startServer } from './server.mjs';
 import { createRunner } from './sources.mjs';
-import { createStore } from './storage.mjs';
+import { createStore, nextSteps } from './storage.mjs';
 
 const canvasId = 'netflix-bxc-decision-desk';
 const home = process.env.COPILOT_HOME || join(homedir(), '.copilot');
@@ -18,13 +18,13 @@ function agentView(view, awaitingAgentOnly) {
     const items = view.items
         .filter((item) => !awaitingAgentOnly || item.awaitingAgent)
         .map((item) => {
-            const compact = { key: item.key, kind: item.kind, title: item.number ? `#${item.number} ${item.title}` : item.title };
+            const compact = { key: item.key, kind: item.kind, next: item.next, title: item.number ? `#${item.number} ${item.title}` : item.title };
             if (item.awaitingAgent) compact.awaitingAgent = true;
             if (item.questions.length) compact.questions = item.questions;
             if (item.detail) compact.detail = item.detail;
             if (item.blockers.length) compact.blockedBy = item.blockers.map((link) => link.number);
             if (item.blocking.length) compact.blocks = item.blocking.map((link) => link.number);
-            if (item.thread.messages.length || item.thread.final) compact.thread = item.thread;
+            if (item.thread.messages.length || item.thread.final || item.thread.status) compact.thread = item.thread;
             return compact;
         });
     return { ...view, items };
@@ -92,6 +92,21 @@ await joinSession({
                     description: 'Add an agent reply to an item’s private discussion. This is never posted to GitHub; only the owner posts final answers.',
                     inputSchema: messageSchema,
                     handler: (context) => reportErrors(async () => summary(await (await deskFor(context)).addMessage(context.input, 'agent'))),
+                },
+                {
+                    name: 'set_next_step',
+                    description: 'Record who acts next on an item (owner, agent, research team, or settled) and a short note of where it stands: what has been answered and what remains. Any later owner note or final answer hands the item back to the agent.',
+                    inputSchema: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['itemKey', 'next', 'note'],
+                        properties: {
+                            itemKey: messageSchema.properties.itemKey,
+                            next: { type: 'string', enum: nextSteps },
+                            note: { type: 'string', minLength: 1, maxLength: 8000 },
+                        },
+                    },
+                    handler: (context) => reportErrors(async () => summary(await (await deskFor(context)).setStatus(context.input, 'agent'))),
                 },
             ],
             open: (context) => reportErrors(async () => {
