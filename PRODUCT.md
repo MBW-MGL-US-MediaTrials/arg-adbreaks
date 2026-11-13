@@ -28,8 +28,11 @@ reliably, with no confusion or dead ends.
   back to it.
 - Media is hosted on Vimeo and played with Video.js and the Nuevo plugin. See
   [docs/vimeo-nuevo-handoff.md](docs/vimeo-nuevo-handoff.md).
-- The expected targets are current desktop and laptop browsers. Confirm the
-  exact browser and OS matrix before playback work.
+- Participant playback targets broad player-supported coverage on macOS,
+  Windows, iPhone/iOS, and Android, with representative integration checks
+  rather than an exhaustive matrix. See
+  [decision 0004](docs/decisions/0004-participant-platform-coverage.md).
+- Development and administration tools are laptop-only; casting is out of scope.
 
 ## Capabilities and Constraints
 
@@ -37,7 +40,6 @@ reliably, with no confusion or dead ends.
   never be committed to the repository and must stay in ignored storage.
 - Open decision: whether returning to the survey is automatic when the
   completion trigger fires or needs the participant to press a button.
-- Open decision: the design of Creative pods and test cells.
 - Open decision: the scope of the development team's tools.
 
 ## Product Principles

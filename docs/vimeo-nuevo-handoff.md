@@ -9,26 +9,32 @@ endpoint, CSP, and catalog tests. Those findings have not been independently
 verified in this repository.
 
 Carry forward integration knowledge, not the old application architecture.
-This repository currently contains the Laravel scaffold and Boost setup; the
-playback integration described below is not implemented.
+This repository implements the server-side Vimeo API client and catalog
+synchronization described below. The Video.js/Nuevo playback integration is
+not implemented.
 
-## Proposed project baseline
+## Project baseline
 
 - Direct Vimeo-hosted playback using Video.js with Nuevo, not Vimeo's iframe.
-- Current desktop/laptop Chrome, Edge, Firefox, and Safari.
+- Broad participant support on macOS, Windows, iPhone/iOS, and Android where
+  the player and media formats support them; representative testing rather
+  than an exhaustive device/browser cross-product.
+- Development and administration tools remain laptop-only.
 - No Chromecast, AirPlay, TV connection gates, casting SDKs, or receivers.
-- Creative pods and test cells are expected, but their architecture must be
-  discussed with the owner before implementation.
+- Creative pod and test-cell ownership is recorded in
+  [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md).
 - Verify a browser/OS matrix; do not promise universal format compatibility.
 
-This baseline comes from the supplied handoff. Confirm it with the owner before
-implementation, including supported operating systems and browser versions.
+The owner's platform scope is recorded in
+[decision 0004](decisions/0004-participant-platform-coverage.md). Record actual
+browser versions and operating systems during QA; do not infer playback
+compatibility from player documentation alone.
 
 ## Vimeo API
 
 ### Server-side access
 
-The source project used Laravel's HTTP client without a Vimeo PHP SDK:
+This repository uses Laravel's HTTP client without a Vimeo PHP SDK:
 
 - Base URL: `https://api.vimeo.com`.
 - Bearer token from environment-backed `VIMEO_ACCESS_TOKEN` configuration.
@@ -37,10 +43,10 @@ The source project used Laravel's HTTP client without a Vimeo PHP SDK:
 - Bounded retries for GET connection failures and server errors.
 - Explicit errors for missing credentials and unsuccessful requests.
 
-These are reference settings. Verify current API requirements, account
-entitlements, token scopes, and video privacy settings before using them.
-`/oauth/verify` can report granted scopes. Start with read-only access; uploads
-and video replacement are outside the initial milestone.
+The current Vimeo documentation requires `public`, `private`, and `video_files`
+scopes to retrieve playback links. Check account entitlements and video privacy
+settings as well. `/oauth/verify` can report granted scopes. Uploads and video
+replacement are outside the initial milestone.
 
 Keep the API bearer token out of HTML, JavaScript, source control, logs, and
 client-visible errors. Playback URLs necessarily reach the browser; the API
@@ -48,40 +54,56 @@ token must not.
 
 ### Discovery and identity
 
-The source catalog recursively traversed a configured Vimeo project folder:
+`VimeoCatalogScanner` recursively traverses two explicitly configured folders:
+`VIMEO_CONTENT_FOLDER_URI` and `VIMEO_CREATIVE_FOLDER_URI`. Each video inherits
+its kind from its configured root, regardless of folder names.
 
 1. Fetch root folder metadata.
 2. Fetch `{folder_uri}/items` with `per_page=100`.
 3. Recurse into `folder` items and collect `video` items.
 4. Follow `paging.next` until exhausted.
 
-Folder URIs have the shape `/users/{user_id}/projects/{project_id}`. Configure
-this application's folder independently and request only necessary fields:
-identity, name, duration, processing status, modification time, and renditions.
-For a small library, explicit selected video IDs may be simpler; confirm the
-catalog requirement before building administration screens.
+Folder URIs have the shape `/users/{user_id}/projects/{project_id}`. The scanner
+requests identity, name, duration, processing status, and modification time
+from folder items. It fetches each video's `play` field separately for HLS and
+progressive MP4 links. Pagination links are followed only when they remain on
+`api.vimeo.com`.
 
 Use the Vimeo video ID as stable provider identity, never a title, filename,
 folder, slug, or delivery URL. Repeated imports should update rather than
 duplicate assets.
 
-Separate provider-owned metadata (name, processing status, duration,
-renditions, URLs) from application-owned decisions (display title,
-Content/Creative classification, approval, research configuration).
-Synchronization must not overwrite those decisions.
+The sync preserves the application-owned display title and active state.
+Vimeo-owned name, folder path, duration, processing status, modification time,
+and source URLs are refreshed. The Content/Creative kind follows the configured
+root, including nested folders. Folder renames do not change classification.
+Both roots must be configured and distinct; a duplicate video across catalog
+locations is an explicit discovery error, not an arbitrary classification.
 
-Do not inherit old folder classification or missing-video policies. Complete
-discovery successfully before concluding that existing assets disappeared.
+Discovery of both roots must finish successfully before any database changes.
+Malformed item lists and missing pagination metadata fail discovery rather
+than being treated as an empty folder.
+Missing assets are retained and flagged so they are not confused with entries
+currently present in Vimeo.
+
+The regular `DatabaseSeeder` stays offline. To explicitly import the external
+catalog during database seeding, run
+`php artisan db:seed --class=MediaAssetSeeder`; alternatively, use
+`php artisan media:sync` for subsequent synchronization.
 
 ### Sources and lifetime
 
-The source scanner read `video.files`, identified HLS by `quality: hls`, and
-selected the highest-height progressive rendition. It stored
-`application/x-mpegURL` for HLS and `video/mp4` for progressive MP4.
+The current scanner reads `play.hls.link` and `play.progressive`. It selects the
+progressive MP4 with the greatest numeric `height`, and stores that file's
+`rendition`. The source rows store `application/x-mpegURL` for HLS and
+`video/mp4` for progressive MP4.
+HLS is the preferred source when available; the progressive MP4 is marked as
+the default when HLS is absent.
 
 Highest resolution is not necessarily the right default: evaluate startup
-time, bandwidth, and adaptive streaming. Verify the exact HLS/MP4 fields,
-access behavior, and URL lifetime selected for this application.
+time, bandwidth, and adaptive streaming. The selected fields follow Vimeo's
+[current video file links documentation](https://developer.vimeo.com/api/files/video-links).
+Playback links can expire; rerun `php artisan media:sync` to refresh them.
 
 The source separately retrieved `play.dash.link` for Chromecast and treated it
 as expiring after 24 hours. That is a source-project assumption, not a guarantee
@@ -153,28 +175,31 @@ failures.
   decoding failures.
 - Do not log bearer tokens or unnecessarily expose signed playback URLs.
 
-## Creative pods and test cells: design deferred
+## Creative pods and test cells
 
-Retain vocabulary, not old scheduling or delivery mechanisms:
+The data model is recorded in
+[decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Its
+implementation remains in the follow-up schema and tooling issues. Retain the
+study vocabulary, not the old scheduling or delivery mechanisms:
 
 - **Content:** the primary video.
 - **Creative:** a research video presented within the experience.
 - **Creative pod:** an ordered group of Creatives at a presentation position.
 - **Test cell:** a research condition influencing the experience.
 
-Do not port schedule tables, lineup rules, survey contracts, stitched HLS, Cast
-breaks, or the source-switching controller. Desktop-only playback removes the
-receiver constraints behind those choices. Discuss the revised architecture
-before selecting delivery mechanisms; stitched HLS is not assumed necessary.
+Do not port the old schedule tables, survey contracts, stitched HLS, Cast
+breaks, or source-switching controller. The app implements the accepted
+Content-pod and test-cell model in this repository's own schema. Stitched HLS
+is not assumed necessary.
 
 ## Implementation sequence
 
-1. Confirm installed packages and the playback/browser baseline.
-2. Confirm Vimeo access and Nuevo licensing.
-3. Retrieve metadata and sources for one approved video.
+1. Configure the approved Content and Creative API folder URIs.
+2. Verify catalog discovery with `php artisan media:sync`.
+3. Confirm Nuevo licensing and the playback/browser baseline.
 4. Build a minimal standalone Nuevo browser player.
-5. Validate the agreed browser/OS matrix.
-6. Separately discuss and implement Creative pods and test cells.
+5. Implement the accepted Creative pod and test-cell model in this repository.
+6. Validate the agreed browser/OS matrix.
 
 The first milestone is one Vimeo-hosted video playing reliably through Nuevo,
 independently of Creative pods, test cells, surveys, and casting.

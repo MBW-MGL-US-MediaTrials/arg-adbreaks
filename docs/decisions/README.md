@@ -20,4 +20,6 @@ set the old record's status to `Superseded`, linking to the replacement.
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0001](0001-creative-pod-and-test-cell-model.md) | Creative pod and test cell model | Accepted | 2026-11-13 |
 | [0003](0003-route-areas-and-dev-shell.md) | Route areas and the shared development shell | Proposed | 2026-11-13 |
+| [0004](0004-participant-platform-coverage.md) | Participant platform coverage | Accepted | 2026-11-13 |
