@@ -7,15 +7,17 @@ namespace App\Support;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\File;
+use Closure;
 use RuntimeException;
 use Throwable;
 
 /**
  * The committed snapshot of the approved catalog: Vimeo identity, metadata and app-owned fields.
  * Playback links are runtime data and never written here (decision 0006).
+ *
+ * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
  */
-class MediaAssetCatalogCsv
+class MediaAssetCatalogCsv extends SeedCsv
 {
     public const string FileName = '010_media_assets.csv';
 
@@ -32,9 +34,14 @@ class MediaAssetCatalogCsv
         'is_missing_from_vimeo',
     ];
 
-    public function path(): string
+    public function fileName(): string
     {
-        return rtrim((string) config('dev.seed_data_path'), '/').'/'.self::FileName;
+        return self::FileName;
+    }
+
+    public function columns(): array
+    {
+        return self::Columns;
     }
 
     /**
@@ -42,49 +49,24 @@ class MediaAssetCatalogCsv
      */
     public function write(): void
     {
-        $path = $this->path();
-        $temporary = $path.'.'.bin2hex(random_bytes(6)).'.tmp';
-
-        try {
-            File::ensureDirectoryExists(dirname($path));
-            $handle = fopen($temporary, 'xb');
-
-            if ($handle === false) {
-                throw new RuntimeException("Could not create {$temporary}.");
-            }
-
-            try {
-                fputcsv($handle, self::Columns, escape: '');
-
-                MediaAsset::query()
-                    ->orderBy('kind')
-                    ->orderBy('vimeo_video_id')
-                    ->each(function (MediaAsset $asset) use ($handle): void {
-                        fputcsv($handle, [
-                            $asset->vimeo_video_id,
-                            $asset->kind->value,
-                            $asset->title,
-                            $asset->vimeo_name,
-                            $asset->vimeo_folder_path,
-                            $asset->duration_seconds,
-                            $asset->vimeo_status,
-                            $asset->vimeo_modified_at?->toImmutable()->utc()->toIso8601ZuluString(),
-                            $asset->is_active ? 1 : 0,
-                            $asset->is_missing_from_vimeo ? 1 : 0,
-                        ], escape: '');
-                    });
-            } finally {
-                fclose($handle);
-            }
-
-            if (! rename($temporary, $path)) {
-                throw new RuntimeException("Could not replace {$path}.");
-            }
-        } catch (Throwable $exception) {
-            File::delete($temporary);
-
-            throw new RuntimeException('Could not write the catalog seed file '.self::FileName.": {$exception->getMessage()}", previous: $exception);
-        }
+        $this->writeRows(
+            MediaAsset::query()
+                ->orderBy('kind')
+                ->orderBy('vimeo_video_id')
+                ->lazy()
+                ->map(fn (MediaAsset $asset): array => [
+                    $asset->vimeo_video_id,
+                    $asset->kind->value,
+                    $asset->title,
+                    $asset->vimeo_name,
+                    $asset->vimeo_folder_path,
+                    $asset->duration_seconds,
+                    $asset->vimeo_status,
+                    $asset->vimeo_modified_at?->toImmutable()->utc()->toIso8601ZuluString(),
+                    $asset->is_active ? 1 : 0,
+                    $asset->is_missing_from_vimeo ? 1 : 0,
+                ]),
+        );
     }
 
     /**
@@ -94,66 +76,28 @@ class MediaAssetCatalogCsv
      */
     public function read(): array
     {
-        $path = $this->path();
+        $seen = [];
 
-        if (! is_file($path)) {
-            return [];
-        }
+        return $this->readRows(function (array $row, int $line, Closure $fail) use (&$seen): array {
+            $row = $this->row($row, $fail);
 
-        $handle = fopen($path, 'rb');
-
-        if ($handle === false) {
-            throw new RuntimeException("Could not open {$path}.");
-        }
-
-        try {
-            $header = fgetcsv($handle, escape: '');
-
-            if ($header !== self::Columns) {
-                throw new RuntimeException(self::FileName.' line 1: expected the header '.implode(',', self::Columns).'.');
+            if (isset($seen[$row['vimeo_video_id']])) {
+                $fail("Vimeo video {$row['vimeo_video_id']} is already listed on line {$seen[$row['vimeo_video_id']]}.");
             }
 
-            $rows = [];
-            $seen = [];
-            $line = 1;
+            $seen[$row['vimeo_video_id']] = $line;
 
-            while (($values = fgetcsv($handle, escape: '')) !== false) {
-                $line++;
-
-                if ($values === [null]) {
-                    continue;
-                }
-
-                $row = $this->row($values, $line);
-
-                if (isset($seen[$row['vimeo_video_id']])) {
-                    throw new RuntimeException(self::FileName." line {$line}: Vimeo video {$row['vimeo_video_id']} is already listed on line {$seen[$row['vimeo_video_id']]}.");
-                }
-
-                $seen[$row['vimeo_video_id']] = $line;
-                $rows[] = $row;
-            }
-
-            return $rows;
-        } finally {
-            fclose($handle);
-        }
+            return $row;
+        });
     }
 
     /**
-     * @param  list<string|null>  $values
+     * @param  array<string, string>  $row
+     * @param  Closure(string): never  $fail
      * @return array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
      */
-    private function row(array $values, int $line): array
+    private function row(array $row, Closure $fail): array
     {
-        $fail = fn (string $message): never => throw new RuntimeException(self::FileName." line {$line}: {$message}");
-
-        if (count($values) !== count(self::Columns)) {
-            $fail('expected '.count(self::Columns).' columns, found '.count($values).'.');
-        }
-
-        $row = array_combine(self::Columns, array_map(fn (?string $value): string => (string) $value, $values));
-
         if (! ctype_digit($row['vimeo_video_id']) || (int) $row['vimeo_video_id'] < 1) {
             $fail('vimeo_video_id must be a positive whole number.');
         }
