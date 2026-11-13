@@ -36,18 +36,24 @@ the license is issued for `technologyfocusgroups.com` and its subdomains.
   unmodified.
 - Do not use VAST-PRO. Creative is configured by test cells in this app, not
   by VAST tags. The archive is kept for completeness.
-- Keep the license key out of Git. `NUEVO_LICENSE_KEY` in `.env` feeds
-  `config('services.nuevo.license_key')`. `GET /nuevo/license.js` serves it as
-  `window.nuevoLicenseKey` with `Cache-Control: no-store`, and returns 503 when
-  the key is unset. The key is visible to browsers; it is not a server secret
-  like the Vimeo token.
+- Each deployment sets one `NUEVO_LICENSE_KEY` in `.env`, the key for its
+  `APP_URL` hostname. It feeds `config('services.nuevo.license_key')`.
+  `GET /nuevo/license.js` serves it as `window.nuevoLicenseKey` with
+  `Cache-Control: no-store`, and returns 503 when the key is unset.
+- The licensed keys (`127.0.0.1`, `technologyfocusgroups.com`,
+  `agileresearchgroup.com`, `magna-skunkworks.com`) are committed in
+  `.env.example`, with `127.0.0.1` active. Each key works only on its domain
+  and every browser can see it, so it is not a secret like the Vimeo token.
+  (Amended 2026-11-13 by the owner on #8; this record first said to keep the
+  key out of Git.)
 
 ## Consequences
 
 - Upgrading Nuevo means adding the new archive, replacing the files in
   `public/vendor/videojs-nuevo/`, and updating this record's versions.
 - The skin is not chosen yet. All skins are available until one is selected.
-- Still unverified: whether the license covers `127.0.0.1`, test servers, and
-  the production hostname. The player page (#21) will show this.
+- A test server must use a hostname under one of the licensed domains, or the
+  player will not accept the key. The player page (#21) verifies the
+  `127.0.0.1` key first.
 - Plugin file names such as `videojs.banner.js` may match ad-blocker filter
   lists. The Nuevo spike (#22) checks this before any plugin is loaded.
