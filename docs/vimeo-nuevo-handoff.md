@@ -91,6 +91,13 @@ catalog during database seeding, run
 `php artisan db:seed --class=MediaAssetSeeder`; alternatively, use
 `php artisan media:sync` for subsequent synchronization.
 
+[Decision 0005](decisions/0005-reproducible-study-setup.md) now requires
+approved catalog identity, durable metadata, and application-owned setup to
+be preserved in committed seed data and restored offline by default seeding.
+The current live importer does not yet implement that snapshot workflow; #18
+must account for it. Keep expiring playback sources outside committed data and
+refresh them separately.
+
 ### Sources and lifetime
 
 The current scanner reads `play.hls.link` and `play.progressive`. It selects the

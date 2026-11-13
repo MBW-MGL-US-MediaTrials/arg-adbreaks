@@ -45,6 +45,32 @@ Plain `php artisan migrate` does not run seeders. Deployment must explicitly use
 `migrate --seed` or `db:seed`. The default seeder stays offline; Vimeo catalog
 imports remain an explicit `media:sync` or `MediaAssetSeeder` operation.
 
+### Reproducible study setup
+
+Approved setup belongs in committed seeders and their data files, not only in
+a developer's database. This includes catalog identities and durable metadata,
+display titles, Creative pod timestamps, and test-cell Creative assignments.
+See [decision 0005](docs/decisions/0005-reproducible-study-setup.md) for the
+required save, review, and restore workflow.
+
+The development validation baseline is a clean rebuild on a **disposable**
+database:
+
+```sh
+php artisan migrate:fresh --seed
+```
+
+**This drops all tables.** Confirm the configured database first; agents must
+obtain explicit approval before resetting the owner's database. Never run this
+against a shared or live study database. On an existing deployment, use
+`php artisan migrate --seed` instead.
+
+Fresh seeding must restore the approved setup without Vimeo access. Credentials
+remain environment-supplied; signed playback links and participant/runtime data
+are not seed data. Refresh Vimeo sources separately when playback is needed.
+The committed catalog snapshot and setup-save/export workflow are requirements
+for the upcoming tools, not implemented features of the current live importer.
+
 ## Laravel Boost
 
 Laravel Boost is installed as a development dependency and configured for
