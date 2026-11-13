@@ -71,6 +71,17 @@ are not seed data. Refresh Vimeo sources separately when playback is needed.
 The committed catalog snapshot and setup-save/export workflow are requirements
 for the upcoming tools, not implemented features of the current live importer.
 
+The chosen format is ordered CSV files under `database/seeders/`, with numeric
+filename prefixes defining dependency order. Setup saves must preserve those
+files for review and commit. Seed stable Vimeo IDs and API/folder locations;
+fetch signed delivery links separately after seeding. Playback expiry metadata
+belongs in the runtime database, with scheduled refresh planned for missing or
+expiring sources. See [decision 0006](docs/decisions/0006-ordered-csv-seeds-and-playback-refresh.md).
+
+Schema migrations must not call Vimeo. For now, `php artisan media:sync` is the
+explicit full-catalog/source refresh command to run after `migrate --seed`;
+the ordered CSV workflow and expiry-aware scheduling are not implemented yet.
+
 ## Laravel Boost
 
 Laravel Boost is installed as a development dependency and configured for

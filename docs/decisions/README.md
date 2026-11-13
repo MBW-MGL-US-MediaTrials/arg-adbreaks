@@ -24,3 +24,4 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0003](0003-route-areas-and-dev-shell.md) | Route areas and the shared development shell | Proposed | 2026-11-13 |
 | [0004](0004-participant-platform-coverage.md) | Participant platform coverage | Accepted | 2026-11-13 |
 | [0005](0005-reproducible-study-setup.md) | Reproducible study setup | Accepted | 2026-11-13 |
+| [0006](0006-ordered-csv-seeds-and-playback-refresh.md) | Ordered CSV seeds and playback refresh | Accepted | 2026-11-13 |
