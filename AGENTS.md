@@ -11,6 +11,9 @@
 - When the owner makes a significant technical or product decision, record it in [docs/decisions/](docs/decisions/README.md) using the template there.
 - Never commit participant data that can identify a person (for example, IP addresses), including in fixtures, logs, seeders, or docs. Keep it in ignored storage.
 - Before UI or design work, read [PRODUCT.md](PRODUCT.md) and use the `impeccable` skill. Keep participant screens minimal and development-team tools visually consistent.
+- Routes belong to one of three areas ([decision 0003](docs/decisions/0003-route-areas-and-dev-shell.md)): `/dev` setup tools for the development team (laptops, HTTP basic auth), `/admin` live study monitoring, and participant routes. Participant pages work on phones and laptops, stay minimal, and never offer scrubbing or show study configuration.
+- Every `/dev` page renders inside `<x-dev.layout>` and has an entry in `config/dev.php`. That registry is the only source for the navigation bar and the `/dev` overview; `DevNavigationTest` fails when a page is missing from it.
+- Build one implementation per capability, such as the video player, the Vimeo client, and Creative pod scheduling, and vary it through options. Do not copy a module to make a variant for another page or route area.
 
 === foundation rules ===
 
@@ -109,6 +112,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 # Deployment
 
 - Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+
+=== tests rules ===
+
+# Test Enforcement
+
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
 
 === laravel/core rules ===
 
