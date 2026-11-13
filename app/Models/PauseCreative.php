@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\PauseCreativeFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A static image shown when a participant pauses the Content (decision 0001). The image file is committed seed data.
+ */
+#[Fillable([
+    'key',
+    'label',
+    'image_file',
+])]
+class PauseCreative extends Model
+{
+    /** @use HasFactory<PauseCreativeFactory> */
+    use HasFactory;
+
+    /**
+     * @return HasMany<TestCell, $this>
+     */
+    public function testCells(): HasMany
+    {
+        return $this->hasMany(TestCell::class);
+    }
+}

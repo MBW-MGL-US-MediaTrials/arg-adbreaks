@@ -26,3 +26,4 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0005](0005-reproducible-study-setup.md) | Reproducible study setup | Accepted | 2026-11-13 |
 | [0006](0006-ordered-csv-seeds-and-playback-refresh.md) | Ordered CSV seeds and playback refresh | Accepted | 2026-11-13 |
 | [0007](0007-nuevo-vendor-files-and-license.md) | Nuevo vendor files and license | Accepted | 2026-11-13 |
+| [0008](0008-test-cell-rules-and-pause-creative-images.md) | Test cell rules and pause Creative images | Accepted | 2026-11-13 |
