@@ -9,6 +9,7 @@ use App\MediaAssetKind;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Models\MediaSource;
+use App\Support\ContentPodCounts;
 use App\Support\Timecode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,6 +60,7 @@ class CreativePodController extends Controller
             'contents' => $contents,
             'selectedAsset' => $selectedAsset,
             'selectedSource' => $selectedSource,
+            'podCounts' => ContentPodCounts::forActiveContent(),
             'startAt' => is_string($startAt) && is_numeric($startAt) && (float) $startAt >= 0 ? Timecode::toSeconds(Timecode::fromSeconds($startAt)) : null,
         ]);
     }

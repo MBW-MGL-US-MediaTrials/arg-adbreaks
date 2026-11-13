@@ -87,6 +87,8 @@
         @endif
     </div>
 
+    <x-dev.pod-count-warning :pod-counts="$podCounts" class="mb-6 max-w-[75ch]" />
+
     <nav aria-label="Filter by kind" class="mb-4">
         <ul class="inline-flex rounded-md border border-graphite-700 bg-graphite-900 p-0.5 text-sm">
             @foreach ($filters as $filter)
@@ -136,6 +138,7 @@
                         <x-dev.sort-header column="title" label="Title" :$sort :$direction />
                         <x-dev.sort-header column="kind" label="Kind" :$sort :$direction />
                         <x-dev.sort-header column="duration" label="Duration" align="right" :$sort :$direction />
+                        <x-dev.sort-header column="pods" label="Pods" align="right" :$sort :$direction />
                         <x-dev.sort-header column="status" label="Vimeo status" :$sort :$direction />
                         <x-dev.sort-header column="folder" label="Folder" :$sort :$direction />
                         <x-dev.sort-header column="vimeo_id" label="Vimeo ID" align="right" :$sort :$direction />
@@ -183,6 +186,17 @@
                             <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                 @if ($asset->duration_seconds !== null)
                                     <span title="{{ $asset->duration_seconds }} seconds">{{ $formatDuration($asset->duration_seconds) }}</span>
+                                @else
+                                    <span class="text-graphite-400">—</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                @if ($asset->kind === MediaAssetKind::Content)
+                                    @php($podsDiffer = $podCounts->isMismatched($asset, $asset->creative_pods_count))
+                                    <a
+                                        href="{{ route('dev.creative-pods.index', ['asset' => $asset->id]) }}"
+                                        @class(['underline-offset-4 hover:underline', 'text-caution' => $podsDiffer, 'text-graphite-100' => ! $podsDiffer])
+                                    >{{ $asset->creative_pods_count }}{{ $podsDiffer ? ' · differs' : '' }}<span class="sr-only"> pods: mark pods for {{ $asset->title }}</span></a>
                                 @else
                                     <span class="text-graphite-400">—</span>
                                 @endif

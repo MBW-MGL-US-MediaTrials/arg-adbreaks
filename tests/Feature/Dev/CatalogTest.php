@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dev;
 
+use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,41 @@ class CatalogTest extends TestCase
         $response->assertOk();
         $response->assertSeeInOrder(['Pause Creative A', 'Vimeo: pause_a_v3.mp4', 'Creative', '1:15', 'available', 'Creative / Pause', '123456789', 'Missing']);
         $response->assertSee('https://vimeo.com/123456789', false);
+    }
+
+    public function test_catalog_flags_active_content_whose_pod_count_differs_from_the_rest(): void
+    {
+        MediaAsset::factory()->content()->has(CreativePod::factory()->count(2)->sequence(['position' => 1], ['position' => 2]))->create(['title' => 'Agrees A']);
+        MediaAsset::factory()->content()->has(CreativePod::factory()->count(2)->sequence(['position' => 1], ['position' => 2]))->create(['title' => 'Agrees B']);
+        MediaAsset::factory()->content()->has(CreativePod::factory())->create(['title' => 'Short of pods']);
+        MediaAsset::factory()->content()->create(['title' => 'Retired', 'is_active' => false]);
+
+        $this->get(route('dev.catalog.index', ['sort' => 'title']))
+            ->assertOk()
+            ->assertSee('Active Content does not share one pod count')
+            ->assertSeeInOrder(['1 pod: 1 Content', '2 pods: 2 Content', 'Most Content has 2'])
+            ->assertSeeInOrder(['Short of pods', '1 · differs'])
+            ->assertDontSee('2 · differs')
+            ->assertDontSee('0 · differs');
+    }
+
+    public function test_catalog_has_no_pod_count_warning_when_active_content_agrees_or_is_tied(): void
+    {
+        MediaAsset::factory()->content()->has(CreativePod::factory())->create();
+        MediaAsset::factory()->content()->has(CreativePod::factory())->create();
+
+        $this->get(route('dev.catalog.index'))
+            ->assertOk()
+            ->assertDontSee('does not share one pod count');
+
+        MediaAsset::factory()->content()->create();
+        MediaAsset::factory()->content()->create();
+
+        $this->get(route('dev.catalog.index'))
+            ->assertOk()
+            ->assertSee('No count is most common yet.')
+            ->assertSee('1 · differs')
+            ->assertSee('0 · differs');
     }
 
     public function test_empty_catalog_explains_how_to_import(): void

@@ -32,7 +32,7 @@
                     <select id="pod-content" name="asset" required class="{{ $selectClass }}">
                         <option value="">Choose Content</option>
                         @foreach ($contents as $content)
-                            <option value="{{ $content->id }}" @selected($selectedAsset?->is($content))>{{ $content->title }} ({{ $content->creative_pods_count === 1 ? '1 pod' : "{$content->creative_pods_count} pods" }})</option>
+                            <option value="{{ $content->id }}" @selected($selectedAsset?->is($content))>{{ $content->title }} ({{ $content->creative_pods_count === 1 ? '1 pod' : "{$content->creative_pods_count} pods" }}{{ $podCounts->isMismatched($content, $content->creative_pods_count) ? ' · differs' : '' }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -63,6 +63,8 @@
         @if (session('status'))
             <p class="mt-4 text-graphite-100" role="status">{{ session('status') }}</p>
         @endif
+
+        <x-dev.pod-count-warning :pod-counts="$podCounts" class="mt-4 max-w-5xl" />
 
         @if ($selectedAsset)
             @if (! $selectedSource || blank($selectedSource->url))

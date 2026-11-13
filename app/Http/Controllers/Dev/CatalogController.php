@@ -7,6 +7,7 @@ use App\Http\Requests\Dev\UpdateMediaAssetRequest;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Models\MediaSyncRun;
+use App\Support\ContentPodCounts;
 use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class CatalogController extends Controller
         'title' => 'title',
         'kind' => 'kind',
         'duration' => 'duration_seconds',
+        'pods' => 'creative_pods_count',
         'status' => 'vimeo_status',
         'folder' => 'vimeo_folder_path',
         'vimeo_id' => 'vimeo_video_id',
@@ -38,6 +40,7 @@ class CatalogController extends Controller
 
         $assets = MediaAsset::query()
             ->when($kind, fn ($query) => $query->where('kind', $kind))
+            ->withCount('creativePods')
             ->orderBy(self::SortColumns[$sort], $direction)
             ->when($sort !== 'title', fn ($query) => $query->orderBy('title'))
             ->orderBy('id')
@@ -50,6 +53,7 @@ class CatalogController extends Controller
             'kind' => $kind,
             'kindCounts' => MediaAsset::query()->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind'),
             'latestRun' => MediaSyncRun::query()->latest('id')->first(),
+            'podCounts' => ContentPodCounts::forActiveContent(),
         ]);
     }
 
