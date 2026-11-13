@@ -85,7 +85,9 @@ database transaction, so the database and the file never disagree. Review the
 diff and commit it with the change. `MediaAssetSeeder` restores it, upserting
 by Vimeo video ID and stopping with the file name and line number on a malformed
 row. Tests write to a temporary copy (see `tests/TestCase.php`), never the
-committed file.
+committed file. Its `frame_rate` column is the highest frame rate Vimeo reports
+across the video's MP4 renditions (lower renditions are often encoded at a lower
+rate); `/dev/creative-pods` uses it to step one frame at a time.
 
 Creative pod positions follow in `020_creative_pods.csv`: one row per pod with
 the Content's Vimeo video ID, position (1..n) and `at_seconds` (millisecond

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'vimeo_name',
     'vimeo_folder_path',
     'duration_seconds',
+    'frame_rate',
     'vimeo_status',
     'vimeo_modified_at',
     'is_active',
@@ -58,6 +59,7 @@ class MediaAsset extends Model
         return [
             'kind' => MediaAssetKind::class,
             'duration_seconds' => 'decimal:3',
+            'frame_rate' => 'decimal:3',
             'vimeo_modified_at' => 'datetime',
             'is_active' => 'boolean',
             'is_missing_from_vimeo' => 'boolean',

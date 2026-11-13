@@ -25,6 +25,7 @@ class MediaAssetFactory extends Factory
             'vimeo_name' => fake()->sentence(3),
             'vimeo_folder_path' => 'Content',
             'duration_seconds' => fake()->randomFloat(3, 10, 3600),
+            'frame_rate' => fake()->randomElement([24, 25, 30, 60]),
             'vimeo_status' => 'available',
             'vimeo_modified_at' => now(),
             'is_active' => true,

@@ -63,6 +63,40 @@ class CreativePodsTest extends TestCase
             ->assertDontSee('<source src="https://media.example.test/bunny.m3u8"', false);
     }
 
+    public function test_page_offers_frame_steps_at_the_frame_rate_stored_from_vimeo(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['frame_rate' => '29.970']);
+        $content->sources()->create([
+            'source_key' => 'mp4',
+            'url' => 'https://media.example.test/bunny.mp4',
+            'mime_type' => 'video/mp4',
+            'is_default' => true,
+        ]);
+
+        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
+            ->assertOk()
+            ->assertSee('data-frame-rate="29.970"', false)
+            ->assertSee('data-step-frames="1"', false)
+            ->assertSee('29.97 fps')
+            ->assertDontSee('Frame stepping needs the frame rate from Vimeo.');
+    }
+
+    public function test_page_withholds_frame_steps_until_the_frame_rate_is_synced(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['frame_rate' => null]);
+        $content->sources()->create([
+            'source_key' => 'mp4',
+            'url' => 'https://media.example.test/bunny.mp4',
+            'mime_type' => 'video/mp4',
+            'is_default' => true,
+        ]);
+
+        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
+            ->assertOk()
+            ->assertDontSee('data-step-frames', false)
+            ->assertSee('Frame stepping needs the frame rate from Vimeo. Sync the catalog to load it.');
+    }
+
     public function test_page_does_not_allow_a_creative_asset_to_be_selected(): void
     {
         $creative = MediaAsset::factory()->creative()->create();

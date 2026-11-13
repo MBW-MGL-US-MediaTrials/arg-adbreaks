@@ -11,18 +11,39 @@ export function formatTimecode(seconds) {
 }
 
 /**
- * Adds the pod-marking controls around an initialized player: time readout, nudges, mark, jump and timeline ticks.
+ * Returns the time at the middle of the frame `frames` away from the one shown at `seconds`.
+ * Seeking to a frame's middle avoids landing on a boundary that browsers may resolve to either neighbour.
+ */
+export function frameStepTarget(seconds, frames, frameRate) {
+    const currentFrame = Math.floor(seconds * frameRate + 1e-6);
+
+    return (Math.max(0, currentFrame + frames) + 0.5) / frameRate;
+}
+
+/**
+ * Adds the pod-marking controls around an initialized player: time readout, nudges, frame steps, mark, jump and timeline ticks.
  */
 export function initializeCreativePodMarker(root, player) {
     const readout = root.querySelector('[data-current-time]');
     const markForm = root.querySelector('[data-mark-form]');
-    const controls = root.querySelectorAll('[data-seek-by], [data-jump-to], [data-mark-form] button');
+    const controls = root.querySelectorAll('[data-seek-by], [data-step-frames], [data-jump-to], [data-mark-form] button');
+    const frameRate = Number.parseFloat(root.dataset.frameRate ?? '');
+    const canStepFrames = Number.isFinite(frameRate) && frameRate > 0;
     const podSeconds = [...root.querySelectorAll('[data-pod-seconds]')].map((pod) => Number(pod.dataset.podSeconds));
 
     const seekTo = (seconds) => {
         const duration = player.duration();
         const upperBound = Number.isFinite(duration) ? duration : seconds;
         player.currentTime(Math.min(Math.max(0, seconds), upperBound));
+    };
+
+    const stepFrames = (frames) => {
+        if (!canStepFrames) {
+            return;
+        }
+
+        player.pause();
+        seekTo(frameStepTarget(player.currentTime(), frames, frameRate));
     };
 
     const showTime = () => {
@@ -106,6 +127,10 @@ export function initializeCreativePodMarker(root, player) {
         button.addEventListener('click', () => seekTo(player.currentTime() + Number(button.dataset.seekBy)));
     });
 
+    root.querySelectorAll('[data-step-frames]').forEach((button) => {
+        button.addEventListener('click', () => stepFrames(Number(button.dataset.stepFrames)));
+    });
+
     root.querySelectorAll('[data-jump-to]').forEach((button) => {
         button.addEventListener('click', () => {
             player.pause();
@@ -134,6 +159,9 @@ export function initializeCreativePodMarker(root, player) {
             event.preventDefault();
             const step = event.shiftKey ? 5 : 1;
             seekTo(player.currentTime() + (event.key === 'ArrowLeft' ? -step : step));
+        } else if (canStepFrames && (event.key === ',' || event.key === '.')) {
+            event.preventDefault();
+            stepFrames(event.key === ',' ? -1 : 1);
         }
     });
 }

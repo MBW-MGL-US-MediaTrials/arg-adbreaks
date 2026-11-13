@@ -41,8 +41,8 @@ class MediaAssetSeederTest extends TestCase
     public function test_malformed_row_fails_with_its_file_and_line(): void
     {
         $this->writeCsv([
-            '200,content,Episode one,Episode one,Content,1800,available,2026-11-05T12:00:00Z,1,0',
-            '300,advert,Creative,Creative,Creative,30,available,,1,0',
+            '200,content,Episode one,Episode one,Content,1800,30,available,2026-11-05T12:00:00Z,1,0',
+            '300,advert,Creative,Creative,Creative,30,,available,,1,0',
         ]);
 
         $this->expectException(RuntimeException::class);
@@ -58,11 +58,22 @@ class MediaAssetSeederTest extends TestCase
     public function test_duplicate_vimeo_id_fails_with_both_lines(): void
     {
         $this->writeCsv([
-            '200,content,Episode one,Episode one,Content,1800,available,,1,0',
-            '200,content,Episode one again,Episode one,Content,1800,available,,1,0',
+            '200,content,Episode one,Episode one,Content,1800,30,available,,1,0',
+            '200,content,Episode one again,Episode one,Content,1800,30,available,,1,0',
         ]);
 
         $this->expectExceptionMessage('010_media_assets.csv line 3: Vimeo video 200 is already listed on line 2.');
+
+        $this->seed(MediaAssetSeeder::class);
+    }
+
+    public function test_non_positive_frame_rate_fails_with_its_file_and_line(): void
+    {
+        $this->writeCsv([
+            '200,content,Episode one,Episode one,Content,1800,0,available,,1,0',
+        ]);
+
+        $this->expectExceptionMessage('010_media_assets.csv line 2: frame_rate must be empty or a positive number.');
 
         $this->seed(MediaAssetSeeder::class);
     }

@@ -40,6 +40,7 @@ class SyncVimeoCatalogTest extends TestCase
         $this->assertSame('Episode', $asset->title);
         $this->assertSame('Episode', $asset->vimeo_name);
         $this->assertSame('Content / Episodes', $asset->vimeo_folder_path);
+        $this->assertSame('60.000', $asset->frame_rate);
         $this->assertTrue($asset->is_active);
         $this->assertFalse($asset->is_missing_from_vimeo);
         $this->assertSame([
@@ -317,8 +318,8 @@ class SyncVimeoCatalogTest extends TestCase
         return [
             'hls' => ['link' => "https://player.vimeo.com/{$name}.m3u8"],
             'progressive' => [
-                ['height' => 360, 'rendition' => '360p', 'link' => "https://player.vimeo.com/{$name}-360.mp4"],
-                ['height' => $mp4Height, 'rendition' => "{$mp4Height}p", 'link' => "https://player.vimeo.com/{$name}-{$mp4Height}.mp4"],
+                ['height' => 360, 'rendition' => '360p', 'fps' => 30, 'link' => "https://player.vimeo.com/{$name}-360.mp4"],
+                ['height' => $mp4Height, 'rendition' => "{$mp4Height}p", 'fps' => 60, 'link' => "https://player.vimeo.com/{$name}-{$mp4Height}.mp4"],
             ],
         ];
     }

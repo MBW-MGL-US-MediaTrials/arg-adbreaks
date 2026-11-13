@@ -1,2 +1,2 @@
-vimeo_video_id,kind,title,vimeo_name,vimeo_folder_path,duration_seconds,vimeo_status,vimeo_modified_at,is_active,is_missing_from_vimeo
-1246723172,content,bbb_sunflower_2160p_60fps_normal,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,available,2026-11-13T21:07:43Z,1,0
+vimeo_video_id,kind,title,vimeo_name,vimeo_folder_path,duration_seconds,frame_rate,vimeo_status,vimeo_modified_at,is_active,is_missing_from_vimeo
+1246723172,content,bbb_sunflower_2160p_60fps_normal,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,60.000,available,2026-11-13T21:07:43Z,1,0

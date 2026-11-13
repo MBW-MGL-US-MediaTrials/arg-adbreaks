@@ -194,7 +194,12 @@ failures.
 The data model is recorded in
 [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
 pod positions are marked on `/dev/creative-pods` and stored in
-`020_creative_pods.csv`; test cells remain in follow-up issues. Retain the
+`020_creative_pods.csv`; test cells remain in follow-up issues. The page steps
+one frame at the Content's `frame_rate`, which the catalog sync takes as the
+highest `fps` in the video's `play.progressive` renditions (for the Big Buck
+Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle
+of the target frame, because browsers can resolve a seek to an exact frame
+boundary to either neighbour. Retain the
 study vocabulary, not the old scheduling or delivery mechanisms:
 
 - **Content:** the primary video.

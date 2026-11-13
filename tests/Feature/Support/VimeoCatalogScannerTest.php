@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 class VimeoCatalogScannerTest extends TestCase
 {
-    public function test_scans_paged_and_nested_folders_and_selects_the_highest_mp4_rendition(): void
+    public function test_scans_paged_and_nested_folders_and_selects_the_highest_mp4_rendition_and_frame_rate(): void
     {
         config([
             'services.vimeo.access_token' => 'test-token',
@@ -58,15 +58,15 @@ class VimeoCatalogScannerTest extends TestCase
                 'play' => [
                     'hls' => ['link' => 'https://player.vimeo.com/episode.m3u8'],
                     'progressive' => [
-                        ['height' => 360, 'rendition' => '360p', 'link' => 'https://player.vimeo.com/episode-360.mp4'],
-                        ['height' => 1080, 'rendition' => '1080p', 'link' => 'https://player.vimeo.com/episode-1080.mp4'],
-                        ['height' => 720, 'rendition' => '720p', 'link' => 'https://player.vimeo.com/episode-720.mp4'],
+                        ['height' => 360, 'rendition' => '360p', 'fps' => 30, 'link' => 'https://player.vimeo.com/episode-360.mp4'],
+                        ['height' => 1080, 'rendition' => '1080p', 'fps' => 60, 'link' => 'https://player.vimeo.com/episode-1080.mp4'],
+                        ['height' => 720, 'rendition' => '720p', 'fps' => 60, 'link' => 'https://player.vimeo.com/episode-720.mp4'],
                     ],
                 ],
             ]),
             'api.vimeo.com/videos/12*' => Http::response(['play' => ['hls' => ['link' => 'https://player.vimeo.com/second.m3u8']]]),
             'api.vimeo.com/videos/13*' => Http::response(['play' => ['progressive' => [
-                ['height' => 720, 'rendition' => '720p', 'link' => 'https://player.vimeo.com/excerpt-720.mp4'],
+                ['height' => 720, 'rendition' => '720p', 'fps' => 23.976, 'link' => 'https://player.vimeo.com/excerpt-720.mp4'],
             ]]]),
             'api.vimeo.com/videos/14*' => Http::response(['play' => ['hls' => ['link' => 'https://player.vimeo.com/creative.m3u8']]]),
         ]);
@@ -80,6 +80,7 @@ class VimeoCatalogScannerTest extends TestCase
                 'name' => 'Episode',
                 'folders' => ['Approved shows'],
                 'duration_seconds' => 1200,
+                'frame_rate' => 60.0,
                 'status' => 'available',
                 'modified_time' => '2026-11-05T12:00:00+00:00',
                 'hls_url' => 'https://player.vimeo.com/episode.m3u8',
@@ -92,6 +93,7 @@ class VimeoCatalogScannerTest extends TestCase
                 'name' => 'Episode excerpt',
                 'folders' => ['Approved shows', 'Creative'],
                 'duration_seconds' => 30,
+                'frame_rate' => 23.976,
                 'status' => 'available',
                 'modified_time' => '2026-11-05T12:00:00+00:00',
                 'hls_url' => null,
@@ -104,6 +106,7 @@ class VimeoCatalogScannerTest extends TestCase
                 'name' => 'Second episode',
                 'folders' => ['Approved shows'],
                 'duration_seconds' => 1200,
+                'frame_rate' => null,
                 'status' => 'available',
                 'modified_time' => '2026-11-05T12:00:00+00:00',
                 'hls_url' => 'https://player.vimeo.com/second.m3u8',
@@ -116,6 +119,7 @@ class VimeoCatalogScannerTest extends TestCase
                 'name' => 'Creative spot',
                 'folders' => ['Research media'],
                 'duration_seconds' => 30,
+                'frame_rate' => null,
                 'status' => 'available',
                 'modified_time' => '2026-11-05T12:00:00+00:00',
                 'hls_url' => 'https://player.vimeo.com/creative.m3u8',
@@ -154,6 +158,7 @@ class VimeoCatalogScannerTest extends TestCase
         $this->assertNull($catalog[0]['hls_url']);
         $this->assertNull($catalog[0]['mp4_url']);
         $this->assertNull($catalog[0]['mp4_resolution']);
+        $this->assertNull($catalog[0]['frame_rate']);
     }
 
     public function test_missing_content_folder_configuration_fails_explicitly(): void

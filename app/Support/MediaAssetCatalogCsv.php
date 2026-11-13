@@ -15,7 +15,7 @@ use Throwable;
  * The committed snapshot of the approved catalog: Vimeo identity, metadata and app-owned fields.
  * Playback links are runtime data and never written here (decision 0006).
  *
- * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
+ * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
  */
 class MediaAssetCatalogCsv extends SeedCsv
 {
@@ -28,6 +28,7 @@ class MediaAssetCatalogCsv extends SeedCsv
         'vimeo_name',
         'vimeo_folder_path',
         'duration_seconds',
+        'frame_rate',
         'vimeo_status',
         'vimeo_modified_at',
         'is_active',
@@ -61,6 +62,7 @@ class MediaAssetCatalogCsv extends SeedCsv
                     $asset->vimeo_name,
                     $asset->vimeo_folder_path,
                     $asset->duration_seconds,
+                    $asset->frame_rate,
                     $asset->vimeo_status,
                     $asset->vimeo_modified_at?->toImmutable()->utc()->toIso8601ZuluString(),
                     $asset->is_active ? 1 : 0,
@@ -70,7 +72,7 @@ class MediaAssetCatalogCsv extends SeedCsv
     }
 
     /**
-     * @return list<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
+     * @return list<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
      *
      * @throws RuntimeException
      */
@@ -94,7 +96,7 @@ class MediaAssetCatalogCsv extends SeedCsv
     /**
      * @param  array<string, string>  $row
      * @param  Closure(string): never  $fail
-     * @return array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
+     * @return array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
      */
     private function row(array $row, Closure $fail): array
     {
@@ -113,6 +115,10 @@ class MediaAssetCatalogCsv extends SeedCsv
 
         if ($row['duration_seconds'] !== '' && (! is_numeric($row['duration_seconds']) || (float) $row['duration_seconds'] < 0)) {
             $fail('duration_seconds must be empty or a non-negative number.');
+        }
+
+        if ($row['frame_rate'] !== '' && (! is_numeric($row['frame_rate']) || (float) $row['frame_rate'] <= 0)) {
+            $fail('frame_rate must be empty or a positive number.');
         }
 
         $modifiedAt = null;
@@ -139,6 +145,7 @@ class MediaAssetCatalogCsv extends SeedCsv
             'vimeo_name' => $row['vimeo_name'],
             'vimeo_folder_path' => $row['vimeo_folder_path'],
             'duration_seconds' => $row['duration_seconds'] === '' ? null : $row['duration_seconds'],
+            'frame_rate' => $row['frame_rate'] === '' ? null : $row['frame_rate'],
             'vimeo_status' => $row['vimeo_status'],
             'vimeo_modified_at' => $modifiedAt,
             'is_active' => $row['is_active'] === '1',

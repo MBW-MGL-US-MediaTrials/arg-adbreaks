@@ -66,6 +66,7 @@ class SyncVimeoCatalog
                     'vimeo_name' => $video['name'],
                     'vimeo_folder_path' => implode(' / ', $video['folders']),
                     'duration_seconds' => $video['duration_seconds'],
+                    'frame_rate' => $video['frame_rate'],
                     'vimeo_status' => $video['status'],
                     'vimeo_modified_at' => $video['modified_time'],
                     'is_missing_from_vimeo' => false,

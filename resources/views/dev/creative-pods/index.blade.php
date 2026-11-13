@@ -6,6 +6,7 @@
     $secondaryButton = 'min-h-10 rounded border border-graphite-700 px-4 text-sm font-medium text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
     $bumpButton = 'min-h-9 min-w-14 rounded border border-graphite-700 px-2.5 text-sm text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800 disabled:cursor-not-allowed disabled:opacity-40';
     $markErrors = $errors->getBag('mark');
+    $frameRateLabel = isset($selectedAsset) && $selectedAsset?->frame_rate !== null ? rtrim(rtrim($selectedAsset->frame_rate, '0'), '.') : null;
 @endphp
 
 <x-dev.layout title="Creative pods">
@@ -73,6 +74,7 @@
                 <div
                     data-creative-pod-marker
                     data-start-at="{{ $startAt }}"
+                    data-frame-rate="{{ $selectedAsset->frame_rate }}"
                     class="mt-6 grid overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 gap-px lg:grid-cols-[minmax(0,1fr)_24rem]"
                 >
                     <section class="flex min-w-0 flex-col bg-graphite-950" aria-label="Content playback">
@@ -116,6 +118,16 @@
                                 <button type="button" data-seek-by="5" class="{{ $bumpButton }}" disabled>+5 s</button>
                             </div>
 
+                            @if ($selectedAsset->frame_rate !== null)
+                                <div class="flex items-center gap-1.5" role="group" aria-label="Step one frame at {{ $frameRateLabel }} fps">
+                                    <button type="button" data-step-frames="-1" aria-keyshortcuts="," class="{{ $bumpButton }}" disabled>−1 frame</button>
+                                    <button type="button" data-step-frames="1" aria-keyshortcuts="." class="{{ $bumpButton }}" disabled>+1 frame</button>
+                                    <span class="text-xs text-graphite-400">{{ $frameRateLabel }} fps</span>
+                                </div>
+                            @else
+                                <p class="text-xs text-graphite-400">Frame stepping needs the frame rate from Vimeo. Sync the catalog to load it.</p>
+                            @endif
+
                             <form method="POST" action="{{ route('dev.creative-pods.store', $selectedAsset) }}" data-mark-form class="ml-auto">
                                 @csrf
                                 <input type="hidden" name="time" value="">
@@ -133,6 +145,9 @@
                                 Shortcuts outside the player: <kbd class="rounded border border-graphite-700 px-1">M</kbd> mark,
                                 <kbd class="rounded border border-graphite-700 px-1">←</kbd> <kbd class="rounded border border-graphite-700 px-1">→</kbd> 1 s,
                                 <kbd class="rounded border border-graphite-700 px-1">Shift</kbd> + arrows 5 s.
+                                @if ($selectedAsset->frame_rate !== null)
+                                    <kbd class="rounded border border-graphite-700 px-1">,</kbd> <kbd class="rounded border border-graphite-700 px-1">.</kbd> step 1 frame.
+                                @endif
                             </p>
 
                             @if ($markErrors->has('time'))

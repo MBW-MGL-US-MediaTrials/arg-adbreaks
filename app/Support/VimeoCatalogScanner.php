@@ -14,7 +14,7 @@ class VimeoCatalogScanner
     public function __construct(private VimeoApiClient $api) {}
 
     /**
-     * @return list<array{kind: MediaAssetKind, vimeo_video_id: int, name: string, folders: list<string>, duration_seconds: int, status: string, modified_time: string|null, hls_url: string|null, mp4_url: string|null, mp4_resolution: string|null}>
+     * @return list<array{kind: MediaAssetKind, vimeo_video_id: int, name: string, folders: list<string>, duration_seconds: int, frame_rate: float|null, status: string, modified_time: string|null, hls_url: string|null, mp4_url: string|null, mp4_resolution: string|null}>
      *
      * @throws RuntimeException
      */
@@ -88,13 +88,19 @@ class VimeoCatalogScanner
     /**
      * @param  array<string, mixed>  $video
      * @param  list<string>  $folders
-     * @return array{vimeo_video_id: int, name: string, folders: list<string>, duration_seconds: int, status: string, modified_time: string|null, hls_url: string|null, mp4_url: string|null, mp4_resolution: string|null}
+     * @return array{vimeo_video_id: int, name: string, folders: list<string>, duration_seconds: int, frame_rate: float|null, status: string, modified_time: string|null, hls_url: string|null, mp4_url: string|null, mp4_resolution: string|null}
      */
     private function video(array $video, array $folders): array
     {
         $play = $video['play'] ?? [];
         $hlsUrl = is_string($play['hls']['link'] ?? null) ? $play['hls']['link'] : null;
-        $mp4 = collect($play['progressive'] ?? [])
+        $progressive = collect($play['progressive'] ?? []);
+        $frameRate = $progressive
+            ->map(fn (mixed $file): mixed => is_array($file) ? ($file['fps'] ?? null) : null)
+            ->filter(fn (mixed $fps): bool => is_numeric($fps) && (float) $fps > 0)
+            ->map(fn (int|float|string $fps): float => (float) $fps)
+            ->max();
+        $mp4 = $progressive
             ->filter(fn (mixed $file): bool => is_array($file)
                 && is_numeric($file['height'] ?? null)
                 && is_string($file['link'] ?? null)
@@ -107,6 +113,7 @@ class VimeoCatalogScanner
             'name' => (string) $video['name'],
             'folders' => $folders,
             'duration_seconds' => (int) ($video['duration'] ?? 0),
+            'frame_rate' => $frameRate,
             'status' => (string) ($video['status'] ?? 'unknown'),
             'modified_time' => is_string($video['modified_time'] ?? null) ? $video['modified_time'] : null,
             'hls_url' => $hlsUrl,
