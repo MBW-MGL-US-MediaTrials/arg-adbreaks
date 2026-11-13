@@ -18,6 +18,28 @@ Open http://localhost:8000. The setup command installs dependencies, creates
 the local `.env`, generates the application key, runs migrations, and builds
 the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
+### Development-team sign-in
+
+Set `DEV_ADMIN_PASSWORD` in the ignored local `.env`, then run:
+
+```sh
+php artisan migrate --seed
+```
+
+The default sign-in name is `admin`, configurable with `DEV_ADMIN_USERNAME`.
+`DEV_ADMIN_EMAIL` is the account's email identifier; existing email-based team
+sign-ins continue to work. Open `/dev` at the configured `APP_URL` and enter
+the configured username and password in the browser's HTTP basic-auth prompt.
+
+The seeder hashes the password and creates the account only if its username
+does not exist. Re-seeding never resets an existing account's password. Missing
+bootstrap credentials fail explicitly; no password is built into the codebase.
+Use a strong, unique password outside local development.
+
+Plain `php artisan migrate` does not run seeders. Deployment must explicitly use
+`migrate --seed` or `db:seed`. The default seeder stays offline; Vimeo catalog
+imports remain an explicit `media:sync` or `MediaAssetSeeder` operation.
+
 ## Laravel Boost
 
 Laravel Boost is installed as a development dependency and configured for

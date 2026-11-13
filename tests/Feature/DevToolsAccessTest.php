@@ -37,4 +37,24 @@ class DevToolsAccessTest extends TestCase
             ->assertSee($user->email)
             ->assertSee('Creative pods');
     }
+
+    public function test_accepts_a_username_without_changing_email_sign_ins(): void
+    {
+        $user = User::factory()->create(['username' => 'operator']);
+
+        $this->withBasicAuth('operator', 'password')
+            ->get(route('dev.index'))
+            ->assertOk()
+            ->assertSee($user->email);
+    }
+
+    public function test_returns_401_for_an_incorrect_username_password(): void
+    {
+        User::factory()->create(['username' => 'operator']);
+
+        $this->withBasicAuth('operator', 'not-the-password')
+            ->get(route('dev.index'))
+            ->assertUnauthorized()
+            ->assertHeader('WWW-Authenticate', 'Basic');
+    }
 }

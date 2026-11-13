@@ -15,6 +15,12 @@ return [
     |
     */
 
+    'admin' => [
+        'username' => env('DEV_ADMIN_USERNAME', 'admin'),
+        'email' => env('DEV_ADMIN_EMAIL', 'admin@example.test'),
+        'password' => env('DEV_ADMIN_PASSWORD'),
+    ],
+
     'tools' => [
         [
             'label' => 'Catalog',
