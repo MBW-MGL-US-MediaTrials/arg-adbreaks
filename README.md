@@ -87,6 +87,12 @@ by Vimeo video ID and stopping with the file name and line number on a malformed
 row. Tests write to a temporary copy (see `tests/TestCase.php`), never the
 committed file.
 
+Creative pod positions follow in `020_creative_pods.csv`: one row per pod with
+the Content's Vimeo video ID, position (1..n) and `at_seconds` (millisecond
+precision). `CreativePodSeeder` makes the table match the file exactly, and
+rejects rows for unknown or non-Content videos, gaps in positions, times that do
+not increase, and times at or past the end of the video.
+
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording
 each link's expiry. Without a Vimeo token the refresh is skipped with a warning.

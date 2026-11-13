@@ -43,6 +43,14 @@ class MediaAsset extends Model
     }
 
     /**
+     * @return HasMany<CreativePod, $this>
+     */
+    public function creativePods(): HasMany
+    {
+        return $this->hasMany(CreativePod::class)->orderBy('position');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
