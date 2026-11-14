@@ -43,7 +43,7 @@ return [
         [
             'label' => 'Test cells',
             'description' => 'Choose the Creatives for each pod position and the pause Creative.',
-            'route' => null,
+            'route' => 'dev.test-cells.index',
             'issue' => 30,
         ],
         [

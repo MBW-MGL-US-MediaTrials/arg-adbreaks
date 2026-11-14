@@ -1,5 +1,6 @@
 import { initializeCreativePodMarker } from './creative-pod-marker.js';
 import { initializeNuevoPlayer } from './nuevo-player.js';
+import { initializeTestCellEditor } from './test-cell-editor.js';
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -12,6 +13,16 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
     if (player && marker) {
         initializeCreativePodMarker(marker, player);
     }
+});
+
+document.querySelectorAll('[data-test-cell-editor]').forEach(initializeTestCellEditor);
+
+document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        if (!window.confirm(form.dataset.confirm)) {
+            event.preventDefault();
+        }
+    });
 });
 
 if (syncRun) {

@@ -4,6 +4,7 @@ use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\PauseCreativeController;
+use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,5 +46,14 @@ Route::prefix('dev')
                 Route::post('/', [PauseCreativeController::class, 'store'])->name('store');
                 Route::patch('/{pauseCreative}', [PauseCreativeController::class, 'update'])->name('update');
                 Route::delete('/{pauseCreative}', [PauseCreativeController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('test-cells')
+            ->name('test-cells.')
+            ->group(function (): void {
+                Route::get('/', [TestCellController::class, 'index'])->name('index');
+                Route::post('/', [TestCellController::class, 'store'])->name('store');
+                Route::put('/{testCell}', [TestCellController::class, 'update'])->name('update');
+                Route::delete('/{testCell}', [TestCellController::class, 'destroy'])->name('destroy');
             });
     });
