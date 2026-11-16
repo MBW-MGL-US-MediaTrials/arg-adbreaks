@@ -21,6 +21,7 @@ abstract class TestCase extends BaseTestCase
         config([
             'dev.seed_data_path' => $this->seedDataPath,
             'dev.pause_creative_image_path' => $this->seedDataPath.'/pause-creatives',
+            'dev.content_thumbnail_path' => $this->seedDataPath.'/content-thumbnails',
         ]);
         $hotFile = $this->seedDataPath.'.hot';
         Vite::useHotFile($hotFile);

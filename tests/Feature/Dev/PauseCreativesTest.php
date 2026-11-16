@@ -23,13 +23,14 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Brand A pause',
+            'fill_color' => '#1F214B',
             'image' => UploadedFile::fake()->image('anything.png', 1280, 720),
         ])->assertRedirect(route('dev.pause-creatives.index'));
 
-        $this->assertDatabaseHas('pause_creatives', ['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png']);
+        $this->assertDatabaseHas('pause_creatives', ['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']);
         $this->assertFileExists($this->pausePath('brand-a.png'));
         $this->assertSame(
-            [['line' => 2, 'key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png']],
+            [['line' => 2, 'key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']],
             app(PauseCreativeCsv::class)->read(),
         );
         $this->assertSame([], glob($this->pausePath('*.tmp')));
@@ -46,6 +47,7 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-b',
             'label' => 'Brand B pause',
+            'fill_color' => '#091125',
             'image' => UploadedFile::fake()->image('pause.jpg'),
             ...$input,
         ])->assertSessionHasErrors($field, null, 'add');
@@ -65,6 +67,8 @@ class PauseCreativesTest extends TestCase
             'key with a blocked word' => [['key' => 'brand-ad'], 'key'],
             'key differing only in case' => [['key' => 'BRAND-A'], 'key'],
             'missing label' => [['label' => ''], 'label'],
+            'missing fill colour' => [['fill_color' => ''], 'fill_color'],
+            'fill colour not a hex colour' => [['fill_color' => 'navy'], 'fill_color'],
             'missing image' => [['image' => null], 'image'],
             'not an image' => [['image' => UploadedFile::fake()->create('pause.pdf', 10, 'application/pdf')], 'image'],
             'GIF image' => [['image' => UploadedFile::fake()->image('pause.gif')], 'image'],
@@ -77,6 +81,7 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Brand A pause',
+            'fill_color' => '#091125',
             'image' => UploadedFile::fake()->image('pause.png'),
         ]);
         $pause = PauseCreative::query()->sole();
@@ -84,6 +89,7 @@ class PauseCreativesTest extends TestCase
         $this->patch(route('dev.pause-creatives.update', $pause), [
             'key' => 'renamed',
             'label' => 'Brand A pause, revised',
+            'fill_color' => '#091125',
             'image' => UploadedFile::fake()->image('pause.jpg'),
         ])->assertRedirect(route('dev.pause-creatives.index'));
 
@@ -106,6 +112,7 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Original',
+            'fill_color' => '#091125',
             'image' => UploadedFile::fake()->image('pause.png'),
         ])->assertRedirect();
         $pause = PauseCreative::query()->sole();
@@ -117,6 +124,7 @@ class PauseCreativesTest extends TestCase
 
         $this->patch(route('dev.pause-creatives.update', $pause), [
             'label' => 'Replacement',
+            'fill_color' => '#091125',
             'image' => UploadedFile::fake()->image('replacement.jpg'),
         ])->assertInternalServerError();
 
@@ -143,6 +151,7 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Brand A pause',
+            'fill_color' => '#091125',
             'image' => UploadedFile::fake()->image('pause.webp'),
         ]);
 

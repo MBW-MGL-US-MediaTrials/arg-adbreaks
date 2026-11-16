@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Vite;
 
 #[Fillable([
     'vimeo_video_id',
     'kind',
     'title',
+    'thumbnail_file',
     'vimeo_name',
     'vimeo_folder_path',
     'duration_seconds',
@@ -32,6 +34,16 @@ class MediaAsset extends Model
         'is_active' => true,
         'is_missing_from_vimeo' => false,
     ];
+
+    /**
+     * The Content's 2:3 portrait thumbnail, a Vite source asset committed with the seed data (decision 0010).
+     */
+    public function thumbnailUrl(): ?string
+    {
+        return $this->thumbnail_file === null
+            ? null
+            : Vite::asset('resources/images/content-thumbnails/'.$this->thumbnail_file);
+    }
 
     /**
      * @return HasMany<MediaSource, $this>

@@ -21,14 +21,14 @@ class PauseCreativeController extends Controller
 
     public function store(SavePauseCreativeRequest $request, SavePauseCreative $savePause): RedirectResponse
     {
-        $pause = $savePause->handle(new PauseCreative, $request->safe()->only(['key', 'label']), $request->file('image'));
+        $pause = $savePause->handle(new PauseCreative, $request->safe()->only(['key', 'label', 'fill_color']), $request->file('image'));
 
         return to_route('dev.pause-creatives.index')->with('status', "Added {$pause->label}.");
     }
 
     public function update(SavePauseCreativeRequest $request, PauseCreative $pauseCreative, SavePauseCreative $savePause): RedirectResponse
     {
-        $pause = $savePause->handle($pauseCreative, $request->safe()->only(['label']), $request->file('image'));
+        $pause = $savePause->handle($pauseCreative, $request->safe()->only(['label', 'fill_color']), $request->file('image'));
 
         return to_route('dev.pause-creatives.index')->with('status', "Saved {$pause->label}.");
     }

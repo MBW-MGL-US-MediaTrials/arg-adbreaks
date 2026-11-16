@@ -1,4 +1,5 @@
 @php
+    use App\Http\Requests\Dev\SaveContentThumbnailRequest;
     use App\Http\Requests\Dev\UpdateMediaAssetRequest;
     use App\MediaAssetKind;
     use App\MediaSyncRunStatus;
@@ -27,7 +28,7 @@
     $syncInProgress = $latestRun?->isInProgress() ?? false;
 @endphp
 
-<x-dev.layout title="Catalog">
+<x-dev.layout title="Content catalog">
     <x-slot:actions>
         <p class="text-sm text-graphite-400" role="status" aria-live="polite">
             @if ($syncInProgress)
@@ -59,7 +60,12 @@
         <p class="text-graphite-400">
             Content and Creative from the Vimeo folders set in <code class="text-graphite-100">VIMEO_CONTENT_FOLDER_URI</code>
             and <code class="text-graphite-100">VIMEO_CREATIVE_FOLDER_URI</code>. Kind comes from the folder.
-            Saving a title or active state also updates the committed seed file.
+            Saving a title, thumbnail or active state also updates the committed seed file.
+        </p>
+        <p class="text-graphite-400">
+            Each Content needs a thumbnail for its composed pause Creative: a 2:3 portrait image, ideally 1200 × 1800 px or larger
+            (JPEG, PNG, or WebP, up to {{ SaveContentThumbnailRequest::MaxImageKilobytes / 1024 }} MB). It is saved in
+            <code class="text-graphite-100">resources/images/content-thumbnails</code>; run Vite while uploading, or rebuild the assets before viewing it.
         </p>
 
         @if (session('status'))
@@ -132,10 +138,11 @@
         </div>
     @else
         <div class="overflow-x-auto rounded-md border border-graphite-700">
-            <table class="w-full min-w-[72rem] text-left text-sm">
+            <table class="w-full min-w-[88rem] text-left text-sm">
                 <thead class="bg-graphite-900 text-graphite-400">
                     <tr>
                         <x-dev.sort-header column="title" label="Title" :$sort :$direction />
+                        <th scope="col" class="px-4 py-2.5 font-normal">Thumbnail</th>
                         <x-dev.sort-header column="kind" label="Kind" :$sort :$direction />
                         <x-dev.sort-header column="duration" label="Duration" align="right" :$sort :$direction />
                         <x-dev.sort-header column="pods" label="Pods" align="right" :$sort :$direction />
@@ -182,6 +189,53 @@
                                     <p id="{{ $formId }}-title-error" class="mt-1 text-xs text-caution">{{ $titleError }}</p>
                                 @endif
                             </th>
+                            <td class="px-4 py-2">
+                                @if ($asset->kind === MediaAssetKind::Content)
+                                    @php
+                                        $thumbnailErrors = $errors->getBag(SaveContentThumbnailRequest::errorBagFor($asset));
+                                        $thumbnailUrl = $asset->thumbnailUrl();
+                                        $thumbnailAction = $thumbnailUrl ? 'Replace' : 'Upload';
+                                    @endphp
+                                    <div class="flex items-start gap-3">
+                                        @if ($thumbnailUrl)
+                                            <a href="{{ $thumbnailUrl }}" target="_blank" rel="noopener" class="shrink-0 overflow-hidden rounded-sm border border-graphite-700 transition-colors duration-150 hover:border-graphite-400">
+                                                <img src="{{ $thumbnailUrl }}" alt="Thumbnail for {{ $asset->title }}" loading="lazy" class="aspect-[2/3] w-12 object-cover">
+                                                <span class="sr-only">(opens the full image in a new tab)</span>
+                                            </a>
+                                        @else
+                                            <span class="flex aspect-[2/3] w-12 shrink-0 items-center justify-center rounded-sm border border-dashed border-caution/70 text-center text-xs text-caution">None</span>
+                                        @endif
+                                        <div class="flex min-w-0 flex-col gap-1.5">
+                                            <form method="POST" action="{{ route('dev.catalog.thumbnail.store', $asset) }}" enctype="multipart/form-data" class="flex items-center gap-2">
+                                                @csrf
+                                                <label for="{{ $formId }}-thumbnail" class="sr-only">{{ $thumbnailAction }} the thumbnail for {{ $asset->title }}</label>
+                                                <input
+                                                    id="{{ $formId }}-thumbnail"
+                                                    name="thumbnail"
+                                                    type="file"
+                                                    required
+                                                    accept="image/jpeg,image/png,image/webp"
+                                                    @if ($thumbnailErrors->has('thumbnail')) aria-invalid="true" aria-describedby="{{ $formId }}-thumbnail-error" @endif
+                                                    class="w-52 text-xs text-graphite-400 file:mr-2 file:rounded file:border file:border-graphite-700 file:bg-graphite-900 file:px-2 file:py-1 file:text-xs file:text-graphite-100 hover:file:border-graphite-400 hover:file:bg-graphite-800"
+                                                >
+                                                <button type="submit" class="rounded border border-graphite-700 px-2.5 py-1 text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800">{{ $thumbnailAction }}<span class="sr-only"> the thumbnail for {{ $asset->title }}</span></button>
+                                            </form>
+                                            @if ($thumbnailUrl)
+                                                <form method="POST" action="{{ route('dev.catalog.thumbnail.destroy', $asset) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-xs text-graphite-400 underline-offset-4 transition-colors duration-150 hover:text-caution hover:underline">Remove<span class="sr-only"> the thumbnail for {{ $asset->title }}</span></button>
+                                                </form>
+                                            @endif
+                                            @if ($thumbnailErrors->has('thumbnail'))
+                                                <p id="{{ $formId }}-thumbnail-error" class="text-xs text-caution">{{ $thumbnailErrors->first('thumbnail') }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @else
+                                    <span class="text-graphite-400">—</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 whitespace-nowrap">{{ ucfirst($asset->kind->value) }}</td>
                             <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                 @if ($asset->duration_seconds !== null)
