@@ -24,6 +24,87 @@ the frontend assets. Keep `.env` and the local SQLite database out of Git.
 machines and are not deployed live. Open `/dev` at the configured `APP_URL`.
 Add access control before `/dev` is exposed beyond a local machine.
 
+### Survey media-experience proof of concept
+
+Run `php artisan migrate` to add the runtime experience/event tables. No survey
+package or authentication dependency is required.
+
+**Local proof of concept only:** both survey APIs are unauthenticated by owner
+decision. Hiding survey calls from participants does not secure an endpoint.
+Restrict deployment until access control and privacy/retention safeguards are
+agreed. Keep IDs, runtime events, local databases and signed media URLs out of
+source control.
+
+1. `POST /api/v1/media-experiences`, with JSON:
+
+   ```json
+   {
+     "id": "synthetic-person-001",
+     "list": "panel-a",
+     "test_cell": "test1",
+     "content": "1246723172"
+   }
+   ```
+
+   `list` is optional. `test_cell` is the stable setup key; `content` is the Vimeo
+   video ID (digit string or integer), not a local database ID. The assigned
+   combination must be playable and Content must be active. Unknown/invalid
+   assignments return `422`, with no experience created.
+
+   Returns `201` with exactly `experience` (the new ULID) and `watch_url`.
+   Redirect the browser to that URL. **Every POST creates a new experience**,
+   including repeated payloads; do not automatically retry intake unless a new
+   run is intended. Laravel stores the survey's assignment without randomizing.
+
+2. `GET /api/v1/pause-creative-stats?id=synthetic-person-001`, returning:
+
+   ```json
+   {
+     "pause_creative_appeared": true,
+     "pause_creative_visible_seconds": 4.25
+   }
+   ```
+
+   `id` selects the newest ULID for that globally scoped survey ID, regardless
+   of `list`. Before any appearance the values are `false` and `0`. Unknown IDs
+   return `404`. The optional alternative `?experience=<ULID>` pins one run;
+   supply exactly one lookup field. The mock thank-you page uses this alternative
+   to request the same endpoint without exposing the survey ID in the page.
+
+The watch page uses the shared Nuevo player and test-cell schedule. Continue
+appears after five seconds of actual Content playback (not pauses, buffering,
+seeks or Creative playback). Clicking it saves final telemetry before redirecting
+to `/respondent/<ULID>/thank-you`. That mock destination displays saved
+diagnostics and calls the stats API. There is no automatic completion redirect
+or external return URL yet. `/dev/preview` shows the same temporary timer.
+
+Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
+completions/skips/errors, pause Creative show/hide, fullscreen, focus, document
+visibility, player/viewport dimensions and player intersection ratio. Pause
+Creative exposure requires a loaded image, a visible document and some image
+area in the viewport. It is cumulative elapsed time, not area-weighted time.
+Hidden-tab and fully offscreen time do not count. Browser APIs cannot reliably
+detect another window covering the player or measure attention.
+
+Ordered event batches are acknowledged and retried without double-counting.
+Opening another watch page for the same experience invalidates the previous
+page's writes; reloads preserve acknowledged totals. A crash or forced browser
+termination can lose pending data. Client measurements are not fraud-resistant.
+Setup is resolved by stable identifiers at each page load, not frozen as a
+versioned schedule.
+
+Controls, the completion rule and five-second constant are provisional; per-cell
+Continue configuration and final study behavior remain open. See
+[decision 0010](docs/decisions/0010-media-experience-proof-of-concept.md).
+
+Focused checks:
+
+```sh
+php artisan test --compact tests/Feature/MediaExperienceTest.php tests/Feature/Dev/SchedulePreviewTest.php
+node --test tests/playback-clock.test.mjs tests/creative-schedule.test.mjs
+npm run build
+```
+
 ### Bootstrap administrator account
 
 The default seeder creates an administrator account for later use. Set

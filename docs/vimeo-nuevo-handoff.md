@@ -12,7 +12,11 @@ Carry forward integration knowledge, not the old application architecture.
 This repository implements the server-side Vimeo API client and catalog
 synchronization described below, plus the development-only Creative pods page
 (`/dev/creative-pods`), where the Content scrub player now lives.
-Participant playback and completion behavior are not implemented here.
+Participant playback now reuses the same schedule player through the survey
+APIs and a minimal watch page. Its controls, five-second Continue requirement
+and mock thank-you redirect are provisional
+([decision 0010](decisions/0010-media-experience-proof-of-concept.md)); the final
+survey return/completion contract remains open.
 
 ## Project baseline
 
@@ -217,6 +221,21 @@ study domain before launch.
 
 ### Desktop playback
 
+The respondent proof of concept was checked on macOS with Microsoft Edge
+157.0.4341.60 using Vimeo HLS and production-built assets on an isolated local
+database. Intake, a skipped first pod, a completed second pod, pause Creative
+appearance/disappearance, fullscreen entry/exit, Continue, final-save network
+failure/retry and the thank-you page's real stats request passed. The saved
+database events and totals were read back.
+
+Visible pause exposure stopped when the image was scrolled entirely out of the
+viewport and resumed when it returned. A simulated `document.hidden` transition
+also stopped exposure. Playwright kept both test tabs reporting visible, even
+in a headed run, so an actual manual tab-switch check remains outstanding;
+do not treat that simulated signal as verification of browser tab behavior.
+The minimal pages were inspected at desktop and laptop sizes. This is not a
+completed browser/OS matrix or approval of final participant controls.
+
 Start with a visible player, standard controls, metadata preloading, and
 user-initiated playback. Handle rejected playback promises; autoplay with sound
 is not guaranteed.
@@ -245,7 +264,8 @@ failures.
 The data model is recorded in
 [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
 pod positions are marked on `/dev/creative-pods` and stored in
-`020_creative_pods.csv`; test cells remain in follow-up issues. The page steps
+`020_creative_pods.csv`; test cells and their lineups are also restored from
+ordered CSV files. The page steps
 one frame at the Content's `frame_rate`, which the catalog sync takes as the
 highest `fps` in the video's `play.progressive` renditions (for the Big Buck
 Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle

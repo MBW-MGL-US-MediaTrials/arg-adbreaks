@@ -1,0 +1,263 @@
+import { isCreativePlaying, playCreativeSchedule } from './creative-schedule.js';
+import { createPlaybackClock, updateContinue } from './playback-clock.js';
+
+const CREATIVE_EVENTS = {
+    start: 'creative_start',
+    completed: 'creative_completed',
+    skip: 'creative_skip',
+    error: 'creative_error',
+    pauseCreativeShown: 'pause_creative_shown',
+    pauseCreativeHidden: 'pause_creative_hidden',
+    pausePromptShown: 'pause_prompt_shown',
+};
+
+export function initializeRespondentPlayback(root, player) {
+    const status = root.querySelector('[data-save-status]');
+    const retry = root.querySelector('[data-retry-save]');
+    const button = root.querySelector('[data-continue]');
+    const overlay = root.querySelector('[data-pause-creative]');
+    const image = overlay?.querySelector('img');
+    const clock = createPlaybackClock(performance.now());
+    const initialWatchedMs = Number(root.dataset.watchedMs);
+    let intersectionRatio = 0;
+    let imageRatio = 0;
+    let appeared = false;
+    let sequence = 0;
+    let pending = [];
+    let sending = null;
+    let finishing = false;
+    let creativeId = null;
+    let pauseShown = false;
+    let lastCaptured = null;
+
+    const sample = () => {
+        const totals = clock.sample(performance.now(), {
+            position: player.currentTime() || 0,
+            contentPlaying: !player.paused() && !player.seeking() && !player.ended() && !isCreativePlaying(player),
+            pauseVisible: pauseShown && !overlay.hidden && image.complete && image.naturalWidth > 0
+                && !document.hidden && imageRatio > 0,
+        });
+        updateContinue(root, initialWatchedMs + totals.content_ms);
+
+        return totals;
+    };
+
+    const capture = (event) => {
+        const rect = player.el().getBoundingClientRect();
+        lastCaptured = {
+            sequence: ++sequence,
+            event,
+            ...sample(),
+            pause_creative_appeared: appeared,
+            position_seconds: Math.max(0, player.currentTime() || 0),
+            creative_id: creativeId,
+            document_visible: !document.hidden,
+            focused: document.hasFocus(),
+            fullscreen: player.isFullscreen() || document.fullscreenElement === player.el(),
+            intersection_ratio: intersectionRatio,
+            player_width: Math.round(rect.width),
+            player_height: Math.round(rect.height),
+            viewport_width: window.innerWidth,
+            viewport_height: window.innerHeight,
+        };
+        pending.push(lastCaptured);
+    };
+
+    const showSaveError = (error) => {
+        status.textContent = `Playback data was not saved: ${error.message}`;
+        status.hidden = false;
+        retry.hidden = finishing;
+    };
+
+    const flush = async (complete = false) => {
+        if (sending) {
+            await sending;
+
+            return flush(complete);
+        }
+        if (complete && pending.length === 0 && lastCaptured) {
+            pending.push(lastCaptured);
+        }
+
+        sending = (async () => {
+            let result;
+            while (pending.length > 0) {
+                const batch = pending.slice(0, 50);
+                const response = await fetch(root.dataset.eventsUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    },
+                    body: JSON.stringify({
+                        page_id: root.dataset.pageId,
+                        events: batch,
+                        complete: complete && pending.length <= 50,
+                    }),
+                    keepalive: true,
+                });
+                result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.message || `Save failed (${response.status}). Reload if retrying does not help.`);
+                }
+                pending = pending.filter((event) => event.sequence > result.last_sequence);
+            }
+            status.hidden = true;
+            retry.hidden = true;
+
+            return result;
+        })();
+
+        try {
+            return await sending;
+        } finally {
+            sending = null;
+        }
+    };
+
+    retry.addEventListener('click', () => flush().catch(showSaveError));
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+            if (!finishing) {
+                player.pause();
+                schedulePlayback.stop();
+                player.controls(false);
+                capture('continue');
+                finishing = true;
+            }
+            const result = await flush(true);
+            if (!result?.redirect_url) {
+                throw new Error('The finish response did not include a redirect. Retry Continue.');
+            }
+            window.location.assign(result.redirect_url);
+        } catch (error) {
+            showSaveError(error);
+            button.textContent = 'Retry Continue';
+            button.disabled = false;
+        }
+    });
+
+    const record = (event) => {
+        if (!finishing) {
+            capture(event);
+        }
+    };
+    for (const event of ['play', 'playing', 'pause', 'seeking', 'seeked', 'ended', 'waiting', 'error']) {
+        player.on(event, () => record(event));
+    }
+
+    const schedulePlayback = playCreativeSchedule(root, player, {
+        skipAfterSeconds: 1,
+        pauseDelaySeconds: 3,
+        pausePromptAtSeconds: 10,
+        onEvent: (event, id) => {
+            if (!CREATIVE_EVENTS[event] || finishing) {
+                return;
+            }
+            if (event === 'pauseCreativeShown') {
+                pauseShown = true;
+                appeared ||= image.complete && image.naturalWidth > 0;
+            } else if (event === 'pauseCreativeHidden') {
+                pauseShown = false;
+            } else if (event === 'start') {
+                creativeId = id;
+            }
+            capture(CREATIVE_EVENTS[event]);
+            if (['completed', 'skip', 'error'].includes(event)) {
+                creativeId = null;
+            }
+        },
+    });
+
+    image?.addEventListener('load', () => {
+        if (pauseShown) {
+            appeared = true;
+            record('pause_creative_shown');
+        }
+    });
+    const showImageError = () => {
+        const error = root.querySelector('[data-player-error]');
+        error.textContent = 'The pause Creative image could not load. Reload the page or contact the study team.';
+        error.hidden = false;
+        record('error');
+    };
+    image?.addEventListener('error', showImageError);
+    if (image?.complete && image.naturalWidth === 0) {
+        showImageError();
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (entry.target === player.el()) {
+                intersectionRatio = entry.intersectionRatio;
+            } else {
+                imageRatio = entry.intersectionRatio;
+            }
+        }
+        record('visibility');
+    }, { threshold: Array.from({ length: 101 }, (_, index) => index / 100) });
+    observer.observe(player.el());
+    if (image) {
+        observer.observe(image);
+    }
+    const resize = new ResizeObserver(() => record('resize'));
+    resize.observe(player.el());
+    document.addEventListener('visibilitychange', () => {
+        record('visibility');
+        if (!finishing) {
+            flush().catch(showSaveError);
+        }
+    });
+    window.addEventListener('focus', () => record('focus'));
+    window.addEventListener('blur', () => record('blur'));
+    window.addEventListener('resize', () => record('resize'));
+    player.on('fullscreenchange', () => record('fullscreen'));
+    window.addEventListener('pagehide', () => {
+        if (!finishing) {
+            capture('pagehide');
+            flush().catch(showSaveError);
+        }
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            window.location.reload();
+        }
+    });
+
+    const tick = window.setInterval(() => {
+        if (!finishing) {
+            sample();
+        }
+    }, 250);
+    const heartbeat = window.setInterval(() => {
+        if (!finishing) {
+            capture('heartbeat');
+            flush().catch(showSaveError);
+        }
+    }, 1000);
+    player.on('dispose', () => {
+        window.clearInterval(tick);
+        window.clearInterval(heartbeat);
+        observer.disconnect();
+        resize.disconnect();
+    });
+    capture('ready');
+}
+
+export async function initializeExperienceResults(root) {
+    const status = root.querySelector('[data-results-status]');
+    try {
+        const response = await fetch(root.dataset.statsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || `Stats request failed (${response.status}).`);
+        }
+        root.querySelector('[data-results-json]').textContent = JSON.stringify(data, null, 2);
+        status.textContent = 'Stats API responded successfully.';
+    } catch (error) {
+        status.textContent = `Stats could not be loaded: ${error.message} Reload this page to retry.`;
+        status.setAttribute('role', 'alert');
+    }
+}

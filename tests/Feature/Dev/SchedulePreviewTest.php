@@ -34,7 +34,9 @@ class SchedulePreviewTest extends TestCase
             ->assertOk()
             ->assertSee('data-skip-after="1"', false)
             ->assertSee('data-pause-delay="3"', false)
-            ->assertSee('data-pause-prompt-at="10"', false);
+            ->assertSee('data-pause-prompt-at="10"', false)
+            ->assertSee('data-continue-after-ms="5000"', false)
+            ->assertSee('Continue available after 5.0 s more Content playback.');
     }
 
     public function test_the_skip_button_and_pause_prompt_can_be_turned_off(): void

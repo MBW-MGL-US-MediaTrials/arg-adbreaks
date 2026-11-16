@@ -26,7 +26,7 @@ export function vrollCreatives(pods, { skipAfterSeconds = null } = {}) {
  * Shows the pause Creative once the Content has stayed paused for `delaySeconds`, and hides it as soon as playback resumes or seeks.
  * `onCountdown` receives the seconds remaining, 0 when the image is showing, or null when no countdown is running.
  */
-export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {} }) {
+export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {}, onHide = () => {} }) {
     player.el().appendChild(overlay);
 
     let timer = null;
@@ -34,7 +34,11 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
     const stop = () => {
         window.clearInterval(timer);
         timer = null;
+        const wasShowing = !overlay.hidden;
         overlay.hidden = true;
+        if (wasShowing) {
+            onHide();
+        }
         onCountdown(null);
     };
 
@@ -72,6 +76,12 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
         }
     });
     player.on(['play', 'seeking', 'ended'], stop);
+    player.on('vroll', (_event, data) => {
+        if (data.event === 'start') {
+            stop();
+        }
+    });
+    player.on('dispose', stop);
 
     return { stop };
 }
@@ -112,6 +122,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     const overlay = root.querySelector('[data-pause-creative]');
     const prompt = root.querySelector('[data-pause-prompt]');
     let pauseCreativeSeen = false;
+    let pauseCreative = null;
 
     if (typeof player.vroll !== 'function') {
         throw new Error('The Nuevo vroll plugin did not load.');
@@ -128,13 +139,14 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     player.vroll(vrollCreatives(schedule.pods, { skipAfterSeconds }));
 
     if (overlay instanceof HTMLElement && schedule.pause_creative) {
-        initializePauseCreative(player, overlay, {
+        pauseCreative = initializePauseCreative(player, overlay, {
             delaySeconds: pauseDelaySeconds,
             onCountdown,
             onShow: () => {
                 pauseCreativeSeen = true;
                 onEvent('pauseCreativeShown', schedule.pause_creative.key);
             },
+            onHide: () => onEvent('pauseCreativeHidden', schedule.pause_creative.key),
         });
 
         if (prompt instanceof HTMLElement && pausePromptAtSeconds !== null) {
@@ -145,4 +157,13 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
             });
         }
     }
+
+    return {
+        stop() {
+            pauseCreative?.stop();
+            if (prompt instanceof HTMLElement) {
+                prompt.hidden = true;
+            }
+        },
+    };
 }

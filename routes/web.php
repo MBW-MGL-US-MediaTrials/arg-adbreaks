@@ -7,6 +7,8 @@ use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
+use App\Http\Controllers\Respondent\PlaybackEventController;
+use App\Http\Controllers\Respondent\WatchController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,6 +17,12 @@ Route::get('/', function () {
 
 Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
 Route::get('/pause-creatives/{pauseCreative:key}/image', [PauseCreativeController::class, 'image'])->name('pause-creatives.image');
+
+Route::prefix('respondent/{experience}')->name('respondent.')->group(function (): void {
+    Route::get('/watch', [WatchController::class, 'show'])->name('watch');
+    Route::post('/events', [PlaybackEventController::class, 'store'])->name('events');
+    Route::get('/thank-you', [WatchController::class, 'thankYou'])->name('thank-you');
+});
 
 Route::prefix('dev')
     ->name('dev.')

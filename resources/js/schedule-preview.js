@@ -1,5 +1,6 @@
 import { formatTimecode } from './creative-pod-marker.js';
-import { playCreativeSchedule } from './creative-schedule.js';
+import { isCreativePlaying, playCreativeSchedule } from './creative-schedule.js';
+import { createPlaybackClock, updateContinue } from './playback-clock.js';
 import { initializeScheduleTimeline } from './schedule-timeline.js';
 
 const EVENT_LABELS = {
@@ -8,6 +9,7 @@ const EVENT_LABELS = {
     skip: 'skipped',
     error: 'failed to play',
     pauseCreativeShown: 'shown',
+    pauseCreativeHidden: 'hidden',
     pausePromptShown: 'shown',
 };
 
@@ -27,7 +29,7 @@ export function initializeSchedulePreview(root, player) {
             return `Pause prompt ${EVENT_LABELS[event]}`;
         }
 
-        if (event === 'pauseCreativeShown') {
+        if (event === 'pauseCreativeShown' || event === 'pauseCreativeHidden') {
             return `Pause Creative ${id} ${EVENT_LABELS[event]}`;
         }
 
@@ -35,6 +37,19 @@ export function initializeSchedulePreview(root, player) {
 
         return `Pod ${position}, Creative ${order} ${EVENT_LABELS[event] ?? event}`;
     };
+
+    const clock = createPlaybackClock(performance.now());
+    const sample = () => {
+        const totals = clock.sample(performance.now(), {
+            position: player.currentTime(),
+            contentPlaying: !player.paused() && !player.seeking() && !player.ended() && !isCreativePlaying(player),
+            pauseVisible: false,
+        });
+        updateContinue(root, totals.content_ms);
+    };
+    const timer = window.setInterval(sample, 250);
+    player.on(['play', 'pause', 'seeking', 'seeked', 'vroll', 'ended'], sample);
+    player.on('dispose', () => window.clearInterval(timer));
 
     try {
         playCreativeSchedule(root, player, {

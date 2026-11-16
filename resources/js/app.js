@@ -2,6 +2,7 @@ import { initializeCreativePodMarker } from './creative-pod-marker.js';
 import { initializeNuevoPlayer } from './nuevo-player.js';
 import { initializeSchedulePreview } from './schedule-preview.js';
 import { initializeTestCellEditor } from './test-cell-editor.js';
+import { initializeRespondentPlayback, initializeExperienceResults } from './respondent-playback.js';
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -12,6 +13,7 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
     const marker = root.closest('[data-creative-pod-marker]');
 
     const preview = root.closest('[data-schedule-preview]');
+    const respondent = root.closest('[data-respondent-playback]');
 
     if (player && marker) {
         initializeCreativePodMarker(marker, player);
@@ -20,8 +22,19 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
     if (player && preview) {
         initializeSchedulePreview(preview, player);
     }
+
+    if (player && respondent) {
+        try {
+            initializeRespondentPlayback(respondent, player);
+        } catch (error) {
+            const status = root.querySelector('[data-player-error]');
+            status.textContent = `Playback could not start: ${error.message} Reload the page or contact the study team.`;
+            status.hidden = false;
+        }
+    }
 });
 
+document.querySelectorAll('[data-experience-results]').forEach(initializeExperienceResults);
 document.querySelectorAll('[data-test-cell-editor]').forEach(initializeTestCellEditor);
 
 document.querySelectorAll('form[data-confirm]').forEach((form) => {
