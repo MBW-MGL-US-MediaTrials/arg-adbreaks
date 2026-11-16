@@ -159,6 +159,24 @@ is documented by [Nuevo Player Setup](https://www.nuevodevel.com/nuevo/doc).
 The page's `vjs-fluid`, `controls`, and `playsinline` attributes follow that
 setup. Do not add other Nuevo options unless a feature needs them.
 
+Creative pods use the vroll plugin
+([decision 0009](decisions/0009-creative-playback-and-pause-creative.md)),
+documented on [Vroll advertising system](https://www.nuevodevel.com/nuevo/showcase/vroll).
+The app passes `player.vroll(list)` one item per Creative with these fields:
+
+- `src` and `type`: the Creative's first resolved source and its MIME type.
+- `offset`: the pod's time in seconds. Items with the same offset play back to
+  back as one pod.
+- `id`: `pod-{position}-creative-{n}`, returned in `vroll` events.
+- `skip`: seconds before the skip button activates, only when skip is on.
+
+The docs list `href` as required, but the app omits it and `title`. Without
+`href`, vroll disables its click blocker, so a Creative opens nothing. The
+`vroll` event's `event` field reports `start`, `skip`, `completed` and
+`error`, among others. The labels "Advertisement", "Skip Ad" and
+"Skip Ad in %%TIME%%" pass through `player.localize`, so the app replaces them
+with `videojs.addLanguage`.
+
 The source license endpoint safely serialized JavaScript defining
 `window.licenseKey`, set a JavaScript content type, disabled caching, and failed
 on missing configuration. The browser-visible player license is distinct from

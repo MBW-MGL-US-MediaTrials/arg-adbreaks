@@ -33,7 +33,9 @@ the license is issued for `technologyfocusgroups.com` and its subdomains.
   them as static files, so production does not depend on Vite.
 - Keep both original archives in `storage/plugins/` as the source record.
   Add plugins from the archive only when a feature needs one, and leave them
-  unmodified.
+  unmodified. `plugins/vroll.js` (vroll 5.0.0, SHA-256
+  `61c014abd5577c3569a7ceb54b8d356d24bc99ff92d4a87904c17625446d2c71`) plays
+  Creative pods ([decision 0009](0009-creative-playback-and-pause-creative.md)).
 - Do not use VAST-PRO. Creative is configured by test cells in this app, not
   by VAST tags. The archive is kept for completeness.
 - Each deployment sets one `NUEVO_LICENSE_KEY` in `.env`, the key for its
