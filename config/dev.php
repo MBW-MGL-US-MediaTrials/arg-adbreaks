@@ -52,6 +52,12 @@ return [
             'route' => 'dev.schedule-preview.index',
             'issue' => 33,
         ],
+        [
+            'label' => 'Respondents',
+            'description' => 'Send a survey assignment, open respondent playback, and inspect API responses.',
+            'route' => 'dev.respondents.index',
+            'issue' => null,
+        ],
     ],
 
     /*

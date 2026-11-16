@@ -35,6 +35,17 @@ Restrict deployment until access control and privacy/retention safeguards are
 agreed. Keep IDs, runtime events, local databases and signed media URLs out of
 source control.
 
+For browser-based testing, use **Respondents** at `/dev/respondents`. Choose an
+active Content and a test cell, enter a synthetic respondent ID and optional
+list, then send the assignment. The tool shows a live payload preview and the
+last actual request, HTTP status and JSON response. **Open respondent watch
+page** opens the API's returned URL in a new tab; use Continue there to exercise
+the mock completion redirect and its stats call. Back in the dev tool, retrieve
+stats by respondent ID or pin the created experience. Empty setup, rejected
+assignments and network/non-JSON errors are displayed rather than simulated.
+Intake is never automatically retried, because each successful POST creates a
+new run.
+
 1. `POST /api/v1/media-experiences`, with JSON:
 
    ```json
@@ -101,7 +112,8 @@ Focused checks:
 
 ```sh
 php artisan test --compact tests/Feature/MediaExperienceTest.php tests/Feature/Dev/SchedulePreviewTest.php
-node --test tests/playback-clock.test.mjs tests/creative-schedule.test.mjs
+php artisan test --compact tests/Feature/Dev/RespondentToolTest.php tests/Feature/DevNavigationTest.php
+node --test tests/playback-clock.test.mjs tests/creative-schedule.test.mjs tests/respondent-tool.test.mjs
 npm run build
 ```
 

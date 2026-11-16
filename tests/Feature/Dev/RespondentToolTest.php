@@ -1,0 +1,44 @@
+<?php
+
+namespace Tests\Feature\Dev;
+
+use App\Models\MediaAsset;
+use App\Models\TestCell;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RespondentToolTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_tool_offers_active_content_and_stable_survey_assignment_identifiers_without_creating_an_experience(): void
+    {
+        $content = MediaAsset::factory()->content()->create();
+        MediaAsset::factory()->content()->create(['is_active' => false]);
+        MediaAsset::factory()->creative()->create();
+        $cell = TestCell::factory()->create();
+
+        $this->get(route('dev.respondents.index'))
+            ->assertOk()
+            ->assertViewHas('contents', fn (Collection $contents): bool => $contents->modelKeys() === [$content->id])
+            ->assertViewHas('cells', fn (Collection $cells): bool => $cells->modelKeys() === [$cell->id])
+            ->assertSee('value="'.$content->vimeo_video_id.'"', false)
+            ->assertSee('value="'.$cell->key.'"', false)
+            ->assertSee(route('api.media-experiences.store'))
+            ->assertSee(route('api.pause-creative-stats'));
+
+        $this->assertDatabaseEmpty('media_experiences');
+    }
+
+    public function test_missing_setup_explains_how_to_enable_intake_and_keeps_stats_lookup_available(): void
+    {
+        $this->get(route('dev.respondents.index'))
+            ->assertOk()
+            ->assertSee('before creating an experience')
+            ->assertSee(route('dev.catalog.index'))
+            ->assertSee(route('dev.test-cells.index'))
+            ->assertSee('Retrieve experience data')
+            ->assertSee('data-stats-form', false);
+    }
+}

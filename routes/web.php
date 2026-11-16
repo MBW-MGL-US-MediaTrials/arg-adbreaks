@@ -4,6 +4,7 @@ use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\PauseCreativeController;
+use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
@@ -67,4 +68,5 @@ Route::prefix('dev')
             });
 
         Route::get('/preview', [SchedulePreviewController::class, 'index'])->name('schedule-preview.index');
+        Route::get('/respondents', [RespondentController::class, 'index'])->name('respondents.index');
     });

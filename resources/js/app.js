@@ -3,6 +3,7 @@ import { initializeNuevoPlayer } from './nuevo-player.js';
 import { initializeSchedulePreview } from './schedule-preview.js';
 import { initializeTestCellEditor } from './test-cell-editor.js';
 import { initializeRespondentPlayback, initializeExperienceResults } from './respondent-playback.js';
+import { initializeRespondentTool } from './respondent-tool.js';
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -35,6 +36,7 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
 });
 
 document.querySelectorAll('[data-experience-results]').forEach(initializeExperienceResults);
+document.querySelectorAll('[data-respondent-tool]').forEach(initializeRespondentTool);
 document.querySelectorAll('[data-test-cell-editor]').forEach(initializeTestCellEditor);
 
 document.querySelectorAll('form[data-confirm]').forEach((form) => {
