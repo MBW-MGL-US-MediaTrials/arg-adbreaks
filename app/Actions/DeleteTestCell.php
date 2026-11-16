@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\TestCell;
+use App\Support\SeedFiles;
 use App\Support\TestCellCsv;
 use App\Support\TestCellPodCreativeCsv;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -25,7 +25,7 @@ class DeleteTestCell
      */
     public function handle(TestCell $cell): void
     {
-        DB::transaction(function () use ($cell): void {
+        SeedFiles::transaction([$this->cellCsv->path(), $this->lineupCsv->path()], function () use ($cell): void {
             $cell->delete();
             $this->cellCsv->write();
             $this->lineupCsv->write();

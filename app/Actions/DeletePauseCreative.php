@@ -6,7 +6,7 @@ namespace App\Actions;
 
 use App\Models\PauseCreative;
 use App\Support\PauseCreativeCsv;
-use Illuminate\Support\Facades\DB;
+use App\Support\SeedFiles;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
 
@@ -22,7 +22,7 @@ class DeletePauseCreative
      */
     public function handle(PauseCreative $pause): void
     {
-        DB::transaction(function () use ($pause): void {
+        SeedFiles::transaction([$this->pauseCsv->path()], function () use ($pause): void {
             $pause->delete();
             $this->pauseCsv->write();
         });

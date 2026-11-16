@@ -6,9 +6,9 @@ namespace App\Actions;
 
 use App\Models\MediaAsset;
 use App\Models\TestCell;
+use App\Support\SeedFiles;
 use App\Support\TestCellCsv;
 use App\Support\TestCellPodCreativeCsv;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -29,7 +29,7 @@ class SaveTestCell
      */
     public function handle(TestCell $cell, array $attributes, array $lineup): TestCell
     {
-        return DB::transaction(function () use ($cell, $attributes, $lineup): TestCell {
+        return SeedFiles::transaction([$this->cellCsv->path(), $this->lineupCsv->path()], function () use ($cell, $attributes, $lineup): TestCell {
             $cell->fill($attributes)->save();
             $cell->podCreatives()->delete();
 

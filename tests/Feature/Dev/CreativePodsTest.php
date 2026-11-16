@@ -2,9 +2,13 @@
 
 namespace Tests\Feature\Dev;
 
+use App\Actions\ReplaceCreativePods;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Support\CreativePodCsv;
+use App\Support\Timecode;
+use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -165,6 +169,30 @@ class CreativePodsTest extends TestCase
         );
     }
 
+    public function test_marking_keeps_a_pod_another_window_saved_after_the_page_loaded(): void
+    {
+        $content = $this->playableContent();
+        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
+        $this->saveAnotherPodFirst(200_000);
+
+        $this->post(route('dev.creative-pods.store', $content), ['time' => '300'])
+            ->assertSessionHas('status', 'Saved pod 3 at 5:00.000. 3 pods saved.');
+
+        $this->assertSame([[1, '100.000'], [2, '200.000'], [3, '300.000']], $this->pods($content));
+    }
+
+    public function test_editing_a_pod_that_another_window_changed_is_rejected(): void
+    {
+        $content = $this->playableContent();
+        $pod = CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
+        $this->saveAnotherPodFirst(200_000);
+
+        $this->patch(route('dev.creative-pods.update', [$content, $pod]), ['time' => '5:00'])
+            ->assertSessionHasErrors(['time' => 'That pod was changed in another window, so nothing was saved. Check the pods below and try again.'], errorBag: 'mark');
+
+        $this->assertSame([[1, '100.000'], [2, '200.000']], $this->pods($content));
+    }
+
     public function test_a_pod_may_be_marked_at_the_start_as_a_pre_roll(): void
     {
         $content = $this->playableContent();
@@ -266,6 +294,32 @@ class CreativePodsTest extends TestCase
         }
 
         $this->assertDatabaseCount('creative_pods', 0);
+    }
+
+    /**
+     * Simulates another window saving a pod after this request loaded its pods but before it takes the lock.
+     */
+    private function saveAnotherPodFirst(int $atMilliseconds): void
+    {
+        $this->app->bind(ReplaceCreativePods::class, fn (): ReplaceCreativePods => new class(app(CreativePodCsv::class), $atMilliseconds) extends ReplaceCreativePods
+        {
+            private bool $competed = false;
+
+            public function __construct(CreativePodCsv $podCsv, private int $atMilliseconds)
+            {
+                parent::__construct($podCsv);
+            }
+
+            public function handle(MediaAsset $content, Closure $change): Collection
+            {
+                if (! $this->competed) {
+                    $this->competed = true;
+                    parent::handle($content, fn (Collection $pods): array => [...$pods->map(fn (CreativePod $pod): int => Timecode::fromSeconds($pod->at_seconds))->all(), $this->atMilliseconds]);
+                }
+
+                return parent::handle($content, $change);
+            }
+        });
     }
 
     private function playableContent(): MediaAsset

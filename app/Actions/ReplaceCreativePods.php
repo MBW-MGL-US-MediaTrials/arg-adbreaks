@@ -7,9 +7,10 @@ namespace App\Actions;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Support\CreativePodCsv;
+use App\Support\SeedFiles;
 use App\Support\Timecode;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -20,18 +21,19 @@ class ReplaceCreativePods
     public function __construct(private CreativePodCsv $podCsv) {}
 
     /**
-     * @param  list<int>  $milliseconds
+     * @param  Closure(Collection<int, CreativePod>): list<int>  $change  Receives the pods as saved once the Content is locked, and returns the new pod times in milliseconds.
      * @return Collection<int, CreativePod> The pods as read back from the database after saving.
      *
      * @throws RuntimeException When the database or the CSV does not read back as saved.
      */
-    public function handle(MediaAsset $content, array $milliseconds): Collection
+    public function handle(MediaAsset $content, Closure $change): Collection
     {
-        $expected = array_values(array_unique($milliseconds));
-        sort($expected);
-
-        return DB::transaction(function () use ($content, $expected): Collection {
+        return SeedFiles::transaction([$this->podCsv->path()], function () use ($content, $change): Collection {
             MediaAsset::query()->whereKey($content->getKey())->lockForUpdate()->sole();
+
+            // Read under the lock so an overlapping save cannot be overwritten with an older set of pods.
+            $expected = array_values(array_unique($change($content->creativePods()->get())));
+            sort($expected);
 
             $content->creativePods()->delete();
 

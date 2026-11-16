@@ -8,7 +8,9 @@ use App\Models\TestCell;
 use App\Support\TestCellCsv;
 use App\Support\TestCellPodCreativeCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class TestCellsTest extends TestCase
@@ -138,6 +140,26 @@ class TestCellsTest extends TestCase
         $this->assertSame(['cell-a', 'Revised', $pause->id], [$cell->key, $cell->label, $cell->pause_creative_id]);
         $this->assertSame([[1, 1, $kept->id]], $cell->podCreatives->map(fn ($row): array => [$row->pod_position, $row->sort_order, $row->creative_id])->all());
         $this->assertCount(1, app(TestCellPodCreativeCsv::class)->read());
+    }
+
+    public function test_a_save_that_fails_after_writing_the_cell_csv_restores_it(): void
+    {
+        $pause = PauseCreative::factory()->create();
+        $creative = MediaAsset::factory()->creative()->create();
+        $cell = TestCell::factory()->for($pause)->create(['key' => 'cell-a', 'label' => 'Original']);
+        $cell->podCreatives()->create(['pod_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
+        app(TestCellCsv::class)->write();
+        $savedCellCsv = File::get(app(TestCellCsv::class)->path());
+        $this->partialMock(TestCellPodCreativeCsv::class)->shouldReceive('write')->andThrow(new RuntimeException('Disk full.'));
+
+        $this->put(route('dev.test-cells.update', $cell), [
+            'label' => 'Revised',
+            'pause_creative_id' => $pause->id,
+            'pods' => [[$creative->id]],
+        ])->assertServerError();
+
+        $this->assertSame('Original', $cell->refresh()->label);
+        $this->assertSame($savedCellCsv, File::get(app(TestCellCsv::class)->path()));
     }
 
     public function test_deleting_a_test_cell_removes_it_and_its_lineup_from_the_csvs(): void

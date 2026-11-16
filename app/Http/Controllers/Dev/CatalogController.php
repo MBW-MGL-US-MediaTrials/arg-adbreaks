@@ -9,9 +9,9 @@ use App\Models\MediaAsset;
 use App\Models\MediaSyncRun;
 use App\Support\ContentPodCounts;
 use App\Support\MediaAssetCatalogCsv;
+use App\Support\SeedFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -59,7 +59,7 @@ class CatalogController extends Controller
 
     public function update(UpdateMediaAssetRequest $request, MediaAsset $mediaAsset, MediaAssetCatalogCsv $catalogCsv): RedirectResponse
     {
-        DB::transaction(function () use ($request, $mediaAsset, $catalogCsv): void {
+        SeedFiles::transaction([$catalogCsv->path()], function () use ($request, $mediaAsset, $catalogCsv): void {
             $mediaAsset->update($request->safe()->only(['title', 'is_active']));
             $catalogCsv->write();
         });

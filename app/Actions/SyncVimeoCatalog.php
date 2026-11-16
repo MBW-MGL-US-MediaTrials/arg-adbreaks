@@ -7,9 +7,9 @@ namespace App\Actions;
 use App\Models\MediaAsset;
 use App\Models\MediaSource;
 use App\Support\MediaAssetCatalogCsv;
+use App\Support\SeedFiles;
 use App\Support\VimeoCatalogScanner;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class SyncVimeoCatalog
 {
@@ -32,7 +32,7 @@ class SyncVimeoCatalog
 
         $syncedAt = now();
 
-        return DB::transaction(function () use ($videos, $assetsByVimeoId, $discoveredVimeoIds, $syncedAt): array {
+        return SeedFiles::transaction([$this->catalogCsv->path()], function () use ($videos, $assetsByVimeoId, $discoveredVimeoIds, $syncedAt): array {
             $counts = [
                 'scanned' => count($videos),
                 'created' => 0,

@@ -14,6 +14,7 @@ use App\Support\Timecode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CreativePodController extends Controller
@@ -70,7 +71,7 @@ class CreativePodController extends Controller
         $this->ensureContent($mediaAsset);
         $marked = $request->milliseconds();
 
-        $saved = $replacePods->handle($mediaAsset, [...$this->times($mediaAsset->creativePods()->get()), $marked]);
+        $saved = $replacePods->handle($mediaAsset, fn (Collection $pods): array => [...$this->times($pods), $marked]);
         $pod = $this->podAt($saved, $marked);
 
         return $this->backToContent($request, $mediaAsset, $marked)
@@ -82,8 +83,7 @@ class CreativePodController extends Controller
         $this->ensureContent($mediaAsset);
         $moved = $request->milliseconds();
 
-        $others = $this->times($mediaAsset->creativePods()->whereKeyNot($creativePod->getKey())->get());
-        $saved = $replacePods->handle($mediaAsset, [...$others, $moved]);
+        $saved = $replacePods->handle($mediaAsset, fn (Collection $pods): array => [...$this->timesWithout($pods, $creativePod), $moved]);
         $pod = $this->podAt($saved, $moved);
 
         return $this->backToContent($request, $mediaAsset, $moved)
@@ -95,10 +95,7 @@ class CreativePodController extends Controller
         $this->ensureContent($mediaAsset);
         $removed = Timecode::fromSeconds($creativePod->at_seconds);
 
-        $saved = $replacePods->handle(
-            $mediaAsset,
-            $this->times($mediaAsset->creativePods()->whereKeyNot($creativePod->getKey())->get()),
-        );
+        $saved = $replacePods->handle($mediaAsset, fn (Collection $pods): array => $this->timesWithout($pods, $creativePod));
 
         return $this->backToContent($request, $mediaAsset, $removed)
             ->with('status', 'Deleted the pod at '.Timecode::format($removed).". {$this->podCount($saved)} saved.");
@@ -116,6 +113,25 @@ class CreativePodController extends Controller
     private function times(Collection $pods): array
     {
         return $pods->map(fn (CreativePod $pod): int => Timecode::fromSeconds($pod->at_seconds))->values()->all();
+    }
+
+    /**
+     * Every save renumbers the pods, so a pod missing from the locked set was changed by another save after this page loaded.
+     *
+     * @param  Collection<int, CreativePod>  $pods
+     * @return list<int>
+     *
+     * @throws ValidationException When the pod is no longer saved.
+     */
+    private function timesWithout(Collection $pods, CreativePod $creativePod): array
+    {
+        if (! $pods->contains($creativePod)) {
+            throw ValidationException::withMessages([
+                'time' => 'That pod was changed in another window, so nothing was saved. Check the pods below and try again.',
+            ])->errorBag('mark');
+        }
+
+        return $this->times($pods->reject(fn (CreativePod $pod): bool => $pod->is($creativePod)));
     }
 
     /**
