@@ -1,0 +1,75 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Development tools
+    |--------------------------------------------------------------------------
+    |
+    | The single registry of pages under /dev. The navigation bar and the
+    | /dev overview are both built from this list, in this order. When a tool
+    | ships, set its "route" to the tool's route name; until then it is shown
+    | as planned and links to its GitHub issue. Every parameterless GET route
+    | named "dev.*" must appear here (DevNavigationTest enforces this).
+    |
+    */
+
+    'admin' => [
+        'username' => env('DEV_ADMIN_USERNAME', 'admin'),
+        'email' => env('DEV_ADMIN_EMAIL', 'admin@example.test'),
+        'password' => env('DEV_ADMIN_PASSWORD'),
+    ],
+
+    'tools' => [
+        [
+            'label' => 'Catalog',
+            'description' => 'Browse the Content and Creative synced from Vimeo.',
+            'route' => 'dev.catalog.index',
+            'issue' => 18,
+        ],
+        [
+            'label' => 'Creative pods',
+            'description' => 'Scrub each Content and mark where its Creative pods play.',
+            'route' => 'dev.creative-pods.index',
+            'issue' => 25,
+        ],
+        [
+            'label' => 'Pause Creatives',
+            'description' => 'Upload the image each test cell shows when a participant pauses.',
+            'route' => 'dev.pause-creatives.index',
+            'issue' => 29,
+        ],
+        [
+            'label' => 'Test cells',
+            'description' => 'Choose the Creatives for each pod position and the pause Creative.',
+            'route' => 'dev.test-cells.index',
+            'issue' => 30,
+        ],
+        [
+            'label' => 'Preview',
+            'description' => 'Play a Content with a test cell\'s Creative pods and pause Creative.',
+            'route' => 'dev.schedule-preview.index',
+            'issue' => 33,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Seed data
+    |--------------------------------------------------------------------------
+    |
+    | Approved study setup is committed as ordered CSV files in this directory
+    | (decisions 0005 and 0006). Setup tools write these files on every save,
+    | and DatabaseSeeder restores them.
+    |
+    */
+
+    'seed_data_path' => database_path('seeders/data'),
+
+    // How long a setup save waits for another save to finish before giving up.
+    'seed_lock_timeout_seconds' => 30,
+
+    'issues_url' => 'https://github.com/MBW-MGL-US-MediaTrials/Netflix-BrandXContent-2026-Laravel/issues',
+
+];

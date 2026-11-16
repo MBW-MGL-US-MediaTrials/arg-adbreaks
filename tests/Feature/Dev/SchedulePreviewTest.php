@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature\Dev;
+
+use App\Models\CreativePod;
+use App\Models\MediaAsset;
+use App\Models\TestCell;
+use App\Models\TestCellPodCreative;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SchedulePreviewTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a_playable_combination_hands_the_schedule_and_preview_options_to_the_player(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id, 'skip_after' => 5, 'pause_delay' => 2.5, 'prompt_at' => 45.5]))
+            ->assertOk()
+            ->assertSee('data-skip-after="5"', false)
+            ->assertSee('data-pause-delay="2.5"', false)
+            ->assertSee('data-pause-prompt-at="45.5"', false)
+            ->assertSee('https:\/\/player.test\/creative.mp4', false)
+            ->assertDontSee("This combination can't play yet.", false);
+    }
+
+    public function test_the_defaults_turn_the_skip_button_and_pause_prompt_on(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
+            ->assertOk()
+            ->assertSee('data-skip-after="1"', false)
+            ->assertSee('data-pause-delay="3"', false)
+            ->assertSee('data-pause-prompt-at="10"', false);
+    }
+
+    public function test_the_skip_button_and_pause_prompt_can_be_turned_off(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id, 'skip' => 0, 'prompt' => 0]))
+            ->assertOk()
+            ->assertDontSee('data-skip-after', false)
+            ->assertDontSee('data-pause-prompt-at', false);
+    }
+
+    public function test_an_unplayable_combination_lists_its_problems_instead_of_the_player(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => 60]);
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
+            ->assertOk()
+            ->assertSee("This combination can't play yet.", false)
+            ->assertSee('Episode One has 2 pods but cell-a fills 1 position.')
+            ->assertDontSee('data-creative-schedule', false);
+    }
+
+    public function test_unknown_content_or_test_cell_is_not_found(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        $creative = MediaAsset::factory()->creative()->create();
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $creative->id, 'cell' => $cell->id]))->assertNotFound();
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id + 1]))->assertNotFound();
+    }
+
+    /**
+     * @return array{MediaAsset, TestCell}
+     */
+    private function contentWithCell(): array
+    {
+        $content = MediaAsset::factory()->content()->create(['title' => 'Episode One']);
+        $content->sources()->create(['source_key' => 'hls', 'url' => 'https://player.test/content.m3u8', 'mime_type' => 'application/x-mpegURL', 'is_default' => true, 'sort_order' => 0]);
+        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12.5]);
+
+        $creative = MediaAsset::factory()->creative()->create();
+        $creative->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/creative.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
+
+        $cell = TestCell::factory()->create(['key' => 'cell-a']);
+        TestCellPodCreative::factory()->for($cell)->create(['pod_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
+
+        return [$content, $cell];
+    }
+}

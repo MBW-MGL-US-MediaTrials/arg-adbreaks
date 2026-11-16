@@ -18,6 +18,93 @@ Open http://localhost:8000. The setup command installs dependencies, creates
 the local `.env`, generates the application key, runs migrations, and builds
 the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
+### Development-team access
+
+`/dev` currently has no sign-in: the tools run only on local development
+machines and are not deployed live. Open `/dev` at the configured `APP_URL`.
+Add access control before `/dev` is exposed beyond a local machine.
+
+### Bootstrap administrator account
+
+The default seeder creates an administrator account for later use. Set
+`DEV_ADMIN_PASSWORD` in the ignored local `.env`, then run:
+
+```sh
+php artisan migrate --seed
+```
+
+The default username is `admin`, configurable with `DEV_ADMIN_USERNAME`;
+`DEV_ADMIN_EMAIL` sets the account's email.
+
+The seeder hashes the password and creates the account only if its username
+does not exist. Re-seeding never resets an existing account's password. Missing
+bootstrap credentials fail explicitly; no password is built into the codebase.
+Use a strong, unique password outside local development.
+
+Plain `php artisan migrate` does not run seeders. Deployment must explicitly use
+`migrate --seed` or `db:seed`. The default seeder never calls Vimeo: it
+restores the committed catalog CSV. Importing from Vimeo is the **Sync with
+Vimeo** button on `/dev/catalog` (a queued job, so `composer run dev` must be
+running) or `php artisan media:sync`. See
+[Reproducible study setup](#reproducible-study-setup) for the planned
+playback-link refresh during seeding.
+
+### Reproducible study setup
+
+Approved setup belongs in committed seeders and their data files, not only in
+a developer's database. This includes catalog identities and durable metadata,
+display titles, Creative pod timestamps, and test-cell Creative assignments.
+See [decision 0005](docs/decisions/0005-reproducible-study-setup.md) for the
+required save, review, and restore workflow.
+
+The development validation baseline is a clean rebuild on a **disposable**
+database:
+
+```sh
+php artisan migrate:fresh --seed
+```
+
+**This drops all tables.** Confirm the configured database first; agents must
+obtain explicit approval before resetting the owner's database. Never run this
+against a shared or live study database. On an existing deployment, use
+`php artisan migrate --seed` instead.
+
+Restoring the approved setup must not depend on Vimeo. Credentials remain
+environment-supplied; signed playback links and participant/runtime data are
+not seed data.
+
+The chosen format is ordered CSV files in `database/seeders/data/`, with numeric
+filename prefixes defining dependency order. Setup saves must preserve those
+files for review and commit. Seed stable Vimeo IDs and API/folder locations,
+not signed playback links. See
+[decision 0006](docs/decisions/0006-ordered-csv-seeds-and-playback-refresh.md).
+
+The catalog is the first dataset: `010_media_assets.csv`. Every catalog sync
+and every title or active-state save on `/dev/catalog` rewrites it, in the same
+database transaction, so the database and the file never disagree. Review the
+diff and commit it with the change. `MediaAssetSeeder` restores it, upserting
+by Vimeo video ID and stopping with the file name and line number on a malformed
+row. Tests write to a temporary copy (see `tests/TestCase.php`), never the
+committed file. Its `frame_rate` column is the highest frame rate Vimeo reports
+across the video's MP4 renditions (lower renditions are often encoded at a lower
+rate); `/dev/creative-pods` uses it to step one frame at a time.
+
+Creative pod positions follow in `020_creative_pods.csv`: one row per pod with
+the Content's Vimeo video ID, position (1..n) and `at_seconds` (millisecond
+precision). `CreativePodSeeder` makes the table match the file exactly, and
+rejects rows for unknown or non-Content videos, gaps in positions, times that do
+not increase, and times at or past the end of the video. The `/dev/creative-pods`
+page writes this file and the database together on every mark, edit, or delete,
+then reads both back and reports an error if either differs.
+
+Planned provisioning is a single command: `php artisan migrate --seed` restores
+the CSV setup, then refreshes playback links for the seeded assets, recording
+each link's expiry. Without a Vimeo token the refresh is skipped with a warning.
+A scheduled job will renew links before they expire. Schema migration files
+never call Vimeo. Until this is built, restored assets have no playback links:
+select **Sync with Vimeo** on `/dev/catalog` (or run `php artisan media:sync`)
+after seeding.
+
 ## Laravel Boost
 
 Laravel Boost is installed as a development dependency and configured for

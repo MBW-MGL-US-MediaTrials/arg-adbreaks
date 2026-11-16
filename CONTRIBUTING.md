@@ -33,8 +33,10 @@
 
 ## Publishing and pull requests
 
-- Treat committing, pushing, opening a PR, and merging as separate actions.
-  Agents should perform only the actions requested by the owner.
+- Push every commit to its feature branch as soon as it is made. Work that
+  exists only on one machine is not saved.
+- Treat opening a PR and merging as separate actions. Agents should perform
+  them only when the owner requests them.
 - Publish a branch with `git push --set-upstream origin <branch>` on its first
   push. Verify the remote branch and upstream after publication.
 - Never amend published commits, force-push shared branches, rewrite history,

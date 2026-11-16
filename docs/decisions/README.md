@@ -20,3 +20,11 @@ set the old record's status to `Superseded`, linking to the replacement.
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0001](0001-creative-pod-and-test-cell-model.md) | Creative pod and test cell model | Accepted | 2026-11-13 |
+| [0003](0003-route-areas-and-dev-shell.md) | Route areas and the shared development shell | Proposed | 2026-11-13 |
+| [0004](0004-participant-platform-coverage.md) | Participant platform coverage | Accepted | 2026-11-13 |
+| [0005](0005-reproducible-study-setup.md) | Reproducible study setup | Accepted | 2026-11-13 |
+| [0006](0006-ordered-csv-seeds-and-playback-refresh.md) | Ordered CSV seeds and playback refresh | Accepted | 2026-11-13 |
+| [0007](0007-nuevo-vendor-files-and-license.md) | Nuevo vendor files and license | Accepted | 2026-11-13 |
+| [0008](0008-test-cell-rules-and-pause-creative-images.md) | Test cell rules and pause Creative images | Accepted | 2026-11-13 |
+| [0009](0009-creative-playback-and-pause-creative.md) | Creative playback and the pause Creative | Accepted | 2026-11-16 |

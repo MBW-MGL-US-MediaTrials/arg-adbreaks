@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Decision desk</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+</head>
+<body>
+    <header class="bar">
+        <h1>Decision desk <span id="repository" class="muted"></span></h1>
+        <p id="fetched" class="muted"></p>
+        <button type="button" id="refresh">Refresh from GitHub</button>
+    </header>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <ul id="warnings" class="warnings"></ul>
+    <div class="layout">
+        <nav aria-label="Desk items">
+            <div id="filters" class="filters" role="group" aria-label="Show"></div>
+            <ul id="list" class="list"></ul>
+        </nav>
+        <main id="detail" class="detail" tabindex="-1">
+            <p class="muted">Loading…</p>
+        </main>
+    </div>
+</body>
+</html>

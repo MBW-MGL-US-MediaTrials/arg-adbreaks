@@ -1,7 +1,62 @@
 <?php
 
+use App\Http\Controllers\Dev\CatalogController;
+use App\Http\Controllers\Dev\CatalogSyncController;
+use App\Http\Controllers\Dev\CreativePodController;
+use App\Http\Controllers\Dev\PauseCreativeController;
+use App\Http\Controllers\Dev\SchedulePreviewController;
+use App\Http\Controllers\Dev\TestCellController;
+use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
+Route::get('/pause-creatives/{pauseCreative:key}/image', [PauseCreativeController::class, 'image'])->name('pause-creatives.image');
+
+Route::prefix('dev')
+    ->name('dev.')
+    ->group(function (): void {
+        Route::view('/', 'dev.index')->name('index');
+
+        Route::prefix('catalog')
+            ->name('catalog.')
+            ->group(function (): void {
+                Route::get('/', [CatalogController::class, 'index'])->name('index');
+                Route::patch('/assets/{mediaAsset}', [CatalogController::class, 'update'])->name('update');
+                Route::post('/sync-runs', [CatalogSyncController::class, 'store'])->name('sync-runs.store');
+                Route::get('/sync-runs/{mediaSyncRun}', [CatalogSyncController::class, 'show'])->name('sync-runs.show');
+            });
+
+        Route::prefix('creative-pods')
+            ->name('creative-pods.')
+            ->scopeBindings()
+            ->group(function (): void {
+                Route::get('/', [CreativePodController::class, 'index'])->name('index');
+                Route::post('/{mediaAsset}', [CreativePodController::class, 'store'])->name('store');
+                Route::patch('/{mediaAsset}/{creativePod}', [CreativePodController::class, 'update'])->name('update');
+                Route::delete('/{mediaAsset}/{creativePod}', [CreativePodController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('pause-creatives')
+            ->name('pause-creatives.')
+            ->group(function (): void {
+                Route::get('/', [PauseCreativeController::class, 'index'])->name('index');
+                Route::post('/', [PauseCreativeController::class, 'store'])->name('store');
+                Route::patch('/{pauseCreative}', [PauseCreativeController::class, 'update'])->name('update');
+                Route::delete('/{pauseCreative}', [PauseCreativeController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('test-cells')
+            ->name('test-cells.')
+            ->group(function (): void {
+                Route::get('/', [TestCellController::class, 'index'])->name('index');
+                Route::post('/', [TestCellController::class, 'store'])->name('store');
+                Route::put('/{testCell}', [TestCellController::class, 'update'])->name('update');
+                Route::delete('/{testCell}', [TestCellController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::get('/preview', [SchedulePreviewController::class, 'index'])->name('schedule-preview.index');
+    });

@@ -9,26 +9,33 @@ endpoint, CSP, and catalog tests. Those findings have not been independently
 verified in this repository.
 
 Carry forward integration knowledge, not the old application architecture.
-This repository currently contains the Laravel scaffold and Boost setup; the
-playback integration described below is not implemented.
+This repository implements the server-side Vimeo API client and catalog
+synchronization described below, plus the development-only Creative pods page
+(`/dev/creative-pods`), where the Content scrub player now lives.
+Participant playback and completion behavior are not implemented here.
 
-## Proposed project baseline
+## Project baseline
 
 - Direct Vimeo-hosted playback using Video.js with Nuevo, not Vimeo's iframe.
-- Current desktop/laptop Chrome, Edge, Firefox, and Safari.
+- Broad participant support on macOS, Windows, iPhone/iOS, and Android where
+  the player and media formats support them; representative testing rather
+  than an exhaustive device/browser cross-product.
+- Development and administration tools remain laptop-only.
 - No Chromecast, AirPlay, TV connection gates, casting SDKs, or receivers.
-- Creative pods and test cells are expected, but their architecture must be
-  discussed with the owner before implementation.
+- Creative pod and test-cell ownership is recorded in
+  [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md).
 - Verify a browser/OS matrix; do not promise universal format compatibility.
 
-This baseline comes from the supplied handoff. Confirm it with the owner before
-implementation, including supported operating systems and browser versions.
+The owner's platform scope is recorded in
+[decision 0004](decisions/0004-participant-platform-coverage.md). Record actual
+browser versions and operating systems during QA; do not infer playback
+compatibility from player documentation alone.
 
 ## Vimeo API
 
 ### Server-side access
 
-The source project used Laravel's HTTP client without a Vimeo PHP SDK:
+This repository uses Laravel's HTTP client without a Vimeo PHP SDK:
 
 - Base URL: `https://api.vimeo.com`.
 - Bearer token from environment-backed `VIMEO_ACCESS_TOKEN` configuration.
@@ -37,10 +44,10 @@ The source project used Laravel's HTTP client without a Vimeo PHP SDK:
 - Bounded retries for GET connection failures and server errors.
 - Explicit errors for missing credentials and unsuccessful requests.
 
-These are reference settings. Verify current API requirements, account
-entitlements, token scopes, and video privacy settings before using them.
-`/oauth/verify` can report granted scopes. Start with read-only access; uploads
-and video replacement are outside the initial milestone.
+The current Vimeo documentation requires `public`, `private`, and `video_files`
+scopes to retrieve playback links. Check account entitlements and video privacy
+settings as well. `/oauth/verify` can report granted scopes. Uploads and video
+replacement are outside the initial milestone.
 
 Keep the API bearer token out of HTML, JavaScript, source control, logs, and
 client-visible errors. Playback URLs necessarily reach the browser; the API
@@ -48,40 +55,60 @@ token must not.
 
 ### Discovery and identity
 
-The source catalog recursively traversed a configured Vimeo project folder:
+`VimeoCatalogScanner` recursively traverses two explicitly configured folders:
+`VIMEO_CONTENT_FOLDER_URI` and `VIMEO_CREATIVE_FOLDER_URI`. Each video inherits
+its kind from its configured root, regardless of folder names.
 
 1. Fetch root folder metadata.
 2. Fetch `{folder_uri}/items` with `per_page=100`.
 3. Recurse into `folder` items and collect `video` items.
 4. Follow `paging.next` until exhausted.
 
-Folder URIs have the shape `/users/{user_id}/projects/{project_id}`. Configure
-this application's folder independently and request only necessary fields:
-identity, name, duration, processing status, modification time, and renditions.
-For a small library, explicit selected video IDs may be simpler; confirm the
-catalog requirement before building administration screens.
+Folder URIs have the shape `/users/{user_id}/projects/{project_id}`. The scanner
+requests identity, name, duration, processing status, and modification time
+from folder items. It fetches each video's `play` field separately for HLS and
+progressive MP4 links. Pagination links are followed only when they remain on
+`api.vimeo.com`.
 
 Use the Vimeo video ID as stable provider identity, never a title, filename,
 folder, slug, or delivery URL. Repeated imports should update rather than
 duplicate assets.
 
-Separate provider-owned metadata (name, processing status, duration,
-renditions, URLs) from application-owned decisions (display title,
-Content/Creative classification, approval, research configuration).
-Synchronization must not overwrite those decisions.
+The sync preserves the application-owned display title and active state.
+Vimeo-owned name, folder path, duration, processing status, modification time,
+and source URLs are refreshed. The Content/Creative kind follows the configured
+root, including nested folders. Folder renames do not change classification.
+Both roots must be configured and distinct; a duplicate video across catalog
+locations is an explicit discovery error, not an arbitrary classification.
 
-Do not inherit old folder classification or missing-video policies. Complete
-discovery successfully before concluding that existing assets disappeared.
+Discovery of both roots must finish successfully before any database changes.
+Malformed item lists and missing pagination metadata fail discovery rather
+than being treated as an empty folder.
+Missing assets are retained and flagged so they are not confused with entries
+currently present in Vimeo.
+
+The regular `DatabaseSeeder` stays offline: `MediaAssetSeeder` restores the
+committed catalog CSV
+([decision 0005](decisions/0005-reproducible-study-setup.md)). Import from
+Vimeo with **Sync with Vimeo** on `/dev/catalog`, which queues the sync and
+shows its result, or with `php artisan media:sync`. Both rewrite the CSV. Keep
+expiring playback links out of committed data;
+[decision 0006](decisions/0006-ordered-csv-seeds-and-playback-refresh.md) has
+`migrate --seed` refresh them for seeded assets after restoring setup.
 
 ### Sources and lifetime
 
-The source scanner read `video.files`, identified HLS by `quality: hls`, and
-selected the highest-height progressive rendition. It stored
-`application/x-mpegURL` for HLS and `video/mp4` for progressive MP4.
+The current scanner reads `play.hls.link` and `play.progressive`. It selects the
+progressive MP4 with the greatest numeric `height`, and stores that file's
+`rendition`. The source rows store `application/x-mpegURL` for HLS and
+`video/mp4` for progressive MP4.
+HLS is the preferred source when available; the progressive MP4 is marked as
+the default when HLS is absent.
 
 Highest resolution is not necessarily the right default: evaluate startup
-time, bandwidth, and adaptive streaming. Verify the exact HLS/MP4 fields,
-access behavior, and URL lifetime selected for this application.
+time, bandwidth, and adaptive streaming. The selected fields follow Vimeo's
+[current video file links documentation](https://developer.vimeo.com/api/files/video-links).
+Playback links can expire; rerun `php artisan media:sync` to refresh them.
 
 The source separately retrieved `play.dash.link` for Chromecast and treated it
 as expiring after 24 hours. That is a source-project assumption, not a guarantee
@@ -101,8 +128,10 @@ confirm coverage for deployment and development hostnames. Do not reuse the
 earlier project's license or vendor files without authorization.
 
 The inspected distribution reportedly bundled Nuevo 15.2.5 with Video.js
-8.23.9. These are reference versions, not dependency pins. Verify the supplied
-distribution's compatibility and streaming support.
+8.23.9. This repository uses the owner-supplied Nuevo 15.7.0 with Video.js
+8.24.0. The files live in `public/vendor/videojs-nuevo/`, and the license
+endpoint is `GET /nuevo/license.js`
+([decision 0007](decisions/0007-nuevo-vendor-files-and-license.md)).
 
 Serve authorized prebuilt vendor assets locally and leave them unmodified.
 Keep application JavaScript and CSS separate and build them through Vite.
@@ -123,10 +152,68 @@ Validate the player element, `window.videojs`, the license value, and
 `player.nuevo`; missing dependencies must produce explicit errors. Reuse this
 small boundary rather than copying the old participant playback runtime.
 
+The development scrub page uses the `license` Video.js initialization option
+and then calls `player.nuevo()` without plugin-specific options. This setup,
+including the requirement to load the Video.js and Nuevo scripts in `<body>`,
+is documented by [Nuevo Player Setup](https://www.nuevodevel.com/nuevo/doc).
+The page's `vjs-fluid`, `controls`, and `playsinline` attributes follow that
+setup. Do not add other Nuevo options unless a feature needs them.
+
+Creative pods use the vroll plugin
+([decision 0009](decisions/0009-creative-playback-and-pause-creative.md)),
+documented on [Vroll advertising system](https://www.nuevodevel.com/nuevo/showcase/vroll).
+The app passes `player.vroll(list)` one item per Creative with these fields:
+
+- `src` and `type`: the Creative's first resolved source and its MIME type.
+- `offset`: the pod's time in seconds. Items with the same offset play back to
+  back as one pod.
+- `id`: `pod-{position}-creative-{n}`, returned in `vroll` events.
+- `skip`: seconds before the skip button activates, only when skip is on.
+
+The docs list `href` as required, but the app omits it and `title`. Without
+`href`, vroll disables its click blocker, so a Creative opens nothing. The
+`vroll` event's `event` field reports `start`, `skip`, `completed` and
+`error`, among others. The labels "Advertisement", "Skip Ad" and
+"Skip Ad in %%TIME%%" pass through `player.localize`, so the app replaces them
+with `videojs.addLanguage`.
+
 The source license endpoint safely serialized JavaScript defining
 `window.licenseKey`, set a JavaScript content type, disabled caching, and failed
 on missing configuration. The browser-visible player license is distinct from
 the secret Vimeo API token. Verify the supplied distribution's requirements.
+
+### Ad-blocker check
+
+On 2026-11-16 the schedule preview (`/dev/preview`, Big Buck Bunny with test
+cell `test1`, two pods and a pause Creative) was checked for #22. Nothing on
+the page was blocked or hidden, and no wrapping or renaming is needed.
+
+- **Extensions in Chromium 159**: none, uBlock Origin Lite 2026.1110.1816 in
+  its default Optimal mode and in Complete mode, and AdBlock 6.53.0. In each
+  run both pods played and could be skipped, the Content resumed after each
+  pod, and the pause Creative appeared. No app or Vimeo request was blocked.
+- **Controls**: each run also requested
+  `pagead2.googlesyndication.com/pagead/js/adsbygoogle.js` and added an element
+  with EasyList bait names (`#ad_banner`, `.AdSense`). Every blocker blocked or
+  redirected the request. AdBlock and uBlock Origin Lite in Complete mode hid
+  the element. Optimal mode does not apply generic hiding rules.
+- **Full uBlock Origin**: current Chromium cannot load Manifest V2 extensions,
+  so its default lists (uBlock filters, badware, privacy, quick fixes, unbreak,
+  EasyList, EasyPrivacy and the URLhaus list) and AdBlock's lists (EasyList,
+  ABP anti-circumvention and Acceptable Ads) were run with the Ghostery
+  filter engine. The engine ran against all 140 page requests and the 213
+  classes and 142 IDs in the player while a Creative played and while the pause
+  Creative showed, including `vjs-ad-playing`, `vast-skip-button` and
+  `adSkipButton`. Only the control request matched. The two hiding rules the
+  engine returned (`.vjs-overlay.size-300x250` and a `zergnet-widget` ID
+  prefix) match no element on the page.
+
+EasyList exempts `://127.0.0.1` and `://localhost:` from generic element
+hiding, so a check at the local `APP_URL` understates what a blocker hides on
+the study domain. Load the page under another hostname: Chromium resolves
+`*.localhost` names such as `bxc.localhost` to this machine, and the Vite dev
+server accepts that origin. Filter lists change, so repeat the check on the
+study domain before launch.
 
 ### Desktop playback
 
@@ -153,35 +240,46 @@ failures.
   decoding failures.
 - Do not log bearer tokens or unnecessarily expose signed playback URLs.
 
-## Creative pods and test cells: design deferred
+## Creative pods and test cells
 
-Retain vocabulary, not old scheduling or delivery mechanisms:
+The data model is recorded in
+[decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
+pod positions are marked on `/dev/creative-pods` and stored in
+`020_creative_pods.csv`; test cells remain in follow-up issues. The page steps
+one frame at the Content's `frame_rate`, which the catalog sync takes as the
+highest `fps` in the video's `play.progressive` renditions (for the Big Buck
+Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle
+of the target frame, because browsers can resolve a seek to an exact frame
+boundary to either neighbour. Retain the
+study vocabulary, not the old scheduling or delivery mechanisms:
 
 - **Content:** the primary video.
 - **Creative:** a research video presented within the experience.
 - **Creative pod:** an ordered group of Creatives at a presentation position.
 - **Test cell:** a research condition influencing the experience.
 
-Do not port schedule tables, lineup rules, survey contracts, stitched HLS, Cast
-breaks, or the source-switching controller. Desktop-only playback removes the
-receiver constraints behind those choices. Discuss the revised architecture
-before selecting delivery mechanisms; stitched HLS is not assumed necessary.
+Do not port the old schedule tables, survey contracts, stitched HLS, Cast
+breaks, or source-switching controller. The app implements the accepted
+Content-pod and test-cell model in this repository's own schema. Stitched HLS
+is not assumed necessary.
 
 ## Implementation sequence
 
-1. Confirm installed packages and the playback/browser baseline.
-2. Confirm Vimeo access and Nuevo licensing.
-3. Retrieve metadata and sources for one approved video.
-4. Build a minimal standalone Nuevo browser player.
-5. Validate the agreed browser/OS matrix.
-6. Separately discuss and implement Creative pods and test cells.
+1. Configure the approved Content and Creative API folder URIs.
+2. Verify catalog discovery with `php artisan media:sync`.
+3. Confirm Nuevo licensing and the playback/browser baseline.
+4. Build a minimal standalone Nuevo scrub player for development.
+5. Implement the accepted Creative pod and test-cell model in this repository.
+6. Validate the agreed browser/OS matrix.
 
 The first milestone is one Vimeo-hosted video playing reliably through Nuevo,
 independently of Creative pods, test cells, surveys, and casting.
 
 ### Acceptance criteria
 
-- Start, pause, seek, volume, fullscreen, and completion work across the matrix.
+- The development scrub player supports start, pause, seek, volume, and
+  fullscreen. It has no completion action or survey redirect; those behaviors
+  belong to participant playback work.
 - HLS and any intended MP4 fallback are exercised separately.
 - Permission, processing, missing-source, expired-link, and playback errors
   produce actionable failures.

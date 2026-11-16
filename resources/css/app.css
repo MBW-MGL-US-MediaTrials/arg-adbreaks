@@ -6,4 +6,126 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Dev tools: an editing-suite workspace of graphite panels and 1px seams. Dark values; light values follow the system setting below. */
+    --color-graphite-50: oklch(1 0 0);
+    --color-graphite-950: oklch(0.17 0.006 255);
+    --color-graphite-900: oklch(0.205 0.007 255);
+    --color-graphite-800: oklch(0.25 0.008 255);
+    --color-graphite-700: oklch(0.32 0.009 255);
+    --color-graphite-400: oklch(0.72 0.012 255);
+    --color-graphite-100: oklch(0.94 0.004 255);
+    --color-playhead: oklch(0.74 0.13 245);
+    --color-caution: oklch(0.82 0.14 75);
+    /* Label colour reserved for Creative pod positions. */
+    --color-pod: oklch(0.76 0.15 340);
+}
+
+@layer base {
+    /* 950 is the page and 50 the strongest ink in both schemes, so the views name roles, not lightness. */
+    @media (prefers-color-scheme: light) {
+        .dev-shell {
+            color-scheme: light;
+            --color-graphite-50: oklch(0.16 0.01 255);
+            --color-graphite-950: oklch(0.985 0.002 255);
+            --color-graphite-900: oklch(0.955 0.004 255);
+            --color-graphite-800: oklch(0.915 0.006 255);
+            --color-graphite-700: oklch(0.855 0.008 255);
+            --color-graphite-400: oklch(0.45 0.016 255);
+            --color-graphite-100: oklch(0.25 0.012 255);
+            --color-playhead: oklch(0.5 0.15 250);
+            --color-caution: oklch(0.52 0.12 65);
+            --color-pod: oklch(0.56 0.18 345);
+        }
+
+        /* The picture stays dark in both schemes; pod ticks sit on the player's own control bar. */
+        .dev-shell [data-nuevo-player] {
+            color-scheme: dark;
+            --color-pod: oklch(0.76 0.15 340);
+        }
+    }
+
+    .dev-shell {
+        color-scheme: dark;
+        scrollbar-color: var(--color-graphite-700) var(--color-graphite-950);
+        caret-color: var(--color-playhead);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dev-shell ::selection {
+        background-color: color-mix(in oklab, var(--color-playhead) 35%, transparent);
+        color: var(--color-graphite-50);
+    }
+
+    .dev-shell :focus-visible {
+        outline: 2px solid var(--color-playhead);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+}
+
+@layer components {
+    /* Pod positions drawn on the Video.js progress bar by creative-pod-marker.js. */
+    .creative-pod-tick {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 3px;
+        margin-left: -1.5px;
+        background-color: var(--color-pod);
+        border-radius: 1px;
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    /* Program timeline on the schedule preview, drawn by schedule-timeline.js. */
+    .schedule-timeline-segment {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        overflow: hidden;
+        padding-inline: 0.375rem;
+        border-right: 1px solid var(--color-graphite-950);
+        font-size: 0.75rem;
+        line-height: 2.5rem;
+        white-space: nowrap;
+        text-overflow: clip;
+    }
+
+    .schedule-timeline-content {
+        background-color: var(--color-graphite-800);
+        color: var(--color-graphite-400);
+    }
+
+    .schedule-timeline-creative {
+        background-color: color-mix(in oklab, var(--color-pod) 22%, transparent);
+        box-shadow: inset 0 2px 0 var(--color-pod);
+        color: var(--color-graphite-100);
+        font-weight: 500;
+    }
+
+    .schedule-timeline-creative[data-length-known='false'] {
+        background-image: repeating-linear-gradient(
+            -45deg,
+            transparent 0 6px,
+            color-mix(in oklab, var(--color-pod) 12%, transparent) 6px 12px
+        );
+    }
+
+    .schedule-timeline-creative[data-state='playing'] {
+        background-color: color-mix(in oklab, var(--color-pod) 45%, transparent);
+    }
+
+    .schedule-timeline-creative[data-state='played'] {
+        background-color: color-mix(in oklab, var(--color-pod) 12%, transparent);
+        color: var(--color-graphite-400);
+    }
+
+    .schedule-timeline-creative[data-state='skipped'],
+    .schedule-timeline-creative[data-state='failed'] {
+        background-color: var(--color-graphite-900);
+        box-shadow: inset 0 2px 0 var(--color-caution);
+        color: var(--color-graphite-400);
+        text-decoration: line-through;
+    }
 }

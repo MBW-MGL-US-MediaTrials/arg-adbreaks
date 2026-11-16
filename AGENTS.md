@@ -6,9 +6,22 @@
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md) for Git and GitHub operations.
 - Before media integration work, read the [Vimeo and Nuevo handoff](docs/vimeo-nuevo-handoff.md). Treat source-project findings as reference knowledge, not verified APIs or implemented features.
 - Confirm playback scope and discuss Creative pod/test-cell design with the owner before implementation. Do not port casting architecture.
+- Use "creative" in all code, routes, CSS classes, HTML attributes, file names, and database names. Never use "ad" or "ads", because ad blockers match on those words and can break playback. The owner may say "ad" in conversation; it means Creative. Where a third-party API requires an ad-named option (for example, a Nuevo setting), wrap it behind a creative-named boundary.
+- The earlier `va_nr_26` application is reference knowledge, not a codebase to port. Reuse a component from it only when it is small, self-contained, free of casting, schedule, stitched-HLS, and old survey-contract coupling, and covered by tests here. Bring in one component per pull request, name the source file, and list what was removed or changed. Do not bring over code that would later need undoing.
 - When the owner makes a significant technical or product decision, record it in [docs/decisions/](docs/decisions/README.md) using the template there.
 - Never commit participant data that can identify a person (for example, IP addresses), including in fixtures, logs, seeders, or docs. Keep it in ignored storage.
+- Approved study setup is version-controlled seed data, not database-only state ([decision 0005](docs/decisions/0005-reproducible-study-setup.md)). Catalog identity/metadata, display-title overrides, Creative pod markers, and test-cell configuration must survive a fresh database through committed seeders/data files; setup-tool saves must preserve that workflow. Use stable provider/study identifiers, not local database IDs. Never commit credentials, signed playback URLs, participant records, or runtime telemetry.
+- Validate study-setup changes from a disposable database with `php artisan migrate:fresh --seed`, then check the restored configuration, rather than relying on an already-populated local database. This command drops all tables: confirm the target is disposable and obtain explicit approval before resetting the owner's database. Normal deployment uses `php artisan migrate --seed`. Restoring setup from seed data must not depend on Vimeo and must be repeatable.
+- Store durable setup rows in ordered CSV files under `database/seeders/`; numeric filename prefixes define dependency order ([decision 0006](docs/decisions/0006-ordered-csv-seeds-and-playback-refresh.md)). Setup saves must preserve reviewable CSV data as well as update the database. Seed stable Vimeo video IDs/API paths and folder identity, not signed delivery URLs. Signed playback links and their expiry belong in the runtime database. `migrate --seed` refreshes playback links for seeded assets as the last step of seeding (skipped with a warning when no Vimeo token is configured); a scheduled job renews links before they expire. Schema migration files never call Vimeo.
+- Seed CSVs live in `config('dev.seed_data_path')` (`database/seeders/data/`). A setup save runs through `App\Support\SeedFiles::transaction()`, listing every CSV and image it writes, so a failure anywhere rolls back the database and restores those files. It holds one host-wide file lock from snapshot to commit or restore, so overlapping saves cannot restore stale files; see `App\Support\MediaAssetCatalogCsv` for the CSV side. Each seeder validates every row and fails with file and line. `Tests\TestCase` points that path at a temporary directory, so tests never touch committed seed data.
+- Never claim something is saved or done without reading it back. A save verifies the database and CSV contents after writing and fails loudly on a mismatch (see `App\Actions\ReplaceCreativePods`). Every value a page shows as stored must come from a real database read, not from the submitted input or client state.
+- Nuevo vendor files in `public/vendor/videojs-nuevo/` are unmodified copies from the archives in `storage/plugins/` ([decision 0007](docs/decisions/0007-nuevo-vendor-files-and-license.md)). Never edit them; wrap behavior in application code. For Video.js core APIs use Context7 (`/videojs/video.js`). Nuevo is not indexed there, so fetch the specific nuevodevel.com page when needed and record only the options this app relies on, with source links, in the handoff doc. Do not mirror vendor documentation into the repository.
 - Before UI or design work, read [PRODUCT.md](PRODUCT.md) and use the `impeccable` skill. Keep participant screens minimal and development-team tools visually consistent.
+- Routes belong to one of three areas ([decision 0003](docs/decisions/0003-route-areas-and-dev-shell.md)): `/dev` setup tools for the development team (laptops, no sign-in while local-only), `/admin` live study monitoring, and participant routes. Participant pages work on phones and laptops, stay minimal, and never offer scrubbing or show study configuration.
+- Every `/dev` page renders inside `<x-dev.layout>` and has an entry in `config/dev.php`. That registry is the only source for the navigation bar and the `/dev` overview; `DevNavigationTest` fails when a page is missing from it.
+- Build one implementation per capability, such as the video player, the Vimeo client, and Creative pod scheduling, and vary it through options. Do not copy a module to make a variant for another page or route area.
+- The owner normally keeps `composer run dev` running, which serves the app and runs Vite hot reload and asset builds. Do not start another server or run `npm run dev`; check that the existing one responds first. For browser testing, read `APP_URL` from `.env` and load pages from that address. Locally it is `http://127.0.0.1:8000`, but on a test server it differs, so never hard-code a host or port.
+- The `netflix-bxc-decision-desk` canvas (`.github/extensions/netflix-bxc-decision-desk/`) lists open decisions, open questions, blocked issues and items waiting on the owner, all read live from GitHub and git. It is a view, not a second tracker. When the owner asks you to check the desk, call `get_desk` with `awaitingAgentOnly: true` and answer each item with `reply`. Discussion stays private to the desk. Only the owner posts final answers to GitHub, so never post them for the owner. Run its tests with `node --test .github/extensions/netflix-bxc-decision-desk/desk.test.mjs`.
 
 === foundation rules ===
 
@@ -107,6 +120,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 # Deployment
 
 - Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+
+=== tests rules ===
+
+# Test Enforcement
+
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
 
 === laravel/core rules ===
 
