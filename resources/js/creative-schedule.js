@@ -60,14 +60,29 @@ function updatePauseCreativeFrame(player, overlay) {
  * Shows the pause Creative once the Content has stayed paused for `delaySeconds`, and hides it as soon as playback resumes or seeks.
  * `onCountdown` receives the seconds remaining, 0 when the image is showing, or null when no countdown is running.
  * While it shows, the player's own controls are hidden and the frame's play button resumes the Content.
+ * If resuming fails, the frame closes so the player's controls are back, and `onResumeFailed` receives a message to show.
  */
-export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {} }) {
+export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {}, onResumeFailed = console.error }) {
     player.el().appendChild(overlay);
 
     let timer = null;
     const resume = overlay.querySelector('[data-pause-creative-resume]');
 
-    resume?.addEventListener('click', () => player.play());
+    resume?.addEventListener('click', () => {
+        Promise.resolve(player.play()).catch((error) => {
+            // A later pause interrupts play() on purpose; that is not a failure.
+            if (error?.name === 'AbortError') {
+                return;
+            }
+
+            stop();
+
+            // Video.js reports media errors through its own error event.
+            if (!player.error()) {
+                onResumeFailed('The Content could not resume. Use the player controls to try again.');
+            }
+        });
+    });
 
     const stop = () => {
         window.clearInterval(timer);
@@ -164,6 +179,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     const scheduleElement = root.querySelector('[data-creative-schedule]');
     const overlay = root.querySelector('[data-pause-creative]');
     const prompt = root.querySelector('[data-pause-prompt]');
+    const status = root.querySelector('[data-player-error]');
     let pauseCreativeSeen = false;
 
     if (typeof player.vroll !== 'function') {
@@ -184,6 +200,16 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         initializePauseCreative(player, overlay, {
             delaySeconds: pauseDelaySeconds,
             onCountdown,
+            onResumeFailed: (message) => {
+                if (!(status instanceof HTMLElement)) {
+                    console.error(message);
+
+                    return;
+                }
+
+                status.textContent = message;
+                status.hidden = false;
+            },
             onShow: () => {
                 pauseCreativeSeen = true;
                 onEvent('pauseCreativeShown', schedule.pause_creative.key);

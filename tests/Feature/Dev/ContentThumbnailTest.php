@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Dev;
 
+use App\Actions\SaveContentThumbnail;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -86,6 +87,38 @@ class ContentThumbnailTest extends TestCase
         $this->assertNull($content->fresh()->thumbnail_file);
         $this->assertNull($this->csvThumbnail(200));
         $this->assertFileDoesNotExist($this->thumbnailPath('200.webp'));
+    }
+
+    public function test_a_save_from_a_stale_model_replaces_the_thumbnail_committed_since_it_was_loaded(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200]);
+        $saveThumbnail = app(SaveContentThumbnail::class);
+        $saveThumbnail->handle($content->fresh(), UploadedFile::fake()->image('poster.png'));
+        $stale = $content->fresh();
+        $saveThumbnail->handle($content->fresh(), UploadedFile::fake()->image('poster.jpg'));
+
+        $saveThumbnail->handle($stale, UploadedFile::fake()->image('poster.png'));
+
+        $this->assertSame('200.png', $content->fresh()->thumbnail_file);
+        $this->assertSame('200.png', $this->csvThumbnail(200));
+        $this->assertFileExists($this->thumbnailPath('200.png'));
+        $this->assertFileDoesNotExist($this->thumbnailPath('200.jpg'));
+    }
+
+    public function test_removing_from_a_stale_model_removes_the_thumbnail_committed_since_it_was_loaded(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200]);
+        $saveThumbnail = app(SaveContentThumbnail::class);
+        $saveThumbnail->handle($content->fresh(), UploadedFile::fake()->image('poster.png'));
+        $stale = $content->fresh();
+        $saveThumbnail->handle($content->fresh(), UploadedFile::fake()->image('poster.jpg'));
+
+        $saveThumbnail->remove($stale);
+
+        $this->assertNull($content->fresh()->thumbnail_file);
+        $this->assertNull($this->csvThumbnail(200));
+        $this->assertFileDoesNotExist($this->thumbnailPath('200.jpg'));
+        $this->assertFileDoesNotExist($this->thumbnailPath('200.png'));
     }
 
     public function test_catalog_shows_the_thumbnail_and_flags_content_without_one(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
 use App\Support\SeedFiles;
@@ -24,22 +25,28 @@ class SaveContentThumbnail
      */
     public function handle(MediaAsset $content, UploadedFile $image): MediaAsset
     {
-        $previous = $content->thumbnail_file;
-        $content->thumbnail_file = "{$content->vimeo_video_id}.".SeedImage::extension($image);
-        // A same-named replacement must still update the asset's modification time.
-        $content->updated_at = $content->freshTimestamp();
+        // The row is re-read under the seed-file lock, so overlapping saves never derive filenames from a stale thumbnail.
+        SeedFiles::exclusively(function () use ($content, $image): void {
+            $content->refresh();
+            $this->ensureContent($content);
 
-        SeedImage::save(
-            $image,
-            $this->catalogCsv->thumbnailPath($content->thumbnail_file),
-            $previous === null ? null : $this->catalogCsv->thumbnailPath($previous),
-            [$this->catalogCsv->path()],
-            function () use ($content): void {
-                $content->save();
-                $this->catalogCsv->write();
-            },
-            fn () => $this->verify($content),
-        );
+            $previous = $content->thumbnail_file;
+            $content->thumbnail_file = "{$content->vimeo_video_id}.".SeedImage::extension($image);
+            // A same-named replacement must still update the asset's modification time.
+            $content->updated_at = $content->freshTimestamp();
+
+            SeedImage::save(
+                $image,
+                $this->catalogCsv->thumbnailPath($content->thumbnail_file),
+                $previous === null ? null : $this->catalogCsv->thumbnailPath($previous),
+                [$this->catalogCsv->path()],
+                function () use ($content): void {
+                    $content->save();
+                    $this->catalogCsv->write();
+                },
+                fn () => $this->verify($content),
+            );
+        });
 
         return $content;
     }
@@ -49,13 +56,13 @@ class SaveContentThumbnail
      */
     public function remove(MediaAsset $content): void
     {
-        $previous = $content->thumbnail_file;
+        SeedFiles::exclusively(function () use ($content): void {
+            $previous = $content->refresh()->thumbnail_file;
 
-        if ($previous === null) {
-            return;
-        }
+            if ($previous === null) {
+                return;
+            }
 
-        SeedFiles::exclusively(function () use ($content, $previous): void {
             SeedFiles::transaction([$this->catalogCsv->path()], function () use ($content): void {
                 $content->update(['thumbnail_file' => null]);
                 $this->catalogCsv->write();
@@ -64,6 +71,18 @@ class SaveContentThumbnail
 
             File::delete($this->catalogCsv->thumbnailPath($previous));
         });
+    }
+
+    /**
+     * A Vimeo sync can move Content into the Creative folder after the request was validated.
+     *
+     * @throws RuntimeException
+     */
+    private function ensureContent(MediaAsset $content): void
+    {
+        if ($content->kind !== MediaAssetKind::Content) {
+            throw new RuntimeException("{$content->title} is no longer Content, so it cannot have a thumbnail.");
+        }
     }
 
     /**
