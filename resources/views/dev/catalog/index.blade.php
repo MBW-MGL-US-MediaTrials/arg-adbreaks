@@ -189,7 +189,7 @@
                                     <p id="{{ $formId }}-title-error" class="mt-1 text-xs text-caution">{{ $titleError }}</p>
                                 @endif
                             </th>
-                            <td class="px-4 py-2">
+                            <td class="min-w-60 px-4 py-2">
                                 @if ($asset->kind === MediaAssetKind::Content)
                                     @php
                                         $thumbnailErrors = $errors->getBag(SaveContentThumbnailRequest::errorBagFor($asset));
@@ -205,20 +205,22 @@
                                         @else
                                             <span class="flex aspect-[2/3] w-12 shrink-0 items-center justify-center rounded-sm border border-dashed border-caution/70 text-center text-xs text-caution">None</span>
                                         @endif
-                                        <div class="flex min-w-0 flex-col gap-1.5">
-                                            <form method="POST" action="{{ route('dev.catalog.thumbnail.store', $asset) }}" enctype="multipart/form-data" class="flex items-center gap-2">
+                                        <div class="flex min-w-0 flex-col items-start gap-1.5">
+                                            <form method="POST" action="{{ route('dev.catalog.thumbnail.store', $asset) }}" enctype="multipart/form-data">
                                                 @csrf
-                                                <label for="{{ $formId }}-thumbnail" class="sr-only">{{ $thumbnailAction }} the thumbnail for {{ $asset->title }}</label>
-                                                <input
-                                                    id="{{ $formId }}-thumbnail"
-                                                    name="thumbnail"
-                                                    type="file"
-                                                    required
-                                                    accept="image/jpeg,image/png,image/webp"
-                                                    @if ($thumbnailErrors->has('thumbnail')) aria-invalid="true" aria-describedby="{{ $formId }}-thumbnail-error" @endif
-                                                    class="w-52 text-xs text-graphite-400 file:mr-2 file:rounded file:border file:border-graphite-700 file:bg-graphite-900 file:px-2 file:py-1 file:text-xs file:text-graphite-100 hover:file:border-graphite-400 hover:file:bg-graphite-800"
-                                                >
-                                                <button type="submit" class="rounded border border-graphite-700 px-2.5 py-1 text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800">{{ $thumbnailAction }}<span class="sr-only"> the thumbnail for {{ $asset->title }}</span></button>
+                                                <label class="inline-flex cursor-pointer items-center whitespace-nowrap rounded border border-graphite-700 px-2.5 py-1 text-xs text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-playhead">
+                                                    {{ $thumbnailAction }} image…
+                                                    <input
+                                                        name="thumbnail"
+                                                        type="file"
+                                                        required
+                                                        accept="image/jpeg,image/png,image/webp"
+                                                        aria-label="{{ $thumbnailAction }} the thumbnail for {{ $asset->title }}"
+                                                        data-submit-on-choose
+                                                        @if ($thumbnailErrors->has('thumbnail')) aria-invalid="true" aria-describedby="{{ $formId }}-thumbnail-error" @endif
+                                                        class="sr-only"
+                                                    >
+                                                </label>
                                             </form>
                                             @if ($thumbnailUrl)
                                                 <form method="POST" action="{{ route('dev.catalog.thumbnail.destroy', $asset) }}">
@@ -228,7 +230,7 @@
                                                 </form>
                                             @endif
                                             @if ($thumbnailErrors->has('thumbnail'))
-                                                <p id="{{ $formId }}-thumbnail-error" class="text-xs text-caution">{{ $thumbnailErrors->first('thumbnail') }}</p>
+                                                <p id="{{ $formId }}-thumbnail-error" class="max-w-48 text-xs text-caution">{{ $thumbnailErrors->first('thumbnail') }}</p>
                                             @endif
                                         </div>
                                     </div>
