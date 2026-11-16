@@ -1,5 +1,6 @@
 import { initializeCreativePodMarker } from './creative-pod-marker.js';
 import { initializeNuevoPlayer } from './nuevo-player.js';
+import { initializeSchedulePreview } from './schedule-preview.js';
 import { initializeTestCellEditor } from './test-cell-editor.js';
 
 const POLL_INTERVAL_MS = 3000;
@@ -10,8 +11,14 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
     const player = initializeNuevoPlayer(root);
     const marker = root.closest('[data-creative-pod-marker]');
 
+    const preview = root.closest('[data-schedule-preview]');
+
     if (player && marker) {
         initializeCreativePodMarker(marker, player);
+    }
+
+    if (player && preview) {
+        initializeSchedulePreview(preview, player);
     }
 });
 

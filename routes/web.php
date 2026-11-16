@@ -4,6 +4,7 @@ use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\PauseCreativeController;
+use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
 use Illuminate\Support\Facades\Route;
@@ -56,4 +57,6 @@ Route::prefix('dev')
                 Route::put('/{testCell}', [TestCellController::class, 'update'])->name('update');
                 Route::delete('/{testCell}', [TestCellController::class, 'destroy'])->name('destroy');
             });
+
+        Route::get('/preview', [SchedulePreviewController::class, 'index'])->name('schedule-preview.index');
     });

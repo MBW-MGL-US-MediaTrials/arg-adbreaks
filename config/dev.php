@@ -48,8 +48,8 @@ return [
         ],
         [
             'label' => 'Preview',
-            'description' => 'Play a Content with a test cell exactly as a participant sees it.',
-            'route' => null,
+            'description' => 'Play a Content with a test cell\'s Creative pods and pause Creative.',
+            'route' => 'dev.schedule-preview.index',
             'issue' => 33,
         ],
     ],
