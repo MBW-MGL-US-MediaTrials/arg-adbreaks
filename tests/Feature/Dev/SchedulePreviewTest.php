@@ -17,22 +17,34 @@ class SchedulePreviewTest extends TestCase
     {
         [$content, $cell] = $this->contentWithCell();
 
-        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id, 'skip_after' => 5, 'pause_delay' => 2.5]))
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id, 'skip_after' => 5, 'pause_delay' => 2.5, 'prompt_at' => 45.5]))
             ->assertOk()
             ->assertSee('data-skip-after="5"', false)
             ->assertSee('data-pause-delay="2.5"', false)
+            ->assertSee('data-pause-prompt-at="45.5"', false)
             ->assertSee('https:\/\/player.test\/creative.mp4', false)
             ->assertDontSee("This combination can't play yet.", false);
     }
 
-    public function test_turning_the_skip_button_off_and_using_the_defaults(): void
+    public function test_the_defaults_turn_the_skip_button_and_pause_prompt_on(): void
     {
         [$content, $cell] = $this->contentWithCell();
 
-        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id, 'skip' => 0]))
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
+            ->assertOk()
+            ->assertSee('data-skip-after="1"', false)
+            ->assertSee('data-pause-delay="3"', false)
+            ->assertSee('data-pause-prompt-at="10"', false);
+    }
+
+    public function test_the_skip_button_and_pause_prompt_can_be_turned_off(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id, 'skip' => 0, 'prompt' => 0]))
             ->assertOk()
             ->assertDontSee('data-skip-after', false)
-            ->assertSee('data-pause-delay="3"', false);
+            ->assertDontSee('data-pause-prompt-at', false);
     }
 
     public function test_an_unplayable_combination_lists_its_problems_instead_of_the_player(): void

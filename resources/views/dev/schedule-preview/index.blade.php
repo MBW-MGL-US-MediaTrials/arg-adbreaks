@@ -3,6 +3,7 @@
 
     $selectClass = 'min-h-10 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
     $plural = fn (int $count, string $noun): string => $count === 1 ? "1 {$noun}" : "{$count} {$noun}s";
+    $seconds = fn (float $value): string => rtrim(rtrim(number_format($value, 1), '0'), '.');
 @endphp
 
 <x-dev.layout title="Preview">
@@ -11,7 +12,7 @@
     </x-slot:head>
 
     <p class="max-w-[72ch] text-graphite-400">
-        Play a Content with a test cell's Creative pods and pause Creative. The skip button and free scrubbing are for testing; participants won't see them.
+        Play a Content with a test cell's Creative pods, pause Creative and pause prompt. The skip button and free scrubbing are for testing; participants won't see them.
     </p>
 
     @if ($contents->isEmpty() || $cells->isEmpty())
@@ -61,8 +62,23 @@
                 <label for="preview-pause-delay" class="text-sm font-medium text-graphite-100">Pause delay (s)</label>
                 <input id="preview-pause-delay" name="pause_delay" type="number" min="0" max="120" step="0.5" value="{{ $pauseDelaySeconds }}" aria-describedby="preview-pause-delay-help" class="{{ $selectClass }} w-24 tabular-nums">
             </div>
+            <fieldset class="flex items-end gap-3">
+                <legend class="sr-only">Pause prompt</legend>
+                <input type="hidden" name="prompt" value="0">
+                <label class="flex min-h-10 items-center gap-2 text-sm text-graphite-100">
+                    <input type="checkbox" name="prompt" value="1" @checked($pausePromptEnabled) class="size-4 accent-playhead">
+                    Pause prompt
+                </label>
+                <div class="flex flex-col gap-1.5">
+                    <label for="preview-prompt-at" class="text-sm font-medium text-graphite-100">Prompt at (s)</label>
+                    <input id="preview-prompt-at" name="prompt_at" type="number" min="0" max="14400" step="0.5" value="{{ $pausePromptAtSeconds }}" aria-describedby="preview-prompt-at-help" class="{{ $selectClass }} w-24 tabular-nums">
+                </div>
+            </fieldset>
             <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-white focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950">Load preview</button>
-            <p id="preview-pause-delay-help" class="basis-full text-xs text-graphite-400">Pause delay: how long the Content must stay paused before the pause Creative appears.</p>
+            <div class="flex basis-full flex-col gap-0.5 text-xs text-graphite-400">
+                <p id="preview-pause-delay-help">Pause delay: how long the Content must stay paused before the pause Creative appears.</p>
+                <p id="preview-prompt-at-help">Prompt at: the Content time when the pause prompt starts showing. It stays up while the Content plays until the pause Creative has appeared.</p>
+            </div>
         </form>
 
         @if ($errors->any())
@@ -84,6 +100,8 @@
                 data-schedule-preview
                 data-pause-delay="{{ $pauseDelaySeconds }}"
                 @if ($skipEnabled) data-skip-after="{{ $skipAfterSeconds }}" @endif
+                @if ($pausePromptEnabled) data-pause-prompt-at="{{ $pausePromptAtSeconds }}" @endif
+                @if ($selectedContent->duration_seconds) data-content-duration="{{ $selectedContent->duration_seconds }}" @endif
                 class="mt-6 grid overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 gap-px lg:grid-cols-[minmax(0,1fr)_24rem]"
             >
                 <script type="application/json" data-creative-schedule>@json($schedule->toPlayerConfig())</script>
@@ -96,7 +114,7 @@
 
                     <div data-nuevo-player class="bg-black">
                         <p data-player-error class="m-3 rounded border border-caution/60 bg-graphite-900 px-4 py-3 text-sm text-caution" role="alert" hidden></p>
-                        <div class="mx-auto w-full max-w-[max(32rem,calc((100dvh-24rem)*16/9))]">
+                        <div class="mx-auto w-full max-w-[max(32rem,calc((100dvh-34rem)*16/9))]">
                             <video id="preview-player" class="video-js vjs-fluid w-full" controls preload="metadata" playsinline aria-label="Play {{ $selectedContent->title }}">
                                 @foreach ($schedule->contentSources as $source)
                                     <source src="{{ $source['src'] }}" type="{{ $source['type'] }}">
@@ -110,12 +128,34 @@
                         <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="{{ $schedule->pauseCreative['label'] }}" class="max-h-full max-w-full object-contain">
                     </div>
 
+                    {{-- Moved inside the player by creative-schedule.js. Placeholder copy and look until the research team decides (#42). --}}
+                    <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
+                        <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Please press pause now.</p>
+                    </div>
+
+                    <div class="border-t border-graphite-700 bg-graphite-950 px-4 pt-2.5 pb-3" aria-label="Program timeline" role="group">
+                        <div class="flex items-baseline justify-between gap-4 text-sm">
+                            <p data-timeline-now class="text-graphite-100 tabular-nums">Content · 00:00:00.000</p>
+                            <p class="text-graphite-400 tabular-nums">Program <span data-timeline-program class="text-graphite-100">–</span></p>
+                        </div>
+                        <div data-timeline-track class="relative mt-2 h-10 overflow-hidden rounded-sm bg-graphite-900" aria-hidden="true">
+                            <div data-timeline-playhead class="pointer-events-none absolute inset-y-0 z-[1] -ml-px w-0.5 bg-playhead" style="left: 0%"></div>
+                        </div>
+                        <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-graphite-400">
+                            <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-graphite-800" aria-hidden="true"></span>Content</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-pod/45" aria-hidden="true"></span>Creative (pod·order)</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-graphite-900 shadow-[inset_0_2px_0_var(--color-caution)]" aria-hidden="true"></span>Skipped or failed</span>
+                            <span>Striped: length unknown until it plays</span>
+                        </p>
+                    </div>
+
                     <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-graphite-700 bg-graphite-900 px-4 py-3 text-sm">
                         <p class="flex items-baseline gap-2">
                             <span class="text-graphite-400">Pause Creative</span>
                             <output data-pause-countdown aria-live="polite" class="font-medium text-graphite-100 tabular-nums">Pause the Content to start the countdown.</output>
                         </p>
                         <p class="text-graphite-400">Skip button: <span class="text-graphite-100">{{ $skipEnabled ? "after {$skipAfterSeconds} s" : 'off' }}</span></p>
+                        <p class="text-graphite-400">Pause prompt: <span class="text-graphite-100">{{ $pausePromptEnabled ? 'from '.Timecode::format(Timecode::fromSeconds($pausePromptAtSeconds)) : 'off' }}</span></p>
                     </div>
                 </section>
 
@@ -134,7 +174,7 @@
                                 </p>
                                 <ol class="flex flex-col gap-0.5 pl-4.5 text-sm">
                                     @foreach ($pod['creatives'] as $creative)
-                                        <li class="flex gap-2">
+                                        <li data-timeline-item="pod-{{ $pod['position'] }}-creative-{{ $loop->iteration }}" class="-mx-1.5 flex gap-2 rounded-sm px-1.5 data-active:bg-pod/20 data-active:text-white">
                                             <span class="w-4 shrink-0 text-right text-graphite-400 tabular-nums">{{ $loop->iteration }}</span>
                                             <span class="min-w-0 flex-1 truncate text-graphite-100">{{ $creative['title'] }}</span>
                                             <span class="text-graphite-400 tabular-nums">{{ $creative['duration_seconds'] === null ? '–' : Timecode::format(Timecode::fromSeconds($creative['duration_seconds'])) }}</span>
@@ -147,7 +187,7 @@
                             <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="" class="h-10 w-16 shrink-0 rounded-sm bg-black object-contain">
                             <p class="min-w-0 text-sm">
                                 <span class="block font-medium text-graphite-100">Pause Creative</span>
-                                <span class="block truncate text-graphite-400">{{ $schedule->pauseCreative['label'] }} · after {{ rtrim(rtrim(number_format($pauseDelaySeconds, 1), '0'), '.') }} s paused</span>
+                                <span class="block truncate text-graphite-400">{{ $schedule->pauseCreative['label'] }} · after {{ $seconds($pauseDelaySeconds) }} s paused</span>
                             </p>
                         </li>
                     </ol>

@@ -77,12 +77,41 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
 }
 
 /**
- * Plays a resolved schedule (ResolveCreativeSchedule) on an initialized Nuevo player.
- * The root holds the schedule JSON in [data-creative-schedule] and the pause Creative overlay in [data-pause-creative].
+ * Asks the participant to pause: once the Content reaches `atSeconds`, the prompt shows while the Content plays,
+ * until `isSatisfied()` reports the pause Creative has been seen. It never shows during a Creative or while paused.
  */
-export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pauseDelaySeconds, onCountdown, onEvent = () => {} }) {
+export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, onShow = () => {} }) {
+    player.el().appendChild(prompt);
+
+    const update = () => {
+        const shouldShow = !isSatisfied()
+            && !player.paused()
+            && !player.ended()
+            && !isCreativePlaying(player)
+            && player.currentTime() >= atSeconds;
+
+        if (shouldShow && prompt.hidden) {
+            onShow();
+        }
+
+        prompt.hidden = !shouldShow;
+    };
+
+    player.on(['timeupdate', 'play', 'pause', 'seeked', 'ended', 'vroll'], update);
+
+    return { update };
+}
+
+/**
+ * Plays a resolved schedule (ResolveCreativeSchedule) on an initialized Nuevo player.
+ * The root holds the schedule JSON in [data-creative-schedule], the pause Creative overlay in [data-pause-creative]
+ * and the pause prompt in [data-pause-prompt]. Pass `pausePromptAtSeconds: null` to leave the prompt off.
+ */
+export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pauseDelaySeconds, pausePromptAtSeconds = null, onCountdown, onEvent = () => {} }) {
     const scheduleElement = root.querySelector('[data-creative-schedule]');
     const overlay = root.querySelector('[data-pause-creative]');
+    const prompt = root.querySelector('[data-pause-prompt]');
+    let pauseCreativeSeen = false;
 
     if (typeof player.vroll !== 'function') {
         throw new Error('The Nuevo vroll plugin did not load.');
@@ -102,7 +131,18 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         initializePauseCreative(player, overlay, {
             delaySeconds: pauseDelaySeconds,
             onCountdown,
-            onShow: () => onEvent('pauseCreativeShown', schedule.pause_creative.key),
+            onShow: () => {
+                pauseCreativeSeen = true;
+                onEvent('pauseCreativeShown', schedule.pause_creative.key);
+            },
         });
+
+        if (prompt instanceof HTMLElement && pausePromptAtSeconds !== null) {
+            initializePausePrompt(player, prompt, {
+                atSeconds: pausePromptAtSeconds,
+                isSatisfied: () => pauseCreativeSeen,
+                onShow: () => onEvent('pausePromptShown', null),
+            });
+        }
     }
 }

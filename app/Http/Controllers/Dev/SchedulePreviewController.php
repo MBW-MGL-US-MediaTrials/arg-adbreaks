@@ -13,7 +13,7 @@ use Illuminate\View\View;
 class SchedulePreviewController extends Controller
 {
     /**
-     * Plays a Content with a test cell's Creative pods and pause Creative. Every choice is a query parameter, so a preview link reproduces it.
+     * Plays a Content with a test cell's Creative pods, pause Creative and pause prompt. Every choice is a query parameter, so a preview link reproduces it.
      */
     public function index(Request $request, ResolveCreativeSchedule $resolveSchedule): View
     {
@@ -23,6 +23,8 @@ class SchedulePreviewController extends Controller
             'skip' => ['nullable', 'boolean'],
             'skip_after' => ['nullable', 'integer', 'min:0', 'max:60'],
             'pause_delay' => ['nullable', 'numeric', 'min:0', 'max:120'],
+            'prompt' => ['nullable', 'boolean'],
+            'prompt_at' => ['nullable', 'numeric', 'min:0', 'max:14400'],
         ]);
 
         $contents = MediaAsset::query()
@@ -47,6 +49,8 @@ class SchedulePreviewController extends Controller
             'skipEnabled' => (bool) ($options['skip'] ?? true),
             'skipAfterSeconds' => (int) ($options['skip_after'] ?? 1),
             'pauseDelaySeconds' => (float) ($options['pause_delay'] ?? 3),
+            'pausePromptEnabled' => (bool) ($options['prompt'] ?? true),
+            'pausePromptAtSeconds' => (float) ($options['prompt_at'] ?? 10),
         ]);
     }
 }

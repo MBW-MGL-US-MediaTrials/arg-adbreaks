@@ -41,6 +41,12 @@ is no ad server. Creatives are plain Vimeo videos chosen by the test cell
 - The development preview allows free scrubbing. Participant seeking is still
   open (#7).
 - The pause prompt overlay (#42) waits for direction from the research team.
+  (Amended 2026-11-16 by the owner: build a plain placeholder on the preview
+  now to prove the mechanism. It is a text box on a solid background that
+  appears once the Content reaches a set time, stays while the Content plays,
+  hides while paused or during a Creative, and stops once the pause Creative
+  has appeared. Its copy, look, timing and whether a test cell sets it still
+  wait for the research team.)
 - Ad-named vroll text is relabelled through Video.js language strings
   ("Creative", "Skip"). The vendor file stays unmodified.
 
@@ -50,8 +56,11 @@ is no ad server. Creatives are plain Vimeo videos chosen by the test cell
   Creative logic for the preview and the participant player.
 - vroll still adds `vjs-ad-playing` and `vast-*` classes to the player. The
   ad-blocker check in #22 must cover a page that loads `vroll.js`.
-- The pause delay defaults to 3 seconds on the preview. The study value is not
-  set yet.
+- The pause delay defaults to 3 seconds on the preview. The owner keeps 3
+  seconds as the working value until the research team sets the study value.
+- The pause prompt defaults to 10 seconds into the Content on the preview.
+  The shared logic is in `resources/js/creative-schedule.js` so the
+  participant player can reuse it.
 - Creatives play their HLS source when one exists. VS Code's built-in browser
   (Electron) rejects H.264 High profile in MediaSource, so test playback in
   Edge, Chrome, or Safari.
