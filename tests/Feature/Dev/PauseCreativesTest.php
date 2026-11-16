@@ -8,7 +8,10 @@ use App\Support\PauseCreativeCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Vite;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class PauseCreativesTest extends TestCase
@@ -20,13 +23,14 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Brand A pause',
-            'image' => UploadedFile::fake()->image('anything.png', 1280, 720),
+            'fill_color' => '#1F214B',
+            'image' => UploadedFile::fake()->image('anything.png', 600, 500),
         ])->assertRedirect(route('dev.pause-creatives.index'));
 
-        $this->assertDatabaseHas('pause_creatives', ['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png']);
+        $this->assertDatabaseHas('pause_creatives', ['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']);
         $this->assertFileExists($this->pausePath('brand-a.png'));
         $this->assertSame(
-            [['line' => 2, 'key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png']],
+            [['line' => 2, 'key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']],
             app(PauseCreativeCsv::class)->read(),
         );
         $this->assertSame([], glob($this->pausePath('*.tmp')));
@@ -43,7 +47,8 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-b',
             'label' => 'Brand B pause',
-            'image' => UploadedFile::fake()->image('pause.jpg'),
+            'fill_color' => '#091125',
+            'image' => UploadedFile::fake()->image('pause.jpg', 600, 500),
             ...$input,
         ])->assertSessionHasErrors($field, null, 'add');
 
@@ -62,10 +67,13 @@ class PauseCreativesTest extends TestCase
             'key with a blocked word' => [['key' => 'brand-ad'], 'key'],
             'key differing only in case' => [['key' => 'BRAND-A'], 'key'],
             'missing label' => [['label' => ''], 'label'],
+            'missing fill colour' => [['fill_color' => ''], 'fill_color'],
+            'fill colour not a hex colour' => [['fill_color' => 'navy'], 'fill_color'],
             'missing image' => [['image' => null], 'image'],
             'not an image' => [['image' => UploadedFile::fake()->create('pause.pdf', 10, 'application/pdf')], 'image'],
-            'GIF image' => [['image' => UploadedFile::fake()->image('pause.gif')], 'image'],
-            'image too large' => [['image' => UploadedFile::fake()->image('pause.png')->size(2049)], 'image'],
+            'GIF image' => [['image' => UploadedFile::fake()->image('pause.gif', 600, 500)], 'image'],
+            'image not 6:5' => [['image' => UploadedFile::fake()->image('pause.png', 1280, 720)], 'image'],
+            'image too large' => [['image' => UploadedFile::fake()->image('pause.png', 600, 500)->size(2049)], 'image'],
         ];
     }
 
@@ -74,14 +82,16 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Brand A pause',
-            'image' => UploadedFile::fake()->image('pause.png'),
+            'fill_color' => '#091125',
+            'image' => UploadedFile::fake()->image('pause.png', 600, 500),
         ]);
         $pause = PauseCreative::query()->sole();
 
         $this->patch(route('dev.pause-creatives.update', $pause), [
             'key' => 'renamed',
             'label' => 'Brand A pause, revised',
-            'image' => UploadedFile::fake()->image('pause.jpg'),
+            'fill_color' => '#091125',
+            'image' => UploadedFile::fake()->image('pause.jpg', 600, 500),
         ])->assertRedirect(route('dev.pause-creatives.index'));
 
         $this->assertDatabaseHas('pause_creatives', ['id' => $pause->id, 'key' => 'brand-a', 'label' => 'Brand A pause, revised', 'image_file' => 'brand-a.jpg']);
@@ -96,6 +106,34 @@ class PauseCreativesTest extends TestCase
 
         $this->patch(route('dev.pause-creatives.update', $pause), ['label' => ''])
             ->assertSessionHasErrors('label', null, "pause{$pause->id}");
+    }
+
+    public function test_a_failed_csv_save_keeps_the_previous_source_image_and_database_row(): void
+    {
+        $this->post(route('dev.pause-creatives.store'), [
+            'key' => 'brand-a',
+            'label' => 'Original',
+            'fill_color' => '#091125',
+            'image' => UploadedFile::fake()->image('pause.png', 600, 500),
+        ])->assertRedirect();
+        $pause = PauseCreative::query()->sole();
+        $before = File::get($this->pausePath('brand-a.png'));
+        $csvBefore = File::get(app(PauseCreativeCsv::class)->path());
+        $this->partialMock(PauseCreativeCsv::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('write')->once()->andThrow(new RuntimeException('Cannot write seed CSV.'));
+        });
+
+        $this->patch(route('dev.pause-creatives.update', $pause), [
+            'label' => 'Replacement',
+            'fill_color' => '#091125',
+            'image' => UploadedFile::fake()->image('replacement.jpg', 600, 500),
+        ])->assertInternalServerError();
+
+        $this->assertDatabaseHas('pause_creatives', ['id' => $pause->id, 'label' => 'Original', 'image_file' => 'brand-a.png']);
+        $this->assertSame($before, File::get($this->pausePath('brand-a.png')));
+        $this->assertSame($csvBefore, File::get(app(PauseCreativeCsv::class)->path()));
+        $this->assertFileDoesNotExist($this->pausePath('brand-a.jpg'));
+        $this->assertSame([], glob($this->pausePath('*.tmp')));
     }
 
     public function test_a_pause_creative_used_by_a_test_cell_cannot_be_deleted(): void
@@ -114,7 +152,8 @@ class PauseCreativesTest extends TestCase
         $this->post(route('dev.pause-creatives.store'), [
             'key' => 'brand-a',
             'label' => 'Brand A pause',
-            'image' => UploadedFile::fake()->image('pause.webp'),
+            'fill_color' => '#091125',
+            'image' => UploadedFile::fake()->image('pause.webp', 600, 500),
         ]);
 
         $this->delete(route('dev.pause-creatives.destroy', PauseCreative::query()->sole()))
@@ -127,24 +166,32 @@ class PauseCreativesTest extends TestCase
 
     public function test_index_lists_pause_creatives_with_their_test_cell_use(): void
     {
-        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A pause']);
+        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png']);
         TestCell::factory()->for($pause)->count(2)->create();
 
         $this->get(route('dev.pause-creatives.index'))
             ->assertOk()
             ->assertSee('Brand A pause')
             ->assertSee('Used by 2 test cells')
-            ->assertSee(route('pause-creatives.image', $pause), false);
+            ->assertSee('http://vite.test:5173/resources/images/pause-creatives/brand-a.png', false);
     }
 
-    public function test_image_route_serves_the_committed_image(): void
+    public function test_index_resolves_images_through_the_production_vite_manifest(): void
     {
-        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'image_file' => 'brand-a.png']);
-        File::ensureDirectoryExists(dirname($this->pausePath('brand-a.png')));
-        File::put($this->pausePath('brand-a.png'), 'png-bytes');
+        PauseCreative::factory()->create(['key' => 'brand-a', 'image_file' => 'brand-a.png']);
+        $this->app->usePublicPath($this->seedDataPath.'/public');
+        File::delete(Vite::hotFile());
+        File::ensureDirectoryExists(public_path('build'));
+        File::put(public_path('build/manifest.json'), json_encode([
+            'resources/css/app.css' => ['file' => 'assets/app.css', 'src' => 'resources/css/app.css', 'isEntry' => true],
+            'resources/js/app.js' => ['file' => 'assets/app.js', 'src' => 'resources/js/app.js', 'isEntry' => true],
+            'resources/images/pause-creatives/brand-a.png' => ['file' => 'assets/brand-a-fingerprint.png'],
+        ], JSON_THROW_ON_ERROR));
 
-        $this->get(route('pause-creatives.image', $pause))->assertOk();
-        $this->get(route('pause-creatives.image', PauseCreative::factory()->create()))->assertNotFound();
+        $this->get(route('dev.pause-creatives.index'))
+            ->assertOk()
+            ->assertSee(asset('build/assets/brand-a-fingerprint.png'), false)
+            ->assertDontSee('/pause-creatives/brand-a/image', false);
     }
 
     private function pausePath(string $file): string

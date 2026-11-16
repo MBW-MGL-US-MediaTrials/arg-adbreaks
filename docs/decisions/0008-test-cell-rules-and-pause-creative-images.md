@@ -1,6 +1,7 @@
 # 0008: Test cell rules and pause Creative images
 
 - Status: Accepted
+- Image-location and custom-serving provisions superseded by [decision 0010](0010-composed-pause-creative-and-vite-images.md); other provisions remain accepted.
 - Date: 2026-11-13
 - Decision owner: Study owner
 

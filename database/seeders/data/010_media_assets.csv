@@ -1,4 +1,4 @@
-vimeo_video_id,kind,title,vimeo_name,vimeo_folder_path,duration_seconds,frame_rate,vimeo_status,vimeo_modified_at,is_active,is_missing_from_vimeo
-1246723172,content,bbb_sunflower_2160p_60fps_normal,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,60.000,available,2026-11-13T21:07:43Z,1,0
-1246746888,creative,coffee_720,coffee_720,"Approved Ads",93.000,24.000,available,2026-11-13T23:03:12Z,1,0
-1246746897,creative,rssover,rssover,"Approved Ads",25.000,25.000,available,2026-11-13T23:04:25Z,1,0
+vimeo_video_id,kind,title,thumbnail_file,vimeo_name,vimeo_folder_path,duration_seconds,frame_rate,vimeo_status,vimeo_modified_at,is_active,is_missing_from_vimeo
+1246723172,content,bbb_sunflower_2160p_60fps_normal,1246723172.jpg,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,60.000,available,2026-11-13T21:07:43Z,1,0
+1246746888,creative,coffee_720,,coffee_720,"Approved Ads",93.000,24.000,available,2026-11-13T23:03:12Z,1,0
+1246746897,creative,rssover,,rssover,"Approved Ads",25.000,25.000,available,2026-11-13T23:04:25Z,1,0

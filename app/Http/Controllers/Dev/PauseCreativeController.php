@@ -7,10 +7,8 @@ use App\Actions\SavePauseCreative;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\SavePauseCreativeRequest;
 use App\Models\PauseCreative;
-use App\Support\PauseCreativeCsv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PauseCreativeController extends Controller
 {
@@ -23,14 +21,14 @@ class PauseCreativeController extends Controller
 
     public function store(SavePauseCreativeRequest $request, SavePauseCreative $savePause): RedirectResponse
     {
-        $pause = $savePause->handle(new PauseCreative, $request->safe()->only(['key', 'label']), $request->file('image'));
+        $pause = $savePause->handle(new PauseCreative, $request->safe()->only(['key', 'label', 'fill_color']), $request->file('image'));
 
         return to_route('dev.pause-creatives.index')->with('status', "Added {$pause->label}.");
     }
 
     public function update(SavePauseCreativeRequest $request, PauseCreative $pauseCreative, SavePauseCreative $savePause): RedirectResponse
     {
-        $pause = $savePause->handle($pauseCreative, $request->safe()->only(['label']), $request->file('image'));
+        $pause = $savePause->handle($pauseCreative, $request->safe()->only(['label', 'fill_color']), $request->file('image'));
 
         return to_route('dev.pause-creatives.index')->with('status', "Saved {$pause->label}.");
     }
@@ -47,16 +45,5 @@ class PauseCreativeController extends Controller
         $deletePause->handle($pauseCreative);
 
         return to_route('dev.pause-creatives.index')->with('status', "Deleted {$pauseCreative->label}.");
-    }
-
-    /**
-     * Serves the committed image. Participant playback uses this URL too, so it lives outside /dev.
-     */
-    public function image(PauseCreative $pauseCreative, PauseCreativeCsv $pauseCsv): BinaryFileResponse
-    {
-        $path = $pauseCsv->imagePath($pauseCreative->image_file);
-        abort_unless(is_file($path), 404);
-
-        return response()->file($path, ['Cache-Control' => 'public, max-age=300']);
     }
 }

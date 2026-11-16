@@ -23,6 +23,7 @@ class PauseCreativeFactory extends Factory
             'key' => $key,
             'label' => fake()->words(3, true),
             'image_file' => "{$key}.png",
+            'fill_color' => '#091125',
         ];
     }
 }

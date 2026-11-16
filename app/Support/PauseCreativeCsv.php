@@ -9,22 +9,23 @@ use Closure;
 use RuntimeException;
 
 /**
- * The committed pause Creatives. Each image file is committed in the pause-creatives folder beside the CSV (decision 0008).
+ * The committed pause Creatives. Images are Vite source assets (decision 0010).
  *
- * @extends SeedCsv<array{line: int, key: string, label: string, image_file: string}>
+ * @extends SeedCsv<array{line: int, key: string, label: string, image_file: string, fill_color: string}>
  */
 class PauseCreativeCsv extends SeedCsv
 {
     public const string FileName = '030_pause_creatives.csv';
 
-    public const string ImageFolder = 'pause-creatives';
+    public const string ImageFolder = 'resources/images/pause-creatives';
 
-    public const array ImageExtensions = ['jpg', 'png', 'webp'];
+    public const array ImageExtensions = SeedImage::Extensions;
 
     public const array Columns = [
         'key',
         'label',
         'image_file',
+        'fill_color',
     ];
 
     public function fileName(): string
@@ -39,7 +40,7 @@ class PauseCreativeCsv extends SeedCsv
 
     public function imagePath(string $imageFile): string
     {
-        return rtrim((string) config('dev.seed_data_path'), '/').'/'.self::ImageFolder.'/'.$imageFile;
+        return rtrim((string) config('dev.pause_creative_image_path'), '/').'/'.$imageFile;
     }
 
     /**
@@ -51,12 +52,12 @@ class PauseCreativeCsv extends SeedCsv
             PauseCreative::query()
                 ->orderBy('key')
                 ->lazy()
-                ->map(fn (PauseCreative $pause): array => [$pause->key, $pause->label, $pause->image_file]),
+                ->map(fn (PauseCreative $pause): array => [$pause->key, $pause->label, $pause->image_file, $pause->fill_color]),
         );
     }
 
     /**
-     * @return list<array{line: int, key: string, label: string, image_file: string}>
+     * @return list<array{line: int, key: string, label: string, image_file: string, fill_color: string}>
      *
      * @throws RuntimeException
      */
@@ -87,9 +88,13 @@ class PauseCreativeCsv extends SeedCsv
                 $fail("image_file must be {$row['key']} with one of the extensions ".implode(', ', self::ImageExtensions).'.');
             }
 
+            if (preg_match(PauseCreative::FillColorPattern, $row['fill_color']) !== 1) {
+                $fail('fill_color must be a lowercase hex colour such as #091125.');
+            }
+
             $seen[strtolower($row['key'])] = true;
 
-            return ['line' => $line, 'key' => $row['key'], 'label' => $row['label'], 'image_file' => $row['image_file']];
+            return ['line' => $line, 'key' => $row['key'], 'label' => $row['label'], 'image_file' => $row['image_file'], 'fill_color' => $row['fill_color']];
         });
     }
 

@@ -129,3 +129,160 @@
         text-decoration: line-through;
     }
 }
+
+/*
+ * Composed pause Creative (<x-pause-creative-frame>, decision 0010). Geometry follows the study deck's 1280 × 720 examples:
+ * percentages place parts in the 16:9 frame and cqw units size type and strokes with it. Unlayered and scoped under .pause-creative
+ * so the player skin's own element resets (for example `.video-js button`) cannot override it.
+ */
+.pause-creative {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #000;
+    container-type: size;
+}
+
+.pause-creative[hidden] {
+    display: none;
+}
+
+.pause-creative .pause-creative-frame {
+    position: relative;
+    width: min(100cqw, 100cqh * 16 / 9);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--pause-creative-fill);
+    container-type: inline-size;
+    font-family: var(--font-sans);
+    color: #fff;
+}
+
+/* Full height against the right edge; the left edge fades into the fill colour behind it. */
+.pause-creative .pause-creative-artwork {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        rgb(0 0 0 / 0.2) 5%,
+        rgb(0 0 0 / 0.55) 10%,
+        rgb(0 0 0 / 0.85) 15%,
+        #000 20%
+    );
+}
+
+.pause-creative .pause-creative-content {
+    position: absolute;
+    top: 9.3%;
+    left: 3.2%;
+    width: 28.6%;
+    height: 81.4%;
+    overflow: hidden;
+    border: max(2px, 0.22cqw) solid #fff;
+    border-radius: 0.95cqw;
+    background-color: #000;
+}
+
+.pause-creative .pause-creative-thumbnail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pause-creative .pause-creative-details {
+    position: absolute;
+    inset-inline: 0;
+    bottom: max(3px, 0.4cqw);
+    display: flex;
+    align-items: center;
+    gap: 0.6cqw;
+    padding: 6cqw 1.5cqw 1.25cqw 1.9cqw;
+    background-image: linear-gradient(to top, rgb(0 0 0 / 0.8) 0%, rgb(0 0 0 / 0.45) 55%, transparent 100%);
+}
+
+/* The skin forces a transparent background on every player button, so the SVG draws the white circle. */
+.pause-creative .pause-creative-resume {
+    display: flex;
+    padding: 0;
+    border: 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 5cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 150ms ease-out;
+}
+
+.pause-creative .pause-creative-resume:hover {
+    transform: scale(1.06);
+}
+
+.pause-creative .pause-creative-resume:focus-visible {
+    outline: max(2px, 0.2cqw) solid #fff;
+    outline-offset: max(2px, 0.25cqw);
+}
+
+.pause-creative .pause-creative-resume svg {
+    width: 100%;
+    height: 100%;
+}
+
+.pause-creative .pause-creative-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15cqw;
+    line-height: 1.25;
+}
+
+.pause-creative .pause-creative-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-size: 1.42cqw;
+    font-weight: 700;
+}
+
+.pause-creative .pause-creative-time-left {
+    font-size: 1.33cqw;
+    color: rgb(255 255 255 / 0.72);
+}
+
+.pause-creative .pause-creative-progress {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: max(3px, 0.4cqw);
+    background-color: #8c8c8c;
+}
+
+.pause-creative .pause-creative-progress-watched {
+    height: 100%;
+    background-color: #e50914;
+}
+
+/* The composed frame replaces the player's own paused controls; its play button resumes. */
+.creative-pause-showing .vjs-control-bar,
+.creative-pause-showing .vjs-big-play-button {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pause-creative .pause-creative-resume {
+        transition: none;
+    }
+}

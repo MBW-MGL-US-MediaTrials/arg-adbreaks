@@ -15,16 +15,19 @@ use Throwable;
  * The committed snapshot of the approved catalog: Vimeo identity, metadata and app-owned fields.
  * Playback links are runtime data and never written here (decision 0006).
  *
- * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
+ * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
  */
 class MediaAssetCatalogCsv extends SeedCsv
 {
     public const string FileName = '010_media_assets.csv';
 
+    public const string ThumbnailFolder = 'resources/images/content-thumbnails';
+
     public const array Columns = [
         'vimeo_video_id',
         'kind',
         'title',
+        'thumbnail_file',
         'vimeo_name',
         'vimeo_folder_path',
         'duration_seconds',
@@ -45,6 +48,11 @@ class MediaAssetCatalogCsv extends SeedCsv
         return self::Columns;
     }
 
+    public function thumbnailPath(string $thumbnailFile): string
+    {
+        return rtrim((string) config('dev.content_thumbnail_path'), '/').'/'.$thumbnailFile;
+    }
+
     /**
      * @throws RuntimeException
      */
@@ -59,6 +67,7 @@ class MediaAssetCatalogCsv extends SeedCsv
                     $asset->vimeo_video_id,
                     $asset->kind->value,
                     $asset->title,
+                    $asset->thumbnail_file,
                     $asset->vimeo_name,
                     $asset->vimeo_folder_path,
                     $asset->duration_seconds,
@@ -72,7 +81,7 @@ class MediaAssetCatalogCsv extends SeedCsv
     }
 
     /**
-     * @return list<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
+     * @return list<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
      *
      * @throws RuntimeException
      */
@@ -87,6 +96,10 @@ class MediaAssetCatalogCsv extends SeedCsv
                 $fail("Vimeo video {$row['vimeo_video_id']} is already listed on line {$seen[$row['vimeo_video_id']]}.");
             }
 
+            if ($row['thumbnail_file'] !== null && ! is_file($this->thumbnailPath($row['thumbnail_file']))) {
+                $fail("thumbnail {$row['thumbnail_file']} is not in the ".self::ThumbnailFolder.' folder.');
+            }
+
             $seen[$row['vimeo_video_id']] = $line;
 
             return $row;
@@ -96,7 +109,7 @@ class MediaAssetCatalogCsv extends SeedCsv
     /**
      * @param  array<string, string>  $row
      * @param  Closure(string): never  $fail
-     * @return array{vimeo_video_id: int, kind: MediaAssetKind, title: string, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
+     * @return array{vimeo_video_id: int, kind: MediaAssetKind, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
      */
     private function row(array $row, Closure $fail): array
     {
@@ -110,6 +123,18 @@ class MediaAssetCatalogCsv extends SeedCsv
         foreach (['title', 'vimeo_name', 'vimeo_folder_path', 'vimeo_status'] as $column) {
             if (trim($row[$column]) === '') {
                 $fail("{$column} must not be empty.");
+            }
+        }
+
+        if ($row['thumbnail_file'] !== '') {
+            if ($kind !== MediaAssetKind::Content) {
+                $fail('thumbnail_file must be empty for Creative.');
+            }
+
+            $extensions = implode('|', SeedImage::Extensions);
+
+            if (preg_match('/^'.$row['vimeo_video_id'].'\.('.$extensions.')$/', $row['thumbnail_file']) !== 1) {
+                $fail("thumbnail_file must be {$row['vimeo_video_id']} with one of the extensions ".implode(', ', SeedImage::Extensions).'.');
             }
         }
 
@@ -142,6 +167,7 @@ class MediaAssetCatalogCsv extends SeedCsv
             'vimeo_video_id' => (int) $row['vimeo_video_id'],
             'kind' => $kind,
             'title' => $row['title'],
+            'thumbnail_file' => $row['thumbnail_file'] === '' ? null : $row['thumbnail_file'],
             'vimeo_name' => $row['vimeo_name'],
             'vimeo_folder_path' => $row['vimeo_folder_path'],
             'duration_seconds' => $row['duration_seconds'] === '' ? null : $row['duration_seconds'],
