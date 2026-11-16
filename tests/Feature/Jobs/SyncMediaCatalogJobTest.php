@@ -59,7 +59,11 @@ class SyncMediaCatalogJobTest extends TestCase
 
     public function test_failed_sync_records_the_error_and_leaves_the_catalog_unchanged(): void
     {
-        config(['services.vimeo.access_token' => null]);
+        config([
+            'services.vimeo.access_token' => null,
+            'services.vimeo.content_folder_uri' => '/users/1/projects/100',
+            'services.vimeo.creative_folder_uri' => '/users/1/projects/300',
+        ]);
         $asset = MediaAsset::factory()->create(['title' => 'Untouched']);
         $run = MediaSyncRun::query()->create(['status' => MediaSyncRunStatus::Queued]);
 
