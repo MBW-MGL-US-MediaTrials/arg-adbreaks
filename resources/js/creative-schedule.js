@@ -90,7 +90,11 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
 
     const schedule = JSON.parse(scheduleElement.textContent);
 
-    window.videojs.addLanguage(player.language(), { Advertisement: 'Creative' });
+    window.videojs.addLanguage(player.language(), {
+        Advertisement: 'Creative',
+        'Skip Ad': 'Skip',
+        'Skip Ad in %%TIME%%': 'Skip in %%TIME%%',
+    });
     player.on('vroll', (_event, data) => onEvent(data.event, data.id));
     player.vroll(vrollCreatives(schedule.pods, { skipAfterSeconds }));
 
