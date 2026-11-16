@@ -4,7 +4,7 @@
 
     $fieldClass = 'min-h-10 w-full rounded border bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
     $fileClass = 'w-full py-0.5 text-sm text-graphite-400 file:mr-3 file:min-h-9 file:rounded file:border file:border-graphite-700 file:bg-graphite-900 file:px-3 file:text-sm file:text-graphite-100 hover:file:border-graphite-400 hover:file:bg-graphite-800';
-    $primaryButton = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-white focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
+    $primaryButton = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
     $secondaryButton = 'min-h-9 rounded border border-graphite-700 px-3 text-sm text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800';
     $maxImage = (SavePauseCreativeRequest::MaxImageKilobytes / 1024).' MB';
     $addErrors = $errors->getBag('add');

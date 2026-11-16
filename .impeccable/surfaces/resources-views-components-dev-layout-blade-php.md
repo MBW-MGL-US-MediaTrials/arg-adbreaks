@@ -17,7 +17,7 @@ Constraints: one navigation bar lists every destination, driven by one registry;
 
 THESIS: The dev console is an editing suite, not an admin template: one persistent top bar with every tool, and full width left to the picture and its timeline. It refuses the sidebar-plus-cards dashboard.
 
-OWN-WORLD: Graphite panels separated by 1px seams, as in an editing application's workspace; one playhead blue for current location and primary actions; label colours reserved for pod positions; numbers and timecode always in tabular figures; compact sans at a 1.125 scale.
+OWN-WORLD: Graphite panels separated by 1px seams, as in an editing application's workspace; one playhead blue for current location and primary actions; label colours reserved for pod positions; numbers and timecode always in tabular figures; compact sans at a 1.125 scale. Follows the system light or dark setting: graphite tokens name roles (950 page, 50 strongest ink) and flip together, while the video picture and its overlays stay dark in both.
 
 STORY: An engineer opens /dev, sees every tool and which ones are still planned, jumps to one, and always knows where they are from the playhead-marked nav item.
 

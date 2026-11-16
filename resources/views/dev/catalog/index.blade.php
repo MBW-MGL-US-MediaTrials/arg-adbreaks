@@ -46,7 +46,7 @@
             <button
                 type="submit"
                 @disabled($syncInProgress)
-                class="rounded bg-playhead px-3 py-1.5 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:bg-graphite-700 disabled:text-graphite-400"
+                class="rounded bg-playhead px-3 py-1.5 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 disabled:cursor-not-allowed disabled:bg-graphite-700 disabled:text-graphite-400"
             >{{ $syncInProgress ? 'Syncing…' : 'Sync with Vimeo' }}</button>
         </form>
     </x-slot:actions>
@@ -102,7 +102,7 @@
                         @if ($isCurrent) aria-current="page" @endif
                         @class([
                             'flex items-center gap-2 rounded px-3 py-1 transition-colors duration-150',
-                            'bg-graphite-700 text-white' => $isCurrent,
+                            'bg-graphite-700 text-graphite-50' => $isCurrent,
                             'text-graphite-400 hover:text-graphite-100' => ! $isCurrent,
                         ])
                     >

@@ -11,6 +11,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
+        <meta name="color-scheme" content="dark light">
 
         <title>{{ $title }} · Brand x Content dev</title>
 
@@ -31,7 +32,7 @@
                 <a
                     href="{{ route('dev.index') }}"
                     @if (request()->routeIs('dev.index')) aria-current="page" @endif
-                    class="flex items-center gap-2 text-sm font-semibold text-graphite-100 hover:text-white"
+                    class="flex items-center gap-2 text-sm font-semibold text-graphite-100 hover:text-graphite-50"
                 >
                     Brand x Content
                     <span class="font-normal text-graphite-400">Dev</span>
@@ -50,7 +51,7 @@
                                         @if ($isCurrent) aria-current="page" @endif
                                         @class([
                                             'relative flex items-center px-3 text-sm transition-colors duration-150',
-                                            'text-white after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-playhead' => $isCurrent,
+                                            'text-graphite-50 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-playhead' => $isCurrent,
                                             'text-graphite-400 hover:text-graphite-100' => ! $isCurrent,
                                         ])
                                     >{{ $tool['label'] }}</a>

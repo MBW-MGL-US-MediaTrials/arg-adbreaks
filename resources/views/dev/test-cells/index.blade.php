@@ -2,7 +2,7 @@
     use App\Support\Timecode;
 
     $fieldClass = 'min-h-10 w-full rounded border bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
-    $primaryButton = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-white focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
+    $primaryButton = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
     $secondaryButton = 'min-h-9 rounded border border-graphite-700 px-3 text-sm text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800';
 
     if ($errors->any() && is_array(old('pods'))) {
@@ -37,7 +37,7 @@
         <nav aria-labelledby="cells-heading" class="flex min-w-0 flex-col bg-graphite-950">
             <div class="flex items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
                 <h2 id="cells-heading" class="font-medium text-graphite-100">Test cells</h2>
-                <a href="{{ route('dev.test-cells.index', ['cell' => 'new']) }}" class="text-sm text-playhead hover:text-white" @if ($isEditing && ! $selectedCell) aria-current="page" @endif>New test cell</a>
+                <a href="{{ route('dev.test-cells.index', ['cell' => 'new']) }}" class="text-sm text-playhead hover:text-graphite-50" @if ($isEditing && ! $selectedCell) aria-current="page" @endif>New test cell</a>
             </div>
 
             @if ($cells->isEmpty())
@@ -81,7 +81,7 @@
                 </div>
                 <p class="px-4 py-6 text-graphite-400">
                     Choose a test cell to edit its lineup, or
-                    <a href="{{ route('dev.test-cells.index', ['cell' => 'new']) }}" class="text-playhead underline-offset-4 hover:text-white hover:underline">add a new one</a>.
+                    <a href="{{ route('dev.test-cells.index', ['cell' => 'new']) }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">add a new one</a>.
                 </p>
             @else
                 <div class="flex flex-wrap items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
@@ -94,7 +94,7 @@
                 @if ($pauses->isEmpty())
                     <p class="m-4 rounded border border-caution/60 bg-graphite-900 px-4 py-3 text-sm text-caution" role="alert">
                         Every test cell needs a pause Creative.
-                        <a href="{{ route('dev.pause-creatives.index') }}" class="underline underline-offset-4 hover:text-white">Add one first</a>.
+                        <a href="{{ route('dev.pause-creatives.index') }}" class="underline underline-offset-4 hover:text-graphite-50">Add one first</a>.
                     </p>
                 @endif
 
@@ -181,7 +181,7 @@
 
                     @if ($creatives->isEmpty())
                         <p class="m-4 text-sm text-caution" role="alert">
-                            The catalog has no Creatives. <a href="{{ route('dev.catalog.index') }}" class="underline underline-offset-4 hover:text-white">Sync the catalog</a> first.
+                            The catalog has no Creatives. <a href="{{ route('dev.catalog.index') }}" class="underline underline-offset-4 hover:text-graphite-50">Sync the catalog</a> first.
                         </p>
                     @endif
 

@@ -74,7 +74,7 @@
                     <input id="preview-prompt-at" name="prompt_at" type="number" min="0" max="14400" step="0.5" value="{{ $pausePromptAtSeconds }}" aria-describedby="preview-prompt-at-help" class="{{ $selectClass }} w-24 tabular-nums">
                 </div>
             </fieldset>
-            <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-white focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950">Load preview</button>
+            <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950">Load preview</button>
             <div class="flex basis-full flex-col gap-0.5 text-xs text-graphite-400">
                 <p id="preview-pause-delay-help">Pause delay: how long the Content must stay paused before the pause Creative appears.</p>
                 <p id="preview-prompt-at-help">Prompt at: the Content time when the pause prompt starts showing. It stays up while the Content plays until the pause Creative has appeared.</p>
@@ -174,7 +174,7 @@
                                 </p>
                                 <ol class="flex flex-col gap-0.5 pl-4.5 text-sm">
                                     @foreach ($pod['creatives'] as $creative)
-                                        <li data-timeline-item="pod-{{ $pod['position'] }}-creative-{{ $loop->iteration }}" class="-mx-1.5 flex gap-2 rounded-sm px-1.5 data-active:bg-pod/20 data-active:text-white">
+                                        <li data-timeline-item="pod-{{ $pod['position'] }}-creative-{{ $loop->iteration }}" class="-mx-1.5 flex gap-2 rounded-sm px-1.5 data-active:bg-pod/20 data-active:text-graphite-50">
                                             <span class="w-4 shrink-0 text-right text-graphite-400 tabular-nums">{{ $loop->iteration }}</span>
                                             <span class="min-w-0 flex-1 truncate text-graphite-100">{{ $creative['title'] }}</span>
                                             <span class="text-graphite-400 tabular-nums">{{ $creative['duration_seconds'] === null ? '–' : Timecode::format(Timecode::fromSeconds($creative['duration_seconds'])) }}</span>
