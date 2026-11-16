@@ -12,9 +12,17 @@ use Throwable;
 
 /**
  * Runs a setup save in a database transaction and restores the committed seed files it touches if any part fails (decision 0006).
+ *
+ * Every save holds one host-wide lock from its snapshot until it commits or restores, so a failing save cannot restore a stale
+ * snapshot over a save that committed in between. The lock is a file lock, so web, queue and CLI saves share it.
  */
 class SeedFiles
 {
+    private static int $lockDepth = 0;
+
+    /** @var resource|null */
+    private static $lockHandle = null;
+
     /**
      * @template TResult
      *
@@ -25,6 +33,48 @@ class SeedFiles
      * @throws RuntimeException When a file cannot be restored after a failure.
      */
     public static function transaction(array $paths, Closure $callback): mixed
+    {
+        return self::exclusively(fn (): mixed => self::transactionWhileLocked($paths, $callback));
+    }
+
+    /**
+     * Holds the seed-file lock while the callback runs, for work that must follow a save before another save starts.
+     * Nested calls in the same process reuse the lock.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback
+     * @return TResult
+     *
+     * @throws RuntimeException When another save holds the lock for longer than the timeout.
+     */
+    public static function exclusively(Closure $callback): mixed
+    {
+        if (self::$lockDepth === 0) {
+            self::acquireLock();
+        }
+
+        self::$lockDepth++;
+
+        try {
+            return $callback();
+        } finally {
+            self::$lockDepth--;
+
+            if (self::$lockDepth === 0) {
+                self::releaseLock();
+            }
+        }
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  list<string>  $paths
+     * @param  Closure(): TResult  $callback
+     * @return TResult
+     */
+    private static function transactionWhileLocked(array $paths, Closure $callback): mixed
     {
         $earlier = [];
 
@@ -50,6 +100,45 @@ class SeedFiles
             }
 
             throw $exception;
+        }
+    }
+
+    public static function lockPath(): string
+    {
+        return storage_path('framework/cache/seed-files.lock');
+    }
+
+    private static function acquireLock(): void
+    {
+        $path = self::lockPath();
+        File::ensureDirectoryExists(dirname($path));
+        $handle = fopen($path, 'c');
+
+        if ($handle === false) {
+            throw new RuntimeException("Could not open the seed-file lock {$path}.");
+        }
+
+        $deadline = microtime(true) + (float) config('dev.seed_lock_timeout_seconds');
+
+        while (! flock($handle, LOCK_EX | LOCK_NB)) {
+            if (microtime(true) >= $deadline) {
+                fclose($handle);
+
+                throw new RuntimeException('Another setup save is still running, so nothing was saved. Try again.');
+            }
+
+            usleep(100_000);
+        }
+
+        self::$lockHandle = $handle;
+    }
+
+    private static function releaseLock(): void
+    {
+        if (self::$lockHandle !== null) {
+            flock(self::$lockHandle, LOCK_UN);
+            fclose(self::$lockHandle);
+            self::$lockHandle = null;
         }
     }
 

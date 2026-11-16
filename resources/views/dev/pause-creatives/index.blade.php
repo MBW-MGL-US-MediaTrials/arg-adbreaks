@@ -3,6 +3,7 @@
     use App\Support\SetupKey;
 
     $fieldClass = 'min-h-10 w-full rounded border bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
+    $colorClass = 'h-10 w-full cursor-pointer rounded border bg-graphite-950 p-1 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
     $fileClass = 'w-full py-0.5 text-sm text-graphite-400 file:mr-3 file:min-h-9 file:rounded file:border file:border-graphite-700 file:bg-graphite-900 file:px-3 file:text-sm file:text-graphite-100 hover:file:border-graphite-400 hover:file:bg-graphite-800';
     $primaryButton = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
     $secondaryButton = 'min-h-9 rounded border border-graphite-700 px-3 text-sm text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800';
@@ -12,9 +13,11 @@
 
 <x-dev.layout title="Pause Creatives">
     <p class="max-w-[72ch] text-graphite-400">
-        The still image a participant sees when they pause. Each test cell shows one. Every save updates the database,
+        The 6:5 artwork a participant sees at full height on the right of the frame when they pause; the fill colour fills the frame to its left
+        and the artwork's left edge fades into it. Each test cell shows one. Every save updates the database,
         <code class="text-graphite-100">030_pause_creatives.csv</code>, and the image in
-        <code class="text-graphite-100">database/seeders/data/pause-creatives</code>; commit them to keep the change.
+        <code class="text-graphite-100">resources/images/pause-creatives</code>; commit them to keep the change.
+        Run Vite while uploading, or rebuild the assets before viewing new or replaced images.
     </p>
 
     @if (session('status'))
@@ -24,7 +27,7 @@
     <div class="mt-6 grid max-w-6xl gap-px overflow-hidden rounded-md border border-graphite-700 bg-graphite-700">
         <section aria-labelledby="add-heading" class="bg-graphite-900 px-4 py-4">
             <h2 id="add-heading" class="font-medium text-graphite-100">Add a pause Creative</h2>
-            <form method="POST" action="{{ route('dev.pause-creatives.store') }}" enctype="multipart/form-data" class="mt-3 grid items-start gap-4 md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <form method="POST" action="{{ route('dev.pause-creatives.store') }}" enctype="multipart/form-data" class="mt-3 grid items-start gap-4 md:grid-cols-[12rem_minmax(0,1fr)_7rem_minmax(0,1fr)_auto]">
                 @csrf
                 <div class="flex flex-col gap-1.5">
                     <label for="add-key" class="text-sm font-medium text-graphite-100">Key</label>
@@ -61,6 +64,21 @@
                     @endif
                 </div>
                 <div class="flex flex-col gap-1.5">
+                    <label for="add-fill-color" class="text-sm font-medium text-graphite-100">Fill colour</label>
+                    <input
+                        id="add-fill-color"
+                        name="fill_color"
+                        type="color"
+                        value="{{ old('fill_color', '#000000') }}"
+                        required
+                        @if ($addErrors->has('fill_color')) aria-invalid="true" aria-describedby="add-fill-color-error" @endif
+                        @class([$colorClass, 'border-caution' => $addErrors->has('fill_color'), 'border-graphite-700' => ! $addErrors->has('fill_color')])
+                    >
+                    @if ($addErrors->has('fill_color'))
+                        <p id="add-fill-color-error" class="text-xs text-caution">{{ $addErrors->first('fill_color') }}</p>
+                    @endif
+                </div>
+                <div class="flex flex-col gap-1.5">
                     <label for="add-image" class="text-sm font-medium text-graphite-100">Image</label>
                     <input
                         id="add-image"
@@ -90,11 +108,11 @@
                         $rowErrors = $errors->getBag(SavePauseCreativeRequest::errorBagFor($pause));
                         $formId = "pause-{$pause->id}";
                         $isUsed = $pause->test_cells_count > 0;
-                        $imageUrl = route('pause-creatives.image', $pause).'?v='.$pause->updated_at?->timestamp;
+                        $imageUrl = $pause->imageUrl();
                     @endphp
                     <li class="grid items-start gap-4 bg-graphite-950 px-4 py-4 md:grid-cols-[16rem_minmax(0,1fr)]">
-                        <a href="{{ $imageUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded border border-graphite-700 bg-black transition-colors duration-150 hover:border-graphite-400">
-                            <img src="{{ $imageUrl }}" alt="{{ $pause->label }}" loading="lazy" class="aspect-video w-full object-contain">
+                        <a href="{{ $imageUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded border border-graphite-700 transition-colors duration-150 hover:border-graphite-400" style="background-color: {{ $pause->fill_color }}">
+                            <img src="{{ $imageUrl }}" alt="{{ $pause->label }}" loading="lazy" class="aspect-video w-full object-contain object-right">
                             <span class="sr-only">(opens the full image in a new tab)</span>
                         </a>
 
@@ -102,12 +120,13 @@
                             <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                 <span class="text-sm font-medium text-graphite-100">{{ $pause->key }}</span>
                                 <span class="text-sm text-graphite-400">{{ $pause->image_file }}</span>
+                                <span class="text-sm text-graphite-400 tabular-nums">{{ $pause->fill_color }}</span>
                                 <span class="ml-auto text-sm text-graphite-400 tabular-nums">
                                     {{ $isUsed ? 'Used by '.($pause->test_cells_count === 1 ? '1 test cell' : "{$pause->test_cells_count} test cells") : 'Not used by a test cell' }}
                                 </span>
                             </div>
 
-                            <form method="POST" action="{{ route('dev.pause-creatives.update', $pause) }}" enctype="multipart/form-data" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                            <form method="POST" action="{{ route('dev.pause-creatives.update', $pause) }}" enctype="multipart/form-data" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_auto]">
                                 @csrf
                                 @method('PATCH')
                                 <div class="flex flex-col gap-1.5">
@@ -123,6 +142,21 @@
                                     >
                                     @if ($rowErrors->has('label'))
                                         <p id="{{ $formId }}-label-error" class="text-xs text-caution">{{ $rowErrors->first('label') }}</p>
+                                    @endif
+                                </div>
+                                <div class="flex flex-col gap-1.5">
+                                    <label for="{{ $formId }}-fill-color" class="text-sm font-medium text-graphite-100">Fill colour</label>
+                                    <input
+                                        id="{{ $formId }}-fill-color"
+                                        name="fill_color"
+                                        type="color"
+                                        value="{{ $rowErrors->any() ? old('fill_color', $pause->fill_color) : $pause->fill_color }}"
+                                        required
+                                        @if ($rowErrors->has('fill_color')) aria-invalid="true" aria-describedby="{{ $formId }}-fill-color-error" @endif
+                                        @class([$colorClass, 'border-caution' => $rowErrors->has('fill_color'), 'border-graphite-700' => ! $rowErrors->has('fill_color')])
+                                    >
+                                    @if ($rowErrors->has('fill_color'))
+                                        <p id="{{ $formId }}-fill-color-error" class="text-xs text-caution">{{ $rowErrors->first('fill_color') }}</p>
                                     @endif
                                 </div>
                                 <div class="flex flex-col gap-1.5">

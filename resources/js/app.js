@@ -47,6 +47,14 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     });
 });
 
+document.querySelectorAll('input[type="file"][data-submit-on-choose]').forEach((input) => {
+    input.addEventListener('change', () => {
+        if (input.files.length > 0) {
+            input.form.requestSubmit();
+        }
+    });
+});
+
 if (syncRun) {
     const poll = async () => {
         try {

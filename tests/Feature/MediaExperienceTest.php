@@ -31,6 +31,8 @@ class MediaExperienceTest extends TestCase
         $response->assertExactJson(['experience' => $experience->id, 'watch_url' => route('respondent.watch', $experience)]);
         $this->get($response->json('watch_url'))->assertOk()
             ->assertSee('data-respondent-playback', false)
+            ->assertSee('data-pause-creative-resume', false)
+            ->assertSee('class="pause-creative-artwork"', false)
             ->assertSee('https:\/\/player.test\/creative.mp4', false)
             ->assertDontSee('synthetic-person')
             ->assertDontSee('Dev tools');
@@ -214,7 +216,7 @@ class MediaExperienceTest extends TestCase
     /** @return array{MediaAsset, TestCell} */
     private function playableAssignment(): array
     {
-        $content = MediaAsset::factory()->content()->create();
+        $content = MediaAsset::factory()->content()->withThumbnail()->create();
         $content->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/content.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12]);
         $creative = MediaAsset::factory()->creative()->create();

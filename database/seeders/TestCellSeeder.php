@@ -77,6 +77,7 @@ class TestCellSeeder extends Seeder
                     'key' => $pause['key'],
                     'label' => $pause['label'],
                     'image_file' => $pause['image_file'],
+                    'fill_color' => $pause['fill_color'],
                 ])->id;
             }
 

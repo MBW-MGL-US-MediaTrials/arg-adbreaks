@@ -7,7 +7,9 @@ namespace Tests\Feature\Actions;
 use App\Actions\SyncVimeoCatalog;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
+use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -92,6 +94,30 @@ class SyncVimeoCatalogTest extends TestCase
             'mp4' => 'https://player.vimeo.com/renamed-episode-720.mp4',
         ], $asset->sources->pluck('url', 'source_key')->all());
         $this->assertSame('720p', $asset->sources->firstWhere('source_key', 'mp4')->resolution);
+    }
+
+    public function test_content_moved_to_the_creative_folder_loses_its_thumbnail_and_the_catalog_still_restores(): void
+    {
+        $this->configureVimeo();
+        $catalogCsv = app(MediaAssetCatalogCsv::class);
+        File::ensureDirectoryExists(dirname($catalogCsv->thumbnailPath('16.jpg')));
+        File::put($catalogCsv->thumbnailPath('16.jpg'), 'poster');
+        $asset = MediaAsset::factory()->content()->create(['vimeo_video_id' => 16, 'thumbnail_file' => '16.jpg']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.vimeo.com/users/1/projects/100?*' => Http::response($this->root()),
+            'api.vimeo.com/users/1/projects/100/items*' => Http::response($this->items([])),
+            'api.vimeo.com/users/1/projects/300?*' => Http::response($this->root(300, 'Creative')),
+            'api.vimeo.com/users/1/projects/300/items*' => Http::response($this->items([$this->video(16, 'Now a Creative')])),
+            'api.vimeo.com/videos/16*' => Http::response(['play' => $this->playback('creative')]),
+        ]);
+
+        app(SyncVimeoCatalog::class)();
+
+        $this->assertSame(MediaAssetKind::Creative, $asset->refresh()->kind);
+        $this->assertNull($asset->thumbnail_file);
+        $this->assertFileDoesNotExist($catalogCsv->thumbnailPath('16.jpg'));
+        $this->assertNull(collect($catalogCsv->read())->firstWhere('vimeo_video_id', 16)['thumbnail_file']);
     }
 
     public function test_videos_missing_from_a_successful_scan_are_flagged_and_not_deleted(): void

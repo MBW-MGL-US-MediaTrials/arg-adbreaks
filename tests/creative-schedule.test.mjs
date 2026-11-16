@@ -2,40 +2,124 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initializePauseCreative } from '../resources/js/creative-schedule.js';
 
-test('pause Creative emits one show/hide pair when playback resumes and stays hidden during a pod', () => {
+function pauseFixture(t, { play, mediaError = null } = {}) {
     const listeners = new Map();
+    const classes = new Set();
+    const resume = { addEventListener: (event, callback) => listeners.set(`resume:${event}`, callback) };
+    const overlay = {
+        hidden: true,
+        dataset: { contentDuration: '600' },
+        querySelector: (selector) => selector === '[data-pause-creative-resume]' ? resume : null,
+    };
     const player = {
-        el: () => ({ appendChild() {} }),
+        el: () => ({ appendChild() {}, contains: () => false }),
         paused: () => true,
         ended: () => false,
         seeking: () => false,
-        hasClass: () => false,
+        currentTime: () => 10,
+        hasClass: (name) => classes.has(name),
+        addClass: (name) => classes.add(name),
+        removeClass: (name) => classes.delete(name),
+        error: () => mediaError,
+        play: play ?? (() => {
+            listeners.get('play')();
+            return Promise.resolve();
+        }),
         on(events, callback) {
             for (const event of Array.isArray(events) ? events : [events]) {
                 listeners.set(event, callback);
             }
         },
     };
-    const overlay = { hidden: true };
     const events = [];
+    const failures = [];
     globalThis.window = { clearInterval, setInterval };
-    try {
-        initializePauseCreative(player, overlay, {
-            delaySeconds: 0,
-            onShow: () => events.push('shown'),
-            onHide: () => events.push('hidden'),
-        });
-        listeners.get('pause')();
-        assert.equal(overlay.hidden, false);
-        listeners.get('play')();
-        listeners.get('seeking')();
-        assert.deepEqual(events, ['shown', 'hidden']);
-
-        listeners.get('pause')();
-        listeners.get('vroll')(null, { event: 'start' });
-        assert.equal(overlay.hidden, true);
-        assert.deepEqual(events, ['shown', 'hidden', 'shown', 'hidden']);
-    } finally {
+    globalThis.document = { activeElement: null };
+    t.after(() => {
         delete globalThis.window;
-    }
+        delete globalThis.document;
+    });
+    const controls = initializePauseCreative(player, overlay, {
+        delaySeconds: 0,
+        onShow: () => events.push('shown'),
+        onHide: () => events.push('hidden'),
+        onResumeFailed: (message) => failures.push(message),
+    });
+    return { listeners, player, overlay, events, failures, classes, controls };
+}
+
+test('pause Creative emits one show/hide pair when playback resumes and stays hidden during a pod', (t) => {
+    const { listeners, overlay, events, classes } = pauseFixture(t);
+    listeners.get('pause')();
+    assert.equal(overlay.hidden, false);
+    assert.equal(classes.has('creative-pause-showing'), true);
+    listeners.get('play')();
+    listeners.get('seeking')();
+    assert.deepEqual(events, ['shown', 'hidden']);
+    assert.equal(classes.has('creative-pause-showing'), false);
+
+    listeners.get('pause')();
+    listeners.get('vroll')(null, { event: 'start' });
+    assert.equal(overlay.hidden, true);
+    assert.deepEqual(events, ['shown', 'hidden', 'shown', 'hidden']);
+});
+
+test('the composed frame Resume button restarts playback and emits hide without a failure', async (t) => {
+    const { listeners, overlay, events, failures, classes } = pauseFixture(t);
+    listeners.get('pause')();
+
+    listeners.get('resume:click')();
+    await new Promise(setImmediate);
+
+    assert.equal(overlay.hidden, true);
+    assert.equal(classes.has('creative-pause-showing'), false);
+    assert.deepEqual(events, ['shown', 'hidden']);
+    assert.deepEqual(failures, []);
+});
+
+test('a failed resume restores controls, emits hide once, and reports the failure', async (t) => {
+    const { listeners, overlay, events, failures, classes, controls } = pauseFixture(t, {
+        play: () => Promise.reject(new Error('Playback blocked')),
+    });
+    listeners.get('pause')();
+
+    listeners.get('resume:click')();
+    await new Promise(setImmediate);
+    controls.stop();
+    listeners.get('dispose')();
+
+    assert.equal(overlay.hidden, true);
+    assert.equal(classes.has('creative-pause-showing'), false);
+    assert.deepEqual(events, ['shown', 'hidden']);
+    assert.deepEqual(failures, ['The Content could not resume. Use the player controls to try again.']);
+});
+
+test('an interrupted resume does not falsely close the frame or report a failure', async (t) => {
+    const { listeners, overlay, events, failures } = pauseFixture(t, {
+        play: () => Promise.reject(Object.assign(new Error('Interrupted'), { name: 'AbortError' })),
+    });
+    listeners.get('pause')();
+
+    listeners.get('resume:click')();
+    await new Promise(setImmediate);
+
+    assert.equal(overlay.hidden, false);
+    assert.deepEqual(events, ['shown']);
+    assert.deepEqual(failures, []);
+});
+
+test('a media error restores controls and emits hide without duplicating the player error notification', async (t) => {
+    const { listeners, overlay, events, failures, classes } = pauseFixture(t, {
+        play: () => Promise.reject(new Error('Media failed')),
+        mediaError: { code: 3 },
+    });
+    listeners.get('pause')();
+
+    listeners.get('resume:click')();
+    await new Promise(setImmediate);
+
+    assert.equal(overlay.hidden, true);
+    assert.equal(classes.has('creative-pause-showing'), false);
+    assert.deepEqual(events, ['shown', 'hidden']);
+    assert.deepEqual(failures, []);
 });

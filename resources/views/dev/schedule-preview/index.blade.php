@@ -124,10 +124,7 @@
                         </div>
                     </div>
 
-                    {{-- Moved inside the player by creative-schedule.js; stops above the control bar so play stays reachable. --}}
-                    <div data-pause-creative hidden class="pointer-events-none absolute inset-x-0 top-0 bottom-[3em] z-[1] flex items-center justify-center bg-black/70 p-[6%]">
-                        <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="{{ $schedule->pauseCreative['label'] }}" class="max-h-full max-w-full object-contain">
-                    </div>
+                    <x-pause-creative-frame :pause-creative="$schedule->pauseCreative" :content="$schedule->content" />
 
                     {{-- Moved inside the player by creative-schedule.js. Placeholder copy and look until the research team decides (#42). --}}
                     <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
@@ -186,7 +183,7 @@
                             </li>
                         @endforeach
                         <li class="flex items-center gap-3 px-4 py-3">
-                            <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="" class="h-10 w-16 shrink-0 rounded-sm bg-black object-contain">
+                            <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="" style="background-color: {{ $schedule->pauseCreative['fill_color'] }}" class="h-10 w-16 shrink-0 rounded-sm object-contain object-right">
                             <p class="min-w-0 text-sm">
                                 <span class="block font-medium text-graphite-100">Pause Creative</span>
                                 <span class="block truncate text-graphite-400">{{ $schedule->pauseCreative['label'] }} · after {{ $seconds($pauseDelaySeconds) }} s paused</span>

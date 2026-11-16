@@ -20,9 +20,30 @@ the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
 ### Development-team access
 
-`/dev` currently has no sign-in: the tools run only on local development
-machines and are not deployed live. Open `/dev` at the configured `APP_URL`.
-Add access control before `/dev` is exposed beyond a local machine.
+`/dev` has no sign-in: the tools are for local development machines. All
+`/dev` requests return 404 when Laravel's resolved environment is `production`
+(`APP_ENV=production`), including when routes are cached. Open `/dev` at the
+configured `APP_URL`. Non-production environments are not authenticated:
+add access control before exposing one beyond a local machine.
+
+### Study images and Vite
+
+Pause Creative uploads (6:5) are committed source assets in
+`resources/images/pause-creatives/`, named by the pause Creative's stable key.
+Content thumbnails (2:3 portrait) are uploaded on `/dev/catalog` and saved in
+`resources/images/content-thumbnails/`, named by Vimeo video ID. Content without
+a thumbnail can't be previewed with a pause Creative. The composed pause
+Creative's visual target is in
+[`docs/reference/pause-creative/`](docs/reference/pause-creative/). The Laravel Vite plugin registers both image trees through its `assets`
+option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
+URLs or an image-serving controller.
+
+Keep `composer run dev` running while authoring images. Without the Vite
+development server, new uploads require `npm run build` before viewing them.
+Production deployment must build after any new or replaced source image so the
+Vite manifest contains the current fingerprinted file. Uploads do not start a
+build automatically. Commit the image and the updated seed CSV together; build
+outputs remain ignored. See [decision 0010](docs/decisions/0010-composed-pause-creative-and-vite-images.md).
 
 ### Survey media-experience proof of concept
 
@@ -82,9 +103,14 @@ new run.
    supply exactly one lookup field. The mock thank-you page uses this alternative
    to request the same endpoint without exposing the survey ID in the page.
 
-The watch page uses the shared Nuevo player and test-cell schedule. Continue
-appears after five seconds of actual Content playback (not pauses, buffering,
-seeks or Creative playback). Clicking it saves final telemetry before redirecting
+The watch page uses the shared Nuevo player and test-cell schedule. It and dev
+Preview share the composed pause Creative frame, including its Resume button.
+Hiding that frame records a telemetry event; a failed resume
+also restores the player controls and displays an error. Controls remain
+provisional, not the final participant control design.
+
+Continue appears after five seconds of actual Content playback (not pauses,
+buffering, seeks or Creative playback). Clicking it saves final telemetry before redirecting
 to `/respondent/<ULID>/thank-you`. That mock destination displays saved
 diagnostics and calls the stats API. There is no automatic completion redirect
 or external return URL yet. `/dev/preview` shows the same temporary timer.

@@ -42,7 +42,7 @@ class TestCellSeederTest extends TestCase
         $this->seed(TestCellSeeder::class);
 
         $this->assertSame($expected, $this->snapshot());
-        $this->assertSame("key,label,image_file\nfiller,\"Filler brand\",filler.png\n", File::get(app(PauseCreativeCsv::class)->path()));
+        $this->assertSame("key,label,image_file,fill_color\nfiller,\"Filler brand\",filler.png,#091125\n", File::get(app(PauseCreativeCsv::class)->path()));
         $this->assertSame("key,label,pause_creative_key\nA,Exposed,filler\ncontrol,Control,filler\n", File::get(app(TestCellCsv::class)->path()));
         $this->assertSame(
             "test_cell_key,pod_position,sort_order,vimeo_video_id\nA,1,1,200\nA,1,2,100\ncontrol,1,1,100\ncontrol,2,1,100\ncontrol,2,2,100\n",
@@ -65,9 +65,10 @@ class TestCellSeederTest extends TestCase
     public static function invalidRows(): array
     {
         return [
-            'pause key with an ad word' => [PauseCreativeCsv::FileName, ['brand-ad,Brand,brand-ad.png'], 'line 2: key brand-ad contains a word that ad blockers match on.'],
-            'pause image named for another key' => [PauseCreativeCsv::FileName, ['filler,Filler,other.png'], 'line 2: image_file must be filler with one of the extensions jpg, png, webp.'],
-            'pause image not committed' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png', 'spare,Spare,spare.jpg'], 'line 3: image spare.jpg is not in the pause-creatives folder.'],
+            'pause key with an ad word' => [PauseCreativeCsv::FileName, ['brand-ad,Brand,brand-ad.png,#000000'], 'line 2: key brand-ad contains a word that ad blockers match on.'],
+            'pause image named for another key' => [PauseCreativeCsv::FileName, ['filler,Filler,other.png,#000000'], 'line 2: image_file must be filler with one of the extensions jpg, png, webp.'],
+            'fill colour not hex' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png,navy'], 'line 2: fill_color must be a lowercase hex colour such as #091125.'],
+            'pause image not committed' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png,#000000', 'spare,Spare,spare.jpg,#000000'], 'line 3: image spare.jpg is not in the resources/images/pause-creatives folder.'],
             'cell key too long' => [TestCellCsv::FileName, [str_repeat('x', 33).',Long,filler'], 'line 2: key must be letters, digits, - and _, up to 32 characters.'],
             'duplicate cell key' => [TestCellCsv::FileName, ['A,One,filler', 'a,Two,filler'], 'line 3: key a is listed more than once.'],
             'unknown pause Creative' => [TestCellCsv::FileName, ['A,One,missing'], 'line 2: pause Creative missing is not in '.PauseCreativeCsv::FileName.'.'],
@@ -90,7 +91,7 @@ class TestCellSeederTest extends TestCase
         MediaAsset::factory()->content()->create(['vimeo_video_id' => 400]);
         $existing = TestCellPodCreative::factory()->create();
         $this->putImage('filler.png');
-        $this->writeCsv(PauseCreativeCsv::FileName, PauseCreativeCsv::Columns, ['filler,Filler,filler.png']);
+        $this->writeCsv(PauseCreativeCsv::FileName, PauseCreativeCsv::Columns, ['filler,Filler,filler.png,#000000']);
         $this->writeCsv(TestCellCsv::FileName, TestCellCsv::Columns, ['A,One,filler', 'B,Two,filler']);
         $this->writeCsv(TestCellPodCreativeCsv::FileName, TestCellPodCreativeCsv::Columns, []);
         $columns = [

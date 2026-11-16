@@ -26,6 +26,31 @@ class SchedulePreviewTest extends TestCase
             ->assertDontSee("This combination can't play yet.", false);
     }
 
+    public function test_the_composed_pause_creative_shows_the_test_cell_artwork_with_the_watched_content(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        $cell->pauseCreative->update(['image_file' => 'brand-a.png', 'fill_color' => '#7e3c76']);
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
+            ->assertOk()
+            ->assertSee('data-content-duration="635.5"', false)
+            ->assertSee('--pause-creative-fill: #7e3c76', false)
+            ->assertSee('http://vite.test:5173/resources/images/pause-creatives/brand-a.png', false)
+            ->assertSee('http://vite.test:5173/resources/images/content-thumbnails/200.jpg', false)
+            ->assertSee('Resume Episode One');
+    }
+
+    public function test_content_without_a_thumbnail_cannot_be_previewed(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        $content->update(['thumbnail_file' => null]);
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
+            ->assertOk()
+            ->assertSee('Episode One has no thumbnail for the pause Creative. Upload one in the Content catalog.')
+            ->assertDontSee('data-pause-creative', false);
+    }
+
     public function test_the_defaults_turn_the_skip_button_and_pause_prompt_on(): void
     {
         [$content, $cell] = $this->contentWithCell();
@@ -75,7 +100,7 @@ class SchedulePreviewTest extends TestCase
      */
     private function contentWithCell(): array
     {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Episode One']);
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200, 'title' => 'Episode One', 'thumbnail_file' => '200.jpg', 'duration_seconds' => 635.5]);
         $content->sources()->create(['source_key' => 'hls', 'url' => 'https://player.test/content.m3u8', 'mime_type' => 'application/x-mpegURL', 'is_default' => true, 'sort_order' => 0]);
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12.5]);
 

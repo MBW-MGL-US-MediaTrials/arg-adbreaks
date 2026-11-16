@@ -18,13 +18,13 @@ class ResolveCreativeScheduleTest extends TestCase
 
     public function test_it_pairs_each_pod_time_with_the_test_cell_lineup_for_that_position(): void
     {
-        $content = MediaAsset::factory()->content()->create();
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200, 'title' => 'Episode One', 'thumbnail_file' => '200.jpg', 'duration_seconds' => 635.5]);
         $this->addSource($content, 'progressive', 'https://player.test/content.mp4', 'video/mp4', isDefault: false);
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL', isDefault: true);
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12.5]);
         CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => 90]);
 
-        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A']);
+        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']);
         $cell = TestCell::factory()->for($pause)->create();
         $first = $this->creativeWithSource('https://player.test/first.mp4');
         $second = $this->creativeWithSource('https://player.test/second.mp4');
@@ -41,12 +41,27 @@ class ResolveCreativeScheduleTest extends TestCase
             array_map(fn (array $pod): array => [$pod['position'], $pod['at_seconds'], array_column($pod['creatives'], 'id')], $schedule->pods),
         );
         $this->assertSame([['src' => 'https://player.test/first.mp4', 'type' => 'video/mp4']], $schedule->pods[1]['creatives'][0]['sources']);
-        $this->assertSame(route('pause-creatives.image', [$pause, 'v' => $pause->updated_at->timestamp]), $schedule->pauseCreative['image_url']);
+        $this->assertSame('http://vite.test:5173/resources/images/pause-creatives/brand-a.png', $schedule->pauseCreative['image_url']);
+        $this->assertSame('#1f214b', $schedule->pauseCreative['fill_color']);
+        $this->assertSame(
+            ['title' => 'Episode One', 'thumbnail_url' => 'http://vite.test:5173/resources/images/content-thumbnails/200.jpg', 'duration_seconds' => 635.5],
+            $schedule->content,
+        );
+    }
+
+    public function test_it_reports_content_without_a_thumbnail_for_the_pause_creative(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['title' => 'Episode One']);
+        $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL', isDefault: true);
+
+        $schedule = app(ResolveCreativeSchedule::class)->handle($content, TestCell::factory()->create());
+
+        $this->assertSame(['Episode One has no thumbnail for the pause Creative. Upload one in the Content catalog.'], $schedule->problems);
     }
 
     public function test_it_reports_an_assigned_creative_that_a_sync_moved_into_content(): void
     {
-        $content = MediaAsset::factory()->content()->create();
+        $content = MediaAsset::factory()->content()->withThumbnail()->create();
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL');
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
@@ -62,7 +77,7 @@ class ResolveCreativeScheduleTest extends TestCase
 
     public function test_it_reports_a_pod_count_that_differs_from_the_test_cell_positions(): void
     {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Episode One']);
+        $content = MediaAsset::factory()->content()->withThumbnail()->create(['title' => 'Episode One']);
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL');
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
@@ -78,7 +93,7 @@ class ResolveCreativeScheduleTest extends TestCase
 
     public function test_it_reports_content_and_creatives_without_a_playable_source(): void
     {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Episode One']);
+        $content = MediaAsset::factory()->content()->withThumbnail()->create(['title' => 'Episode One']);
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
         $cell = TestCell::factory()->create();
         $removed = $this->creativeWithSource('https://player.test/removed.mp4');

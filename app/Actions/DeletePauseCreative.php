@@ -22,11 +22,13 @@ class DeletePauseCreative
      */
     public function handle(PauseCreative $pause): void
     {
-        SeedFiles::transaction([$this->pauseCsv->path()], function () use ($pause): void {
-            $pause->delete();
-            $this->pauseCsv->write();
-        });
+        SeedFiles::exclusively(function () use ($pause): void {
+            SeedFiles::transaction([$this->pauseCsv->path()], function () use ($pause): void {
+                $pause->delete();
+                $this->pauseCsv->write();
+            });
 
-        File::delete($this->pauseCsv->imagePath($pause->image_file));
+            File::delete($this->pauseCsv->imagePath($pause->image_file));
+        });
     }
 }

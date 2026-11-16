@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
+use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
@@ -17,7 +18,6 @@ Route::get('/', function () {
 });
 
 Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
-Route::get('/pause-creatives/{pauseCreative:key}/image', [PauseCreativeController::class, 'image'])->name('pause-creatives.image');
 
 Route::prefix('respondent/{experience}')->name('respondent.')->group(function (): void {
     Route::get('/watch', [WatchController::class, 'show'])->name('watch');
@@ -35,6 +35,8 @@ Route::prefix('dev')
             ->group(function (): void {
                 Route::get('/', [CatalogController::class, 'index'])->name('index');
                 Route::patch('/assets/{mediaAsset}', [CatalogController::class, 'update'])->name('update');
+                Route::post('/assets/{mediaAsset}/thumbnail', [ContentThumbnailController::class, 'store'])->name('thumbnail.store');
+                Route::delete('/assets/{mediaAsset}/thumbnail', [ContentThumbnailController::class, 'destroy'])->name('thumbnail.destroy');
                 Route::post('/sync-runs', [CatalogSyncController::class, 'store'])->name('sync-runs.store');
                 Route::get('/sync-runs/{mediaSyncRun}', [CatalogSyncController::class, 'show'])->name('sync-runs.show');
             });

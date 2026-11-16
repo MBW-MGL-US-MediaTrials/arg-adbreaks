@@ -21,9 +21,7 @@
                 </video>
             </div>
             @if ($schedule->pauseCreative)
-                <div data-pause-creative hidden class="pointer-events-none absolute inset-x-0 top-0 bottom-[3em] z-[1] flex items-center justify-center bg-black/70 p-[6%]">
-                    <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="{{ $schedule->pauseCreative['label'] }}" class="max-h-full max-w-full object-contain">
-                </div>
+                <x-pause-creative-frame :pause-creative="$schedule->pauseCreative" :content="$schedule->content" />
                 <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
                     <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Please press pause now.</p>
                 </div>
