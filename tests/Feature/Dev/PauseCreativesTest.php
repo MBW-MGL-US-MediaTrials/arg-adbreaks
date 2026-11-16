@@ -180,7 +180,7 @@ class PauseCreativesTest extends TestCase
 
         $this->get(route('dev.pause-creatives.index'))
             ->assertOk()
-            ->assertSee('http://localhost/build/assets/brand-a-fingerprint.png', false)
+            ->assertSee(asset('build/assets/brand-a-fingerprint.png'), false)
             ->assertDontSee('/pause-creatives/brand-a/image', false);
     }
 
