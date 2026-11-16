@@ -44,6 +44,7 @@ class ResolveCreativeSchedule
 
         $pods = [];
         $missingSourceTitles = [];
+        $notCreativeTitles = [];
 
         foreach ($content->creativePods as $pod) {
             /** @var CreativePod $pod */
@@ -52,6 +53,12 @@ class ResolveCreativeSchedule
             foreach ($lineups->get($pod->position, collect()) as $row) {
                 /** @var TestCellPodCreative $row */
                 $creative = $row->creative;
+
+                // A catalog sync can move an assigned asset into the Content folder after the cell was saved.
+                if ($creative->kind !== MediaAssetKind::Creative) {
+                    $notCreativeTitles[$creative->id] = $creative->title;
+                }
+
                 $sources = $this->sources($creative);
 
                 if ($sources === []) {
@@ -73,6 +80,10 @@ class ResolveCreativeSchedule
             ];
         }
 
+        foreach ($notCreativeTitles as $title) {
+            $problems[] = "{$title} is assigned to {$testCell->key} but is no longer a Creative. Edit the test cell.";
+        }
+
         foreach ($missingSourceTitles as $title) {
             $problems[] = "The Creative {$title} has no playback source. Sync the catalog.";
         }
@@ -85,7 +96,7 @@ class ResolveCreativeSchedule
             pauseCreative: $pause === null ? null : [
                 'key' => $pause->key,
                 'label' => $pause->label,
-                'image_url' => route('pause-creatives.image', $pause),
+                'image_url' => route('pause-creatives.image', [$pause, 'v' => $pause->updated_at?->timestamp]),
             ],
             problems: $problems,
         );

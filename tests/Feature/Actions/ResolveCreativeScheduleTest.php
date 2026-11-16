@@ -3,6 +3,7 @@
 namespace Tests\Feature\Actions;
 
 use App\Actions\ResolveCreativeSchedule;
+use App\MediaAssetKind;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Models\PauseCreative;
@@ -40,7 +41,23 @@ class ResolveCreativeScheduleTest extends TestCase
             array_map(fn (array $pod): array => [$pod['position'], $pod['at_seconds'], array_column($pod['creatives'], 'id')], $schedule->pods),
         );
         $this->assertSame([['src' => 'https://player.test/first.mp4', 'type' => 'video/mp4']], $schedule->pods[1]['creatives'][0]['sources']);
-        $this->assertSame(route('pause-creatives.image', $pause), $schedule->pauseCreative['image_url']);
+        $this->assertSame(route('pause-creatives.image', [$pause, 'v' => $pause->updated_at->timestamp]), $schedule->pauseCreative['image_url']);
+    }
+
+    public function test_it_reports_an_assigned_creative_that_a_sync_moved_into_content(): void
+    {
+        $content = MediaAsset::factory()->content()->create();
+        $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL');
+        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
+        $cell = TestCell::factory()->create(['key' => 'cell-a']);
+        $moved = $this->creativeWithSource('https://player.test/moved.mp4');
+        $moved->update(['title' => 'Moved spot', 'kind' => MediaAssetKind::Content]);
+        $this->lineup($cell, 1, 1, $moved);
+
+        $schedule = app(ResolveCreativeSchedule::class)->handle($content, $cell);
+
+        $this->assertFalse($schedule->isPlayable());
+        $this->assertSame(['Moved spot is assigned to cell-a but is no longer a Creative. Edit the test cell.'], $schedule->problems);
     }
 
     public function test_it_reports_a_pod_count_that_differs_from_the_test_cell_positions(): void
