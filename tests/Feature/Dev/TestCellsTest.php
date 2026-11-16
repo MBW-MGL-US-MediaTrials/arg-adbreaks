@@ -58,6 +58,26 @@ class TestCellsTest extends TestCase
         $this->assertSame([[1, 1]], TestCell::query()->sole()->podCreatives->map(fn ($row): array => [$row->pod_position, $row->sort_order])->all());
     }
 
+    public function test_an_inactive_creative_is_labelled_in_the_editor_and_can_still_be_saved(): void
+    {
+        $pause = PauseCreative::factory()->create();
+        $creative = MediaAsset::factory()->creative()->create(['title' => 'Retired spot', 'is_active' => false]);
+
+        $this->get(route('dev.test-cells.index', ['cell' => 'new']))
+            ->assertOk()
+            ->assertSee('Retired spot', false)
+            ->assertSee('· inactive', false);
+
+        $this->post(route('dev.test-cells.store'), [
+            'key' => 'cell-a',
+            'label' => 'Control',
+            'pause_creative_id' => $pause->id,
+            'pods' => [[$creative->id]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($creative->id, TestCell::query()->sole()->podCreatives->sole()->creative_id);
+    }
+
     /**
      * @param  array<string, mixed>  $input
      */
