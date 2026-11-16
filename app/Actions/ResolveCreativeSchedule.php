@@ -89,6 +89,11 @@ class ResolveCreativeSchedule
         }
 
         $pause = $testCell->pauseCreative;
+        $thumbnailUrl = $content->thumbnailUrl();
+
+        if ($pause !== null && $thumbnailUrl === null) {
+            $problems[] = "{$content->title} has no thumbnail for the pause Creative. Upload one in the Content catalog.";
+        }
 
         return new CreativeSchedule(
             contentSources: $contentSources,
@@ -97,6 +102,12 @@ class ResolveCreativeSchedule
                 'key' => $pause->key,
                 'label' => $pause->label,
                 'image_url' => $pause->imageUrl(),
+                'fill_color' => $pause->fill_color,
+            ],
+            content: [
+                'title' => $content->title,
+                'thumbnail_url' => $thumbnailUrl,
+                'duration_seconds' => $content->duration_seconds === null ? null : (float) $content->duration_seconds,
             ],
             problems: $problems,
         );

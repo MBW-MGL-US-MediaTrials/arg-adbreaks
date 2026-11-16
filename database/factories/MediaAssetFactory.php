@@ -38,6 +38,14 @@ class MediaAssetFactory extends Factory
         return $this->state(fn (): array => ['kind' => MediaAssetKind::Content]);
     }
 
+    /**
+     * Content with a thumbnail file name; the image itself is only needed when a test reads it.
+     */
+    public function withThumbnail(): static
+    {
+        return $this->state(fn (array $attributes): array => ['thumbnail_file' => "{$attributes['vimeo_video_id']}.jpg"]);
+    }
+
     public function creative(): static
     {
         return $this->state(fn (): array => ['kind' => MediaAssetKind::Creative]);

@@ -13,8 +13,8 @@
 
 <x-dev.layout title="Pause Creatives">
     <p class="max-w-[72ch] text-graphite-400">
-        The artwork a participant sees on the right of the frame when they pause; the fill colour fills the frame to its left.
-        Each test cell shows one. Every save updates the database,
+        The 6:5 artwork a participant sees at full height on the right of the frame when they pause; the fill colour fills the frame to its left
+        and the artwork's left edge fades into it. Each test cell shows one. Every save updates the database,
         <code class="text-graphite-100">030_pause_creatives.csv</code>, and the image in
         <code class="text-graphite-100">resources/images/pause-creatives</code>; commit them to keep the change.
         Run Vite while uploading, or rebuild the assets before viewing new or replaced images.

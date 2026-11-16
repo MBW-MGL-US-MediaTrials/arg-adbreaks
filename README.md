@@ -28,11 +28,13 @@ add access control before exposing one beyond a local machine.
 
 ### Study images and Vite
 
-Pause Creative uploads are committed source assets in
+Pause Creative uploads (6:5) are committed source assets in
 `resources/images/pause-creatives/`, named by the pause Creative's stable key.
-Content thumbnails have a separate reserved directory,
-`resources/images/content-thumbnails/`; their catalog upload is not implemented
-yet. The Laravel Vite plugin registers both image trees through its `assets`
+Content thumbnails (2:3 portrait) are uploaded on `/dev/catalog` and saved in
+`resources/images/content-thumbnails/`, named by Vimeo video ID. Content without
+a thumbnail can't be previewed with a pause Creative. The composed pause
+Creative's visual target is in
+[`docs/reference/pause-creative/`](docs/reference/pause-creative/). The Laravel Vite plugin registers both image trees through its `assets`
 option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
 URLs or an image-serving controller.
 

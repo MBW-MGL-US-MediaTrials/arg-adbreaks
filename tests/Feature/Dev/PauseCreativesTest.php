@@ -24,7 +24,7 @@ class PauseCreativesTest extends TestCase
             'key' => 'brand-a',
             'label' => 'Brand A pause',
             'fill_color' => '#1F214B',
-            'image' => UploadedFile::fake()->image('anything.png', 1280, 720),
+            'image' => UploadedFile::fake()->image('anything.png', 600, 500),
         ])->assertRedirect(route('dev.pause-creatives.index'));
 
         $this->assertDatabaseHas('pause_creatives', ['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']);
@@ -48,7 +48,7 @@ class PauseCreativesTest extends TestCase
             'key' => 'brand-b',
             'label' => 'Brand B pause',
             'fill_color' => '#091125',
-            'image' => UploadedFile::fake()->image('pause.jpg'),
+            'image' => UploadedFile::fake()->image('pause.jpg', 600, 500),
             ...$input,
         ])->assertSessionHasErrors($field, null, 'add');
 
@@ -71,8 +71,9 @@ class PauseCreativesTest extends TestCase
             'fill colour not a hex colour' => [['fill_color' => 'navy'], 'fill_color'],
             'missing image' => [['image' => null], 'image'],
             'not an image' => [['image' => UploadedFile::fake()->create('pause.pdf', 10, 'application/pdf')], 'image'],
-            'GIF image' => [['image' => UploadedFile::fake()->image('pause.gif')], 'image'],
-            'image too large' => [['image' => UploadedFile::fake()->image('pause.png')->size(2049)], 'image'],
+            'GIF image' => [['image' => UploadedFile::fake()->image('pause.gif', 600, 500)], 'image'],
+            'image not 6:5' => [['image' => UploadedFile::fake()->image('pause.png', 1280, 720)], 'image'],
+            'image too large' => [['image' => UploadedFile::fake()->image('pause.png', 600, 500)->size(2049)], 'image'],
         ];
     }
 
@@ -82,7 +83,7 @@ class PauseCreativesTest extends TestCase
             'key' => 'brand-a',
             'label' => 'Brand A pause',
             'fill_color' => '#091125',
-            'image' => UploadedFile::fake()->image('pause.png'),
+            'image' => UploadedFile::fake()->image('pause.png', 600, 500),
         ]);
         $pause = PauseCreative::query()->sole();
 
@@ -90,7 +91,7 @@ class PauseCreativesTest extends TestCase
             'key' => 'renamed',
             'label' => 'Brand A pause, revised',
             'fill_color' => '#091125',
-            'image' => UploadedFile::fake()->image('pause.jpg'),
+            'image' => UploadedFile::fake()->image('pause.jpg', 600, 500),
         ])->assertRedirect(route('dev.pause-creatives.index'));
 
         $this->assertDatabaseHas('pause_creatives', ['id' => $pause->id, 'key' => 'brand-a', 'label' => 'Brand A pause, revised', 'image_file' => 'brand-a.jpg']);
@@ -113,7 +114,7 @@ class PauseCreativesTest extends TestCase
             'key' => 'brand-a',
             'label' => 'Original',
             'fill_color' => '#091125',
-            'image' => UploadedFile::fake()->image('pause.png'),
+            'image' => UploadedFile::fake()->image('pause.png', 600, 500),
         ])->assertRedirect();
         $pause = PauseCreative::query()->sole();
         $before = File::get($this->pausePath('brand-a.png'));
@@ -125,7 +126,7 @@ class PauseCreativesTest extends TestCase
         $this->patch(route('dev.pause-creatives.update', $pause), [
             'label' => 'Replacement',
             'fill_color' => '#091125',
-            'image' => UploadedFile::fake()->image('replacement.jpg'),
+            'image' => UploadedFile::fake()->image('replacement.jpg', 600, 500),
         ])->assertInternalServerError();
 
         $this->assertDatabaseHas('pause_creatives', ['id' => $pause->id, 'label' => 'Original', 'image_file' => 'brand-a.png']);
@@ -152,7 +153,7 @@ class PauseCreativesTest extends TestCase
             'key' => 'brand-a',
             'label' => 'Brand A pause',
             'fill_color' => '#091125',
-            'image' => UploadedFile::fake()->image('pause.webp'),
+            'image' => UploadedFile::fake()->image('pause.webp', 600, 500),
         ]);
 
         $this->delete(route('dev.pause-creatives.destroy', PauseCreative::query()->sole()))

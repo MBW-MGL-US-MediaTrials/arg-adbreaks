@@ -52,7 +52,7 @@ class SavePauseCreativeRequest extends FormRequest
             ...$isNew ? ['key' => ['required', 'string', 'regex:'.SetupKey::Pattern]] : [],
             'label' => ['required', 'string', 'max:255'],
             'fill_color' => ['required', 'string', 'regex:'.PauseCreative::FillColorPattern],
-            'image' => [$isNew ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.self::MaxImageKilobytes],
+            'image' => [$isNew ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.self::MaxImageKilobytes, 'dimensions:ratio=6/5'],
         ];
     }
 
@@ -67,6 +67,7 @@ class SavePauseCreativeRequest extends FormRequest
             'image.mimes' => 'Upload a JPEG, PNG, or WebP image.',
             'image.mimetypes' => 'Upload a JPEG, PNG, or WebP image.',
             'image.max' => 'The image must be '.(self::MaxImageKilobytes / 1024).' MB or smaller.',
+            'image.dimensions' => 'The image must be 6:5, for example 5184 × 4320 px.',
         ];
     }
 

@@ -23,19 +23,73 @@ export function vrollCreatives(pods, { skipAfterSeconds = null } = {}) {
 }
 
 /**
+ * The pause Creative's time-left line: whole minutes of Content left, rounded up, so it reaches 0 only at the end. Creative pods are not counted.
+ */
+export function describeTimeLeft(contentSecondsLeft) {
+    const minutes = Math.max(0, Math.ceil(contentSecondsLeft / 60));
+
+    return minutes === 1 ? '1 minute left' : `${minutes} minutes left`;
+}
+
+/**
+ * Fills the composed frame's time left and progress bar from the Content position. Both use the Content duration from the catalog,
+ * falling back to the player's, so a Creative's source never stands in for the Content.
+ */
+function updatePauseCreativeFrame(player, overlay) {
+    const duration = Number(overlay.dataset.contentDuration) || player.duration();
+    const timeLeft = overlay.querySelector('[data-pause-creative-time-left]');
+    const progress = overlay.querySelector('[data-pause-creative-progress]');
+
+    if (!Number.isFinite(duration) || duration <= 0) {
+        timeLeft?.replaceChildren();
+        progress?.style.setProperty('width', '0%');
+
+        return;
+    }
+
+    const position = Math.min(Math.max(player.currentTime(), 0), duration);
+
+    if (timeLeft) {
+        timeLeft.textContent = describeTimeLeft(duration - position);
+    }
+
+    progress?.style.setProperty('width', `${(position / duration) * 100}%`);
+}
+
+/**
  * Shows the pause Creative once the Content has stayed paused for `delaySeconds`, and hides it as soon as playback resumes or seeks.
  * `onCountdown` receives the seconds remaining, 0 when the image is showing, or null when no countdown is running.
+ * While it shows, the player's own controls are hidden and the frame's play button resumes the Content.
  */
 export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {} }) {
     player.el().appendChild(overlay);
 
     let timer = null;
+    const resume = overlay.querySelector('[data-pause-creative-resume]');
+
+    resume?.addEventListener('click', () => player.play());
 
     const stop = () => {
         window.clearInterval(timer);
         timer = null;
         overlay.hidden = true;
+        player.removeClass('creative-pause-showing');
         onCountdown(null);
+    };
+
+    const show = () => {
+        const hadFocus = player.el().contains(document.activeElement);
+
+        updatePauseCreativeFrame(player, overlay);
+        overlay.hidden = false;
+        player.addClass('creative-pause-showing');
+
+        // The hidden control bar may have held focus; keep keyboard users on a way back to the Content.
+        if (hadFocus) {
+            resume?.focus({ preventScroll: true });
+        }
+
+        onShow();
     };
 
     const start = () => {
@@ -53,8 +107,7 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
             if (remaining === 0) {
                 window.clearInterval(timer);
                 timer = null;
-                overlay.hidden = false;
-                onShow();
+                show();
             }
         };
 
