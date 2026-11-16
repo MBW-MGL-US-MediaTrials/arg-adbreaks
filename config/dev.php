@@ -67,6 +67,9 @@ return [
 
     'seed_data_path' => database_path('seeders/data'),
 
+    // How long a setup save waits for another save to finish before giving up.
+    'seed_lock_timeout_seconds' => 30,
+
     'issues_url' => 'https://github.com/MBW-MGL-US-MediaTrials/Netflix-BrandXContent-2026-Laravel/issues',
 
 ];

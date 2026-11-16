@@ -42,6 +42,20 @@ class SavePauseCreative
             }
         }
 
+        // The old image is removed under the same lock, so a later save cannot write it back first.
+        SeedFiles::exclusively(function () use ($pause, $staged, $previousImage): void {
+            $this->saveWhileLocked($pause, $staged);
+
+            if ($previousImage !== null && $previousImage !== $pause->image_file) {
+                File::delete($this->pauseCsv->imagePath($previousImage));
+            }
+        });
+
+        return $pause;
+    }
+
+    private function saveWhileLocked(PauseCreative $pause, ?string $staged): void
+    {
         try {
             $files = [$this->pauseCsv->path()];
 
@@ -64,12 +78,6 @@ class SavePauseCreative
 
             throw $exception;
         }
-
-        if ($previousImage !== null && $previousImage !== $pause->image_file) {
-            File::delete($this->pauseCsv->imagePath($previousImage));
-        }
-
-        return $pause;
     }
 
     private static function extension(UploadedFile $image): string
