@@ -182,6 +182,39 @@ The source license endpoint safely serialized JavaScript defining
 on missing configuration. The browser-visible player license is distinct from
 the secret Vimeo API token. Verify the supplied distribution's requirements.
 
+### Ad-blocker check
+
+On 2026-11-16 the schedule preview (`/dev/preview`, Big Buck Bunny with test
+cell `test1`, two pods and a pause Creative) was checked for #22. Nothing on
+the page was blocked or hidden, and no wrapping or renaming is needed.
+
+- **Extensions in Chromium 159**: none, uBlock Origin Lite 2026.1110.1816 in
+  its default Optimal mode and in Complete mode, and AdBlock 6.53.0. In each
+  run both pods played and could be skipped, the Content resumed after each
+  pod, and the pause Creative appeared. No app or Vimeo request was blocked.
+- **Controls**: each run also requested
+  `pagead2.googlesyndication.com/pagead/js/adsbygoogle.js` and added an element
+  with EasyList bait names (`#ad_banner`, `.AdSense`). Every blocker blocked or
+  redirected the request. AdBlock and uBlock Origin Lite in Complete mode hid
+  the element. Optimal mode does not apply generic hiding rules.
+- **Full uBlock Origin**: current Chromium cannot load Manifest V2 extensions,
+  so its default lists (uBlock filters, badware, privacy, quick fixes, unbreak,
+  EasyList, EasyPrivacy and the URLhaus list) and AdBlock's lists (EasyList,
+  ABP anti-circumvention and Acceptable Ads) were run with the Ghostery
+  filter engine. The engine ran against all 140 page requests and the 213
+  classes and 142 IDs in the player while a Creative played and while the pause
+  Creative showed, including `vjs-ad-playing`, `vast-skip-button` and
+  `adSkipButton`. Only the control request matched. The two hiding rules the
+  engine returned (`.vjs-overlay.size-300x250` and a `zergnet-widget` ID
+  prefix) match no element on the page.
+
+EasyList exempts `://127.0.0.1` and `://localhost:` from generic element
+hiding, so a check at the local `APP_URL` understates what a blocker hides on
+the study domain. Load the page under another hostname: Chromium resolves
+`*.localhost` names such as `bxc.localhost` to this machine, and the Vite dev
+server accepts that origin. Filter lists change, so repeat the check on the
+study domain before launch.
+
 ### Desktop playback
 
 Start with a visible player, standard controls, metadata preloading, and
