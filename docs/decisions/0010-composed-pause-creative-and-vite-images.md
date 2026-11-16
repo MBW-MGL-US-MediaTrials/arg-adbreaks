@@ -104,5 +104,10 @@ browser, not VS Code's built-in browser. Final visual acceptance is the owner's,
 against the references in `docs/reference/pause-creative/`.
 
 The seed-data carry-over was published separately as commit `1ce8b71`.
-This record approves implementation; it does not claim that any feature is
-already implemented or visually accepted.
+
+Implemented on the #55 branch: Content thumbnail upload, replacement and
+removal on the Content catalog page; pause Creative fill colours and 6:5 upload
+validation; the eight approved pause Creatives and the placeholder thumbnail in
+seed data; and the composed frame in `/dev/preview`. Not yet done: the
+participant page (it does not exist yet) and the owner's visual acceptance
+against the deck references.
