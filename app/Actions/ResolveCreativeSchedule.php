@@ -96,7 +96,7 @@ class ResolveCreativeSchedule
             pauseCreative: $pause === null ? null : [
                 'key' => $pause->key,
                 'label' => $pause->label,
-                'image_url' => route('pause-creatives.image', [$pause, 'v' => $pause->updated_at?->timestamp]),
+                'image_url' => $pause->imageUrl(),
             ],
             problems: $problems,
         );

@@ -14,7 +14,6 @@ Route::get('/', function () {
 });
 
 Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
-Route::get('/pause-creatives/{pauseCreative:key}/image', [PauseCreativeController::class, 'image'])->name('pause-creatives.image');
 
 Route::prefix('dev')
     ->name('dev.')

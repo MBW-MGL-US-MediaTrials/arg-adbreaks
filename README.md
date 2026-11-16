@@ -20,9 +20,28 @@ the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
 ### Development-team access
 
-`/dev` currently has no sign-in: the tools run only on local development
-machines and are not deployed live. Open `/dev` at the configured `APP_URL`.
-Add access control before `/dev` is exposed beyond a local machine.
+`/dev` has no sign-in: the tools are for local development machines. All
+`/dev` requests return 404 when Laravel's resolved environment is `production`
+(`APP_ENV=production`), including when routes are cached. Open `/dev` at the
+configured `APP_URL`. Non-production environments are not authenticated:
+add access control before exposing one beyond a local machine.
+
+### Study images and Vite
+
+Pause Creative uploads are committed source assets in
+`resources/images/pause-creatives/`, named by the pause Creative's stable key.
+Content thumbnails have a separate reserved directory,
+`resources/images/content-thumbnails/`; their catalog upload is not implemented
+yet. The Laravel Vite plugin registers both image trees through its `assets`
+option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
+URLs or an image-serving controller.
+
+Keep `composer run dev` running while authoring images. Without the Vite
+development server, new uploads require `npm run build` before viewing them.
+Production deployment must build after any new or replaced source image so the
+Vite manifest contains the current fingerprinted file. Uploads do not start a
+build automatically. Commit the image and the updated seed CSV together; build
+outputs remain ignored. See [decision 0010](docs/decisions/0010-composed-pause-creative-and-vite-images.md).
 
 ### Bootstrap administrator account
 

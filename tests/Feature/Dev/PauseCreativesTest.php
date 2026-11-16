@@ -8,7 +8,10 @@ use App\Support\PauseCreativeCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Vite;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class PauseCreativesTest extends TestCase
@@ -98,6 +101,32 @@ class PauseCreativesTest extends TestCase
             ->assertSessionHasErrors('label', null, "pause{$pause->id}");
     }
 
+    public function test_a_failed_csv_save_keeps_the_previous_source_image_and_database_row(): void
+    {
+        $this->post(route('dev.pause-creatives.store'), [
+            'key' => 'brand-a',
+            'label' => 'Original',
+            'image' => UploadedFile::fake()->image('pause.png'),
+        ])->assertRedirect();
+        $pause = PauseCreative::query()->sole();
+        $before = File::get($this->pausePath('brand-a.png'));
+        $csvBefore = File::get(app(PauseCreativeCsv::class)->path());
+        $this->partialMock(PauseCreativeCsv::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('write')->once()->andThrow(new RuntimeException('Cannot write seed CSV.'));
+        });
+
+        $this->patch(route('dev.pause-creatives.update', $pause), [
+            'label' => 'Replacement',
+            'image' => UploadedFile::fake()->image('replacement.jpg'),
+        ])->assertInternalServerError();
+
+        $this->assertDatabaseHas('pause_creatives', ['id' => $pause->id, 'label' => 'Original', 'image_file' => 'brand-a.png']);
+        $this->assertSame($before, File::get($this->pausePath('brand-a.png')));
+        $this->assertSame($csvBefore, File::get(app(PauseCreativeCsv::class)->path()));
+        $this->assertFileDoesNotExist($this->pausePath('brand-a.jpg'));
+        $this->assertSame([], glob($this->pausePath('*.tmp')));
+    }
+
     public function test_a_pause_creative_used_by_a_test_cell_cannot_be_deleted(): void
     {
         $pause = PauseCreative::factory()->create();
@@ -127,24 +156,32 @@ class PauseCreativesTest extends TestCase
 
     public function test_index_lists_pause_creatives_with_their_test_cell_use(): void
     {
-        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A pause']);
+        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A pause', 'image_file' => 'brand-a.png']);
         TestCell::factory()->for($pause)->count(2)->create();
 
         $this->get(route('dev.pause-creatives.index'))
             ->assertOk()
             ->assertSee('Brand A pause')
             ->assertSee('Used by 2 test cells')
-            ->assertSee(route('pause-creatives.image', $pause), false);
+            ->assertSee('http://vite.test:5173/resources/images/pause-creatives/brand-a.png', false);
     }
 
-    public function test_image_route_serves_the_committed_image(): void
+    public function test_index_resolves_images_through_the_production_vite_manifest(): void
     {
-        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'image_file' => 'brand-a.png']);
-        File::ensureDirectoryExists(dirname($this->pausePath('brand-a.png')));
-        File::put($this->pausePath('brand-a.png'), 'png-bytes');
+        PauseCreative::factory()->create(['key' => 'brand-a', 'image_file' => 'brand-a.png']);
+        $this->app->usePublicPath($this->seedDataPath.'/public');
+        File::delete(Vite::hotFile());
+        File::ensureDirectoryExists(public_path('build'));
+        File::put(public_path('build/manifest.json'), json_encode([
+            'resources/css/app.css' => ['file' => 'assets/app.css', 'src' => 'resources/css/app.css', 'isEntry' => true],
+            'resources/js/app.js' => ['file' => 'assets/app.js', 'src' => 'resources/js/app.js', 'isEntry' => true],
+            'resources/images/pause-creatives/brand-a.png' => ['file' => 'assets/brand-a-fingerprint.png'],
+        ], JSON_THROW_ON_ERROR));
 
-        $this->get(route('pause-creatives.image', $pause))->assertOk();
-        $this->get(route('pause-creatives.image', PauseCreative::factory()->create()))->assertNotFound();
+        $this->get(route('dev.pause-creatives.index'))
+            ->assertOk()
+            ->assertSee('http://localhost/build/assets/brand-a-fingerprint.png', false)
+            ->assertDontSee('/pause-creatives/brand-a/image', false);
     }
 
     private function pausePath(string $file): string

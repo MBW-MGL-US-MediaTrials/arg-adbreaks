@@ -14,7 +14,8 @@
     <p class="max-w-[72ch] text-graphite-400">
         The still image a participant sees when they pause. Each test cell shows one. Every save updates the database,
         <code class="text-graphite-100">030_pause_creatives.csv</code>, and the image in
-        <code class="text-graphite-100">database/seeders/data/pause-creatives</code>; commit them to keep the change.
+        <code class="text-graphite-100">resources/images/pause-creatives</code>; commit them to keep the change.
+        Run Vite while uploading, or rebuild the assets before viewing new or replaced images.
     </p>
 
     @if (session('status'))
@@ -90,7 +91,7 @@
                         $rowErrors = $errors->getBag(SavePauseCreativeRequest::errorBagFor($pause));
                         $formId = "pause-{$pause->id}";
                         $isUsed = $pause->test_cells_count > 0;
-                        $imageUrl = route('pause-creatives.image', $pause).'?v='.$pause->updated_at?->timestamp;
+                        $imageUrl = $pause->imageUrl();
                     @endphp
                     <li class="grid items-start gap-4 bg-graphite-950 px-4 py-4 md:grid-cols-[16rem_minmax(0,1fr)]">
                         <a href="{{ $imageUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded border border-graphite-700 bg-black transition-colors duration-150 hover:border-graphite-400">

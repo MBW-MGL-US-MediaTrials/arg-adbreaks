@@ -9,7 +9,7 @@ use Closure;
 use RuntimeException;
 
 /**
- * The committed pause Creatives. Each image file is committed in the pause-creatives folder beside the CSV (decision 0008).
+ * The committed pause Creatives. Images are Vite source assets (decision 0010).
  *
  * @extends SeedCsv<array{line: int, key: string, label: string, image_file: string}>
  */
@@ -17,7 +17,7 @@ class PauseCreativeCsv extends SeedCsv
 {
     public const string FileName = '030_pause_creatives.csv';
 
-    public const string ImageFolder = 'pause-creatives';
+    public const string ImageFolder = 'resources/images/pause-creatives';
 
     public const array ImageExtensions = ['jpg', 'png', 'webp'];
 
@@ -39,7 +39,7 @@ class PauseCreativeCsv extends SeedCsv
 
     public function imagePath(string $imageFile): string
     {
-        return rtrim((string) config('dev.seed_data_path'), '/').'/'.self::ImageFolder.'/'.$imageFile;
+        return rtrim((string) config('dev.pause_creative_image_path'), '/').'/'.$imageFile;
     }
 
     /**

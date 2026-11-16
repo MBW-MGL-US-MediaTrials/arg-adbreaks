@@ -67,7 +67,7 @@ class TestCellSeederTest extends TestCase
         return [
             'pause key with an ad word' => [PauseCreativeCsv::FileName, ['brand-ad,Brand,brand-ad.png'], 'line 2: key brand-ad contains a word that ad blockers match on.'],
             'pause image named for another key' => [PauseCreativeCsv::FileName, ['filler,Filler,other.png'], 'line 2: image_file must be filler with one of the extensions jpg, png, webp.'],
-            'pause image not committed' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png', 'spare,Spare,spare.jpg'], 'line 3: image spare.jpg is not in the pause-creatives folder.'],
+            'pause image not committed' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png', 'spare,Spare,spare.jpg'], 'line 3: image spare.jpg is not in the resources/images/pause-creatives folder.'],
             'cell key too long' => [TestCellCsv::FileName, [str_repeat('x', 33).',Long,filler'], 'line 2: key must be letters, digits, - and _, up to 32 characters.'],
             'duplicate cell key' => [TestCellCsv::FileName, ['A,One,filler', 'a,Two,filler'], 'line 3: key a is listed more than once.'],
             'unknown pause Creative' => [TestCellCsv::FileName, ['A,One,missing'], 'line 2: pause Creative missing is not in '.PauseCreativeCsv::FileName.'.'],

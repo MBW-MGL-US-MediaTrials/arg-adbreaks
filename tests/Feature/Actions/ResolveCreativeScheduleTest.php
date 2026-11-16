@@ -24,7 +24,7 @@ class ResolveCreativeScheduleTest extends TestCase
         CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12.5]);
         CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => 90]);
 
-        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A']);
+        $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A', 'image_file' => 'brand-a.png']);
         $cell = TestCell::factory()->for($pause)->create();
         $first = $this->creativeWithSource('https://player.test/first.mp4');
         $second = $this->creativeWithSource('https://player.test/second.mp4');
@@ -41,7 +41,7 @@ class ResolveCreativeScheduleTest extends TestCase
             array_map(fn (array $pod): array => [$pod['position'], $pod['at_seconds'], array_column($pod['creatives'], 'id')], $schedule->pods),
         );
         $this->assertSame([['src' => 'https://player.test/first.mp4', 'type' => 'video/mp4']], $schedule->pods[1]['creatives'][0]['sources']);
-        $this->assertSame(route('pause-creatives.image', [$pause, 'v' => $pause->updated_at->timestamp]), $schedule->pauseCreative['image_url']);
+        $this->assertSame('http://vite.test:5173/resources/images/pause-creatives/brand-a.png', $schedule->pauseCreative['image_url']);
     }
 
     public function test_it_reports_an_assigned_creative_that_a_sync_moved_into_content(): void

@@ -67,6 +67,8 @@ return [
 
     'seed_data_path' => database_path('seeders/data'),
 
+    'pause_creative_image_path' => resource_path('images/pause-creatives'),
+
     // How long a setup save waits for another save to finish before giving up.
     'seed_lock_timeout_seconds' => 30,
 

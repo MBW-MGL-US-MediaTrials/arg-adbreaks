@@ -32,7 +32,7 @@ class SavePauseCreative
 
         if ($image !== null) {
             $pause->image_file = "{$pause->key}.".self::extension($image);
-            // A same-named replacement changes no column, but the image URL is versioned by updated_at.
+            // A same-named replacement must still update the setup's modification time.
             $pause->updated_at = $pause->freshTimestamp();
             $staged = $this->pauseCsv->imagePath($pause->image_file).'.'.bin2hex(random_bytes(6)).'.tmp';
             File::ensureDirectoryExists(dirname($staged));
