@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createDesk, nextStepFor } from './desk.mjs';
+import { awaitingAgentFor, createDesk, nextStepFor } from './desk.mjs';
 import { buildIssueItems, openQuestions } from './sources.mjs';
 import { createStore } from './storage.mjs';
 
@@ -136,6 +136,17 @@ test('the next step defaults from the item, follows an explicit status, and retu
     assert.equal(nextStepFor(decision, await thread()), 'agent');
 
     await assert.rejects(store.setStatus({ itemKey: 'issue:3', next: 'dependencies', note: 'x' }, 'agent'), { code: 'invalid_input' });
+});
+
+test('a final answer waits for the agent until a later agent reply or status change', () => {
+    const final = { text: 'Use a timer.', at: '2026-11-16T10:00:00.000Z', url: null };
+    const ownerNote = { role: 'owner', text: 'Timer?', at: '2026-11-16T09:00:00.000Z' };
+
+    assert.equal(awaitingAgentFor({ messages: [], final: null }), false);
+    assert.equal(awaitingAgentFor({ messages: [ownerNote], final }), true);
+    assert.equal(awaitingAgentFor({ messages: [ownerNote, { role: 'agent', text: 'Done.', at: '2026-11-16T11:00:00.000Z' }], final }), false);
+    assert.equal(awaitingAgentFor({ messages: [], final, status: { next: 'settled', note: 'Closed.', at: '2026-11-16T11:00:00.000Z' } }), false);
+    assert.equal(awaitingAgentFor({ messages: [], final, status: { next: 'owner', note: 'Earlier.', at: '2026-11-16T08:00:00.000Z' } }), true);
 });
 
 test('owner notes wait for an agent reply, and only issue answers are posted to GitHub', async (t) => {

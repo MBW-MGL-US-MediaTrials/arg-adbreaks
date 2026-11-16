@@ -3,10 +3,22 @@ import { loadDesk, postComment, repositoryName } from './sources.mjs';
 
 const nextOrder = ['owner', 'research', 'agent', 'dependencies', 'settled'];
 
+function latestOwnerActivity(thread) {
+    return [...thread.messages.filter((message) => message.role === 'owner').map((message) => message.at), thread.final?.at]
+        .filter(Boolean).sort().at(-1);
+}
+
+// An owner note or final answer waits for the agent until a later agent reply or status change.
+export function awaitingAgentFor(thread) {
+    const ownerActivity = latestOwnerActivity(thread);
+    const agentActivity = [...thread.messages.filter((message) => message.role === 'agent').map((message) => message.at), thread.status?.at]
+        .filter(Boolean).sort().at(-1);
+    return Boolean(ownerActivity) && (!agentActivity || ownerActivity > agentActivity);
+}
+
 // Owner activity after the last status change always hands the item to the agent; otherwise an explicit status wins.
 export function nextStepFor(item, thread) {
-    const ownerActivity = [...thread.messages.filter((message) => message.role === 'owner').map((message) => message.at), thread.final?.at]
-        .filter(Boolean).sort().at(-1);
+    const ownerActivity = latestOwnerActivity(thread);
     if (ownerActivity && (!thread.status || ownerActivity > thread.status.at)) {
         return 'agent';
     }
@@ -43,12 +55,11 @@ export function createDesk({ runner, createStore }) {
         const items = snapshot.items
             .map((item) => {
                 const thread = state.threads[item.key] ?? { messages: [], final: null, earlier: [] };
-                const last = thread.messages.at(-1);
                 return {
                     ...item,
                     thread,
                     next: nextStepFor(item, thread),
-                    awaitingAgent: last?.role === 'owner' && (!thread.final || thread.final.at < last.at) && (!thread.status || thread.status.at < last.at),
+                    awaitingAgent: awaitingAgentFor(thread),
                 };
             })
             .sort((a, b) => nextOrder.indexOf(a.next) - nextOrder.indexOf(b.next) || (a.number ?? 1e9) - (b.number ?? 1e9) || a.key.localeCompare(b.key));
