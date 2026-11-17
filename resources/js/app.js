@@ -1,7 +1,7 @@
 import { initializeCreativeBreakMarker } from './creative-break-marker.js';
 import { initializeNuevoPlayer } from './nuevo-player.js';
 import { initializeSchedulePreview } from './schedule-preview.js';
-import { initializeTestCellEditor } from './test-cell-editor.js';
+import { initializeCreativeLineupEditor } from './creative-lineup-editor.js';
 import { initializeRespondentPlayback, initializeExperienceResults } from './respondent-playback.js';
 import { initializeRespondentTool } from './respondent-tool.js';
 
@@ -37,7 +37,7 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
 
 document.querySelectorAll('[data-experience-results]').forEach(initializeExperienceResults);
 document.querySelectorAll('[data-respondent-tool]').forEach(initializeRespondentTool);
-document.querySelectorAll('[data-test-cell-editor]').forEach(initializeTestCellEditor);
+document.querySelectorAll('[data-creative-lineup-editor]').forEach(initializeCreativeLineupEditor);
 
 document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {

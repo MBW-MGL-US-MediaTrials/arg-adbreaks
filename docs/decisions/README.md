@@ -41,6 +41,7 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0010](0010-composed-pause-creative-and-vite-images.md) | Composed pause Creative and Vite images | Accepted | 2026-11-16 |
 | [0010](0010-media-experience-proof-of-concept.md) | Survey APIs and the respondent playback proof of concept | Accepted | 2026-11-16 |
 | [DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md) | Record IDs from an Artisan command | Proposed | 2026-11-17 |
+| [DEC-20261117T214511Z-cork-doorway](DEC-20261117T214511Z-cork-doorway.md) | Creative breaks and reusable Creative pods | Proposed | 2026-11-17 |
 
 Records up to `0010` use the earlier numbered names and are not renamed. Two
 parallel branches independently recorded `0010`; use the full title or file link

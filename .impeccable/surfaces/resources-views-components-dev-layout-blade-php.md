@@ -9,7 +9,7 @@ related_targets: ["resources/views/dev/index.blade.php"]
 
 Scope: every page under `/dev` (setup tools for the development team). Mode: Operate. Laptop browsers only.
 
-Audience and job: engineers set up the study: browse synced Content and Creative, scrub each Content to mark Creative pod timestamps, assign Creatives to pod positions per test cell, and preview the result. Sessions may be short or long; the team iterates on feedback.
+Audience and job: engineers set up the study: browse synced Content and Creative, scrub each Content to mark Creative break timestamps, build reusable Creative pods, assign Creatives to break positions per test cell, and preview the result. Sessions may be short or long; the team iterates on feedback.
 
 Constraints: one navigation bar lists every destination, driven by one registry; every page uses the shared layout; one player implementation reused everywhere. `/admin` (live monitoring) and participant pages are separate surfaces with their own briefs.
 
@@ -17,7 +17,7 @@ Constraints: one navigation bar lists every destination, driven by one registry;
 
 THESIS: The dev console is an editing suite, not an admin template: one persistent top bar with every tool, and full width left to the picture and its timeline. It refuses the sidebar-plus-cards dashboard.
 
-OWN-WORLD: Graphite panels separated by 1px seams, as in an editing application's workspace; one playhead blue for current location and primary actions; label colours reserved for pod positions; numbers and timecode always in tabular figures; compact sans at a 1.125 scale. Follows the system light or dark setting: graphite tokens name roles (950 page, 50 strongest ink) and flip together, while the video picture and its overlays stay dark in both.
+OWN-WORLD: Graphite panels separated by 1px seams, as in an editing application's workspace; one playhead blue for current location and primary actions; label colours reserved for break positions; numbers and timecode always in tabular figures; compact sans at a 1.125 scale. Follows the system light or dark setting: graphite tokens name roles (950 page, 50 strongest ink) and flip together, while the video picture and its overlays stay dark in both.
 
 STORY: An engineer opens /dev, sees every tool and which ones are still planned, jumps to one, and always knows where they are from the playhead-marked nav item.
 

@@ -101,7 +101,7 @@
                 <form
                     method="POST"
                     action="{{ $selectedCell ? route('dev.test-cells.update', $selectedCell) : route('dev.test-cells.store') }}"
-                    data-test-cell-editor
+                    data-creative-lineup-editor
                     data-expected-positions="{{ $expectedPositions }}"
                     class="flex flex-col"
                 >
@@ -202,9 +202,9 @@
                                     </div>
                                     <ol data-rows class="flex flex-col gap-2">
                                         @foreach ($creativeIds as $order => $creativeId)
-                                            <x-dev.test-cell-row :creatives="$creatives" :position="$position" :order="$order" :selected="$creativeId" />
+                                            <x-dev.creative-lineup-row :creatives="$creatives" :position="$position" :order="$order" :selected="$creativeId" />
                                         @endforeach
-                                        <x-dev.test-cell-row :creatives="$creatives" :position="$position" :order="count($creativeIds)" spare />
+                                        <x-dev.creative-lineup-row :creatives="$creatives" :position="$position" :order="count($creativeIds)" spare />
                                     </ol>
                                     <button type="button" data-add-row hidden class="{{ $secondaryButton }} self-start">Add Creative</button>
                                     @if ($positionError)
@@ -216,7 +216,7 @@
                     </ol>
 
                     <template data-row-template>
-                        <x-dev.test-cell-row :creatives="$creatives" />
+                        <x-dev.creative-lineup-row :creatives="$creatives" />
                     </template>
 
                     <div class="flex flex-wrap items-center gap-3 border-t border-graphite-700 bg-graphite-900 px-4 py-3">

@@ -1,17 +1,26 @@
-@props(['creatives', 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false])
+@props(['creatives', 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null])
 
 @php
     use App\Support\Timecode;
 
-    $selectId = "break-{$position}-creative-{$order}";
+    // With a field, the row belongs to one ordered list (a Creative pod); without one, to a test cell's break position.
+    if ($field !== null) {
+        $selectId = "{$field}-{$order}";
+        $selectName = "{$field}[]";
+        $label = $spare ? 'Add a Creative' : 'Creative '.($order + 1);
+    } else {
+        $selectId = "break-{$position}-creative-{$order}";
+        $selectName = "breaks[{$position}][]";
+        $label = $spare ? 'Add a Creative to position '.($position + 1) : 'Creative '.($order + 1).' in position '.($position + 1);
+    }
 @endphp
 
 <li data-lineup-row @if ($spare) data-spare @endif class="flex items-center gap-2">
     <span data-row-number class="w-6 shrink-0 text-right text-sm text-graphite-400 tabular-nums">{{ $spare ? '+' : $order + 1 }}</span>
-    <label for="{{ $selectId }}" data-row-label class="sr-only">{{ $spare ? 'Add a Creative to position '.($position + 1) : 'Creative '.($order + 1).' in position '.($position + 1) }}</label>
+    <label for="{{ $selectId }}" data-row-label class="sr-only">{{ $label }}</label>
     <select
         id="{{ $selectId }}"
-        name="breaks[{{ $position }}][]"
+        name="{{ $selectName }}"
         data-row-select
         class="min-h-10 min-w-0 flex-1 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40"
     >

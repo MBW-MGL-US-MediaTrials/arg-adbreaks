@@ -230,6 +230,16 @@ not increase, and times at or past the end of the video. The `/dev/creative-brea
 page writes this file and the database together on every mark, edit, or delete,
 then reads both back and reports an error if either differs.
 
+Creative pods follow in `060_creative_pods.csv` (one row per pod: its generated
+ULID key and its description) and `070_creative_pod_creatives.csv` (each pod's
+Creatives by Vimeo video ID, in play order from 1). `CreativePodSeeder` makes
+the tables match the files exactly, and rejects keys that are not lowercase
+ULIDs, repeated descriptions, pods without Creatives, gaps in play order, and
+rows for unknown or non-Creative videos. The `/dev/creative-pods` page writes
+both files and the database together on every save or delete, then reads them
+back. See
+[DEC-20261117T214511Z-cork-doorway](docs/decisions/DEC-20261117T214511Z-cork-doorway.md).
+
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording
 each link's expiry. Without a Vimeo token the refresh is skipped with a warning.

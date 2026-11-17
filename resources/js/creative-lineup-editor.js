@@ -1,14 +1,16 @@
 import { formatTimecode } from './creative-break-marker.js';
 
 /**
- * Turns the server-rendered lineup form into an editor: add, remove and reorder Creatives and positions.
- * Without this script the form still works through the spare blank select in each position and the spare position.
+ * Turns a server-rendered Creative lineup form into an editor: add, remove and reorder Creatives and, for a test cell, positions.
+ * A form with data-lineup-field holds one ordered list (a Creative pod) submitted as that field; otherwise each position is a break.
+ * Without this script the form still works through the spare blank select in each list and the spare position.
  */
-export function initializeTestCellEditor(form) {
+export function initializeCreativeLineupEditor(form) {
     const positionsList = form.querySelector('[data-positions]');
     const rowTemplate = form.querySelector('[data-row-template]');
     const warning = form.querySelector('[data-position-warning]');
     const expectedPositions = Number.parseInt(form.dataset.expectedPositions ?? '', 10);
+    const field = form.dataset.lineupField;
 
     if (!positionsList || !rowTemplate) {
         return;
@@ -48,10 +50,17 @@ export function initializeTestCellEditor(form) {
 
         positions.forEach((position, positionIndex) => {
             const label = position.querySelector('[data-position-label]');
-            label.id = `break-${positionIndex}-label`;
-            label.textContent = `Position ${positionIndex + 1}`;
-            position.querySelector('[data-position-group]').setAttribute('aria-labelledby', label.id);
-            position.querySelector('[data-remove-position]').disabled = positions.length === 1;
+            const removePosition = position.querySelector('[data-remove-position]');
+
+            if (!field) {
+                label.id = `break-${positionIndex}-label`;
+                label.textContent = `Position ${positionIndex + 1}`;
+                position.querySelector('[data-position-group]').setAttribute('aria-labelledby', label.id);
+            }
+
+            if (removePosition) {
+                removePosition.disabled = positions.length === 1;
+            }
 
             const rows = [...position.querySelectorAll('[data-lineup-row]')];
             let seconds = 0;
@@ -59,12 +68,14 @@ export function initializeTestCellEditor(form) {
 
             rows.forEach((row, rowIndex) => {
                 const select = row.querySelector('[data-row-select]');
-                const selectId = `break-${positionIndex}-creative-${rowIndex}`;
+                const selectId = field ? `${field}-${rowIndex}` : `break-${positionIndex}-creative-${rowIndex}`;
 
-                select.name = `breaks[${positionIndex}][]`;
+                select.name = field ? `${field}[]` : `breaks[${positionIndex}][]`;
                 select.id = selectId;
                 row.querySelector('[data-row-label]').htmlFor = selectId;
-                row.querySelector('[data-row-label]').textContent = `Creative ${rowIndex + 1} in position ${positionIndex + 1}`;
+                row.querySelector('[data-row-label]').textContent = field
+                    ? `Creative ${rowIndex + 1}`
+                    : `Creative ${rowIndex + 1} in position ${positionIndex + 1}`;
                 row.querySelector('[data-row-number]').textContent = String(rowIndex + 1);
                 row.querySelector('[data-move="-1"]').disabled = rowIndex === 0;
                 row.querySelector('[data-move="1"]').disabled = rowIndex === rows.length - 1;

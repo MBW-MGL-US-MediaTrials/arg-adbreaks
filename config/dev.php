@@ -35,6 +35,12 @@ return [
             'issue' => 25,
         ],
         [
+            'label' => 'Creative pods',
+            'description' => 'Build the ordered runs of Creatives that play together at a Creative break.',
+            'route' => 'dev.creative-pods.index',
+            'issue' => null,
+        ],
+        [
             'label' => 'Pause Creatives',
             'description' => 'Upload the image each test cell shows when a participant pauses.',
             'route' => 'dev.pause-creatives.index',

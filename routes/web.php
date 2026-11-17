@@ -4,6 +4,7 @@ use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativeBreakController;
+use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
@@ -49,6 +50,15 @@ Route::prefix('dev')
                 Route::post('/{mediaAsset}', [CreativeBreakController::class, 'store'])->name('store');
                 Route::patch('/{mediaAsset}/{creativeBreak}', [CreativeBreakController::class, 'update'])->name('update');
                 Route::delete('/{mediaAsset}/{creativeBreak}', [CreativeBreakController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('creative-pods')
+            ->name('creative-pods.')
+            ->group(function (): void {
+                Route::get('/', [CreativePodController::class, 'index'])->name('index');
+                Route::post('/', [CreativePodController::class, 'store'])->name('store');
+                Route::put('/{creativePod}', [CreativePodController::class, 'update'])->name('update');
+                Route::delete('/{creativePod}', [CreativePodController::class, 'destroy'])->name('destroy');
             });
 
         Route::prefix('pause-creatives')
