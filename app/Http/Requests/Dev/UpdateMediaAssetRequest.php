@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests\Dev;
 
+use App\ApprovedContent;
+use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMediaAssetRequest extends FormRequest
 {
@@ -37,6 +40,12 @@ class UpdateMediaAssetRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'is_active' => ['required', 'boolean'],
+            'content_id' => [
+                'nullable',
+                Rule::prohibitedIf($this->route('mediaAsset')->kind !== MediaAssetKind::Content),
+                Rule::enum(ApprovedContent::class),
+                Rule::unique('media_assets', 'content_id')->ignore($this->route('mediaAsset')),
+            ],
         ];
     }
 
@@ -47,6 +56,7 @@ class UpdateMediaAssetRequest extends FormRequest
     {
         return [
             'is_active' => 'active',
+            'content_id' => 'Content ID',
         ];
     }
 

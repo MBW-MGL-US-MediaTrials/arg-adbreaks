@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\MediaAssetKind;
+use App\Models\ContentThumbnail;
 use App\Models\MediaAsset;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -39,11 +40,20 @@ class MediaAssetFactory extends Factory
     }
 
     /**
-     * Content with a thumbnail file name; the image itself is only needed when a test reads it.
+     * Content with a thumbnail: an assigned candidate for approved Content, otherwise its own file name. The image itself
+     * is only needed when a test reads it.
      */
     public function withThumbnail(): static
     {
-        return $this->state(fn (array $attributes): array => ['thumbnail_file' => "{$attributes['vimeo_video_id']}.jpg"]);
+        return $this
+            ->state(fn (array $attributes): array => [
+                'thumbnail_file' => ($attributes['content_id'] ?? null) === null ? "{$attributes['vimeo_video_id']}.jpg" : null,
+            ])
+            ->afterCreating(function (MediaAsset $asset): void {
+                if ($asset->content_id !== null && $asset->assignedThumbnail()->doesntExist()) {
+                    ContentThumbnail::factory()->forContent($asset->content_id)->assigned()->create();
+                }
+            });
     }
 
     public function creative(): static

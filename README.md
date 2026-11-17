@@ -30,9 +30,12 @@ add access control before exposing one beyond a local machine.
 
 Pause Creative uploads (6:5) are committed source assets in
 `resources/images/pause-creatives/`, named by the pause Creative's stable key.
-Content thumbnails (2:3 portrait) are uploaded on `/dev/catalog` and saved in
-`resources/images/content-thumbnails/`, named by Vimeo video ID. Content without
-a thumbnail can't be previewed with a pause Creative. The composed pause
+Content thumbnails (2:3 portrait) are chosen on `/dev/catalog`. Each approved
+Content keeps several candidates in `resources/images/content-thumbnails/{content_id}/`
+and `015_content_thumbnails.csv`, with one assigned
+([decision 0011](docs/decisions/0011-content-thumbnail-candidates.md)). Content
+without an approved Content ID keeps one thumbnail named by Vimeo video ID.
+Content without a thumbnail can't be previewed with a pause Creative. The composed pause
 Creative's visual target is in
 [`docs/reference/pause-creative/`](docs/reference/pause-creative/). The Laravel Vite plugin registers both image trees through its `assets`
 option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
@@ -87,14 +90,19 @@ new run.
      "id": "synthetic-person-001",
      "list": "panel-a",
      "test_cell": "test1",
-     "content": "1246723172"
+     "content_id": "love_is_blind"
    }
    ```
 
-   `list` is optional. `test_cell` is the stable setup key; `content` is the Vimeo
-   video ID (digit string or integer), not a local database ID. The assigned
-   combination must be playable and Content must be active. Unknown/invalid
-   assignments return `422`, with no experience created.
+   `list` is optional. `test_cell` is the stable setup key. `content_id` must be
+   one of the research team's approved Content IDs (`App\ApprovedContent`):
+   `love_is_blind`, `the_ultimatum`, `his_and_hers`, `missing_you`, `bridgerton`,
+   `ginny_and_georgia`, `my_life_with_the_walter_boys`, `virgin_river`,
+   `i_will_find_you` and `fool_me_once`. Vimeo video IDs are not accepted. Each
+   ID is mapped to one Vimeo Content video in `/dev/catalog`; the mapping is the
+   `content_id` column of `010_media_assets.csv`. The assigned Content must be
+   mapped and active, and the combination must be playable. Unknown, unmapped or
+   invalid assignments return `422`, with no experience created.
 
    Returns `201` with exactly `experience` (the new ULID) and `watch_url`.
    Redirect the browser to that URL. **Every POST creates a new experience**,

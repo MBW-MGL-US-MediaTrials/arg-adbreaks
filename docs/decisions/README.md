@@ -30,6 +30,8 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0009](0009-creative-playback-and-pause-creative.md) | Creative playback and the pause Creative | Accepted | 2026-11-16 |
 | [0010](0010-composed-pause-creative-and-vite-images.md) | Composed pause Creative and Vite images | Accepted | 2026-11-16 |
 | [0010](0010-media-experience-proof-of-concept.md) | Survey APIs and the respondent playback proof of concept | Accepted | 2026-11-16 |
+| [0011](0011-content-thumbnail-candidates.md) | Content thumbnail candidates per approved Content | Accepted | 2026-11-17 |
+| [0012](0012-approved-content-ids-in-survey-api.md) | Approved Content IDs in the survey API | Accepted | 2026-11-17 |
 
 Two parallel branches independently recorded `0010`. Both historical records
 and their file names are preserved; use the full title or file link to distinguish

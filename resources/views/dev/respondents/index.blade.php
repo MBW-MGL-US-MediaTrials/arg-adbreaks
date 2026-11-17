@@ -38,12 +38,13 @@
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label for="respondent-content" class="text-sm font-medium">Content</label>
-                        <select id="respondent-content" name="content" required class="{{ $inputClass }}">
+                        <select id="respondent-content" name="content_id" required aria-describedby="respondent-content-help" class="{{ $inputClass }}">
                             <option value="">Choose Content</option>
                             @foreach ($contents as $content)
-                                <option value="{{ $content->vimeo_video_id }}">{{ $content->title }} ({{ $content->vimeo_video_id }})</option>
+                                <option value="{{ $content->content_id->value }}">{{ $content->title }} ({{ $content->content_id->value }})</option>
                             @endforeach
                         </select>
+                        <p id="respondent-content-help" class="text-xs text-graphite-400">Lists active Content with an approved Content ID. Map IDs in the Content catalog.</p>
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label for="respondent-cell" class="text-sm font-medium">Test cell</label>
