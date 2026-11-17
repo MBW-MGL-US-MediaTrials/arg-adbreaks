@@ -26,7 +26,7 @@ function fixture() {
         id: element({ value: 'synthetic+one&panel=b' }),
         list: element(),
         test_cell: element({ value: 'test1' }),
-        content: element({ value: '1234567890' }),
+        content_id: element({ value: 'love_is_blind' }),
     };
     const lookup = { field: element({ value: 'id' }), value: element() };
     const intake = form('https://app.test/api/v1/media-experiences', fields, [...shared, '[data-payload-preview]', '[data-watch-link]']);
@@ -50,12 +50,12 @@ const created = {
 test('the payload preview catches form values restored after the history pageshow event', () => {
     const { intake, fields, browser, pending } = fixture();
     browser.listeners.get('pageshow')();
-    fields.content.value = '9876543210';
+    fields.content_id.value = 'bridgerton';
     fields.test_cell.value = 'restored-cell';
     pending.shift()();
 
     const preview = JSON.parse(intake.querySelector('[data-payload-preview]').textContent);
-    assert.equal(preview.content, '9876543210');
+    assert.equal(preview.content_id, 'bridgerton');
     assert.equal(preview.test_cell, 'restored-cell');
 });
 
@@ -73,7 +73,7 @@ test('the tool sends the survey payload, preserves the exchange, and queries sta
 
     await submit(intake);
 
-    const expected = { id: 'synthetic+one&panel=b', list: 'synthetic-panel', test_cell: 'test1', content: '1234567890' };
+    const expected = { id: 'synthetic+one&panel=b', list: 'synthetic-panel', test_cell: 'test1', content_id: 'love_is_blind' };
     assert.equal(calls[0].url, intake.action);
     assert.deepEqual(JSON.parse(calls[0].options.body), expected);
     assert.equal(calls[0].options.headers['Content-Type'], 'application/json');

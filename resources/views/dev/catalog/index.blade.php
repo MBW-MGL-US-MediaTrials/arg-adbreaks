@@ -1,4 +1,5 @@
 @php
+    use App\ApprovedContent;
     use App\Http\Requests\Dev\SaveContentThumbnailRequest;
     use App\Http\Requests\Dev\UpdateMediaAssetRequest;
     use App\MediaAssetKind;
@@ -60,13 +61,21 @@
         <p class="text-graphite-400">
             Content and Creative from the Vimeo folders set in <code class="text-graphite-100">VIMEO_CONTENT_FOLDER_URI</code>
             and <code class="text-graphite-100">VIMEO_CREATIVE_FOLDER_URI</code>. Kind comes from the folder.
-            Saving a title, thumbnail or active state also updates the committed seed file.
+            Saving a title, Content ID, thumbnail or active state also updates the committed seed file.
+            The survey API accepts only the approved Content IDs, and each one must be mapped to an active Content here.
         </p>
         <p class="text-graphite-400">
             Each Content needs a thumbnail for its composed pause Creative: a 2:3 portrait image, ideally 1200 × 1800 px or larger
             (JPEG, PNG, or WebP, up to {{ SaveContentThumbnailRequest::MaxImageKilobytes / 1024 }} MB). It is saved in
             <code class="text-graphite-100">resources/images/content-thumbnails</code>; run Vite while uploading, or rebuild the assets before viewing it.
         </p>
+
+        @if ($unmappedContentIds !== [])
+            <p class="text-caution">
+                Not mapped to an active Content yet ({{ count($unmappedContentIds) }} of {{ count(ApprovedContent::cases()) }}):
+                {{ implode(', ', $unmappedContentIds) }}. The survey API rejects these until they are mapped.
+            </p>
+        @endif
 
         @if (session('status'))
             <p class="text-graphite-100" role="status">{{ session('status') }}</p>
@@ -142,6 +151,7 @@
                 <thead class="bg-graphite-900 text-graphite-400">
                     <tr>
                         <x-dev.sort-header column="title" label="Title" :$sort :$direction />
+                        <x-dev.sort-header column="content_id" label="Content ID" :$sort :$direction />
                         <th scope="col" class="px-4 py-2.5 font-normal">Thumbnail</th>
                         <x-dev.sort-header column="kind" label="Kind" :$sort :$direction />
                         <x-dev.sort-header column="duration" label="Duration" align="right" :$sort :$direction />
@@ -163,6 +173,8 @@
                             $titleError = $rowErrors->first('title');
                             $titleValue = $rowErrors->any() ? old('title', $asset->title) : $asset->title;
                             $activeValue = $rowErrors->any() ? (bool) old('is_active', $asset->is_active) : $asset->is_active;
+                            $contentIdError = $rowErrors->first('content_id');
+                            $contentIdValue = $rowErrors->any() ? old('content_id', $asset->content_id?->value) : $asset->content_id?->value;
                         @endphp
                         <tr class="align-top transition-colors duration-150 hover:bg-graphite-900">
                             <th scope="row" class="px-4 py-2 font-normal">
@@ -189,6 +201,32 @@
                                     <p id="{{ $formId }}-title-error" class="mt-1 text-xs text-caution">{{ $titleError }}</p>
                                 @endif
                             </th>
+                            <td class="px-4 py-2">
+                                @if ($asset->kind === MediaAssetKind::Content)
+                                    <label for="{{ $formId }}-content-id" class="sr-only">Content ID for {{ $asset->title }}</label>
+                                    <select
+                                        id="{{ $formId }}-content-id"
+                                        form="{{ $formId }}"
+                                        name="content_id"
+                                        @if ($contentIdError) aria-invalid="true" aria-describedby="{{ $formId }}-content-id-error" @endif
+                                        @class([
+                                            'w-full min-w-56 rounded border bg-graphite-950 px-2 py-1 text-graphite-100 transition-colors duration-150 hover:border-graphite-400 focus:border-playhead',
+                                            'border-caution' => $contentIdError,
+                                            'border-graphite-700' => ! $contentIdError,
+                                        ])
+                                    >
+                                        <option value="">Not mapped</option>
+                                        @foreach (ApprovedContent::cases() as $approvedContent)
+                                            <option value="{{ $approvedContent->value }}" @selected($contentIdValue === $approvedContent->value)>{{ $approvedContent->value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @if ($contentIdError)
+                                        <p id="{{ $formId }}-content-id-error" class="mt-1 max-w-56 text-xs text-caution">{{ $contentIdError }}</p>
+                                    @endif
+                                @else
+                                    <span class="text-graphite-400">—</span>
+                                @endif
+                            </td>
                             <td class="min-w-60 px-4 py-2">
                                 @if ($asset->kind === MediaAssetKind::Content)
                                     @php

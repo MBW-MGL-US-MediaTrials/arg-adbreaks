@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dev;
 
+use App\ApprovedContent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\UpdateMediaAssetRequest;
 use App\MediaAssetKind;
@@ -21,6 +22,7 @@ class CatalogController extends Controller
      */
     public const array SortColumns = [
         'title' => 'title',
+        'content_id' => 'content_id',
         'kind' => 'kind',
         'duration' => 'duration_seconds',
         'pods' => 'creative_pods_count',
@@ -54,13 +56,18 @@ class CatalogController extends Controller
             'kindCounts' => MediaAsset::query()->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind'),
             'latestRun' => MediaSyncRun::query()->latest('id')->first(),
             'podCounts' => ContentPodCounts::forActiveContent(),
+            'unmappedContentIds' => array_values(array_diff(
+                array_column(ApprovedContent::cases(), 'value'),
+                MediaAsset::query()->where('kind', MediaAssetKind::Content)->where('is_active', true)
+                    ->whereNotNull('content_id')->pluck('content_id')->map->value->all(),
+            )),
         ]);
     }
 
     public function update(UpdateMediaAssetRequest $request, MediaAsset $mediaAsset, MediaAssetCatalogCsv $catalogCsv): RedirectResponse
     {
         SeedFiles::transaction([$catalogCsv->path()], function () use ($request, $mediaAsset, $catalogCsv): void {
-            $mediaAsset->update($request->safe()->only(['title', 'is_active']));
+            $mediaAsset->update($request->safe()->only(['title', 'is_active', 'content_id']));
             $catalogCsv->write();
         });
 

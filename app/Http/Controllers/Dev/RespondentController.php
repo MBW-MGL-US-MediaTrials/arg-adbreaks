@@ -17,9 +17,10 @@ class RespondentController extends Controller
             'contents' => MediaAsset::query()
                 ->where('kind', MediaAssetKind::Content)
                 ->where('is_active', true)
+                ->whereNotNull('content_id')
                 ->orderBy('title')
                 ->orderBy('id')
-                ->get(['id', 'vimeo_video_id', 'title']),
+                ->get(['id', 'content_id', 'title']),
             'cells' => TestCell::query()->orderBy('key')->get(['id', 'key', 'label']),
             'surveyId' => 'synthetic-'.Str::ulid(),
         ]);

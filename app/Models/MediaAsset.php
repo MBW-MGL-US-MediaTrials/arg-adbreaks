@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\ApprovedContent;
 use App\MediaAssetKind;
 use Database\Factories\MediaAssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Vite;
 #[Fillable([
     'vimeo_video_id',
     'kind',
+    'content_id',
     'title',
     'thumbnail_file',
     'vimeo_name',
@@ -70,6 +72,7 @@ class MediaAsset extends Model
     {
         return [
             'kind' => MediaAssetKind::class,
+            'content_id' => ApprovedContent::class,
             'duration_seconds' => 'decimal:3',
             'frame_rate' => 'decimal:3',
             'vimeo_modified_at' => 'datetime',

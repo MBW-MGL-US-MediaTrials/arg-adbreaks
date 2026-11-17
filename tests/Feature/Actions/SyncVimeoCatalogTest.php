@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Actions;
 
 use App\Actions\SyncVimeoCatalog;
+use App\ApprovedContent;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
@@ -96,13 +97,13 @@ class SyncVimeoCatalogTest extends TestCase
         $this->assertSame('720p', $asset->sources->firstWhere('source_key', 'mp4')->resolution);
     }
 
-    public function test_content_moved_to_the_creative_folder_loses_its_thumbnail_and_the_catalog_still_restores(): void
+    public function test_content_moved_to_the_creative_folder_loses_its_thumbnail_and_content_id_and_the_catalog_still_restores(): void
     {
         $this->configureVimeo();
         $catalogCsv = app(MediaAssetCatalogCsv::class);
         File::ensureDirectoryExists(dirname($catalogCsv->thumbnailPath('16.jpg')));
         File::put($catalogCsv->thumbnailPath('16.jpg'), 'poster');
-        $asset = MediaAsset::factory()->content()->create(['vimeo_video_id' => 16, 'thumbnail_file' => '16.jpg']);
+        $asset = MediaAsset::factory()->content()->create(['vimeo_video_id' => 16, 'thumbnail_file' => '16.jpg', 'content_id' => ApprovedContent::Bridgerton]);
         Http::preventStrayRequests();
         Http::fake([
             'api.vimeo.com/users/1/projects/100?*' => Http::response($this->root()),
@@ -116,6 +117,7 @@ class SyncVimeoCatalogTest extends TestCase
 
         $this->assertSame(MediaAssetKind::Creative, $asset->refresh()->kind);
         $this->assertNull($asset->thumbnail_file);
+        $this->assertNull($asset->content_id);
         $this->assertFileDoesNotExist($catalogCsv->thumbnailPath('16.jpg'));
         $this->assertNull(collect($catalogCsv->read())->firstWhere('vimeo_video_id', 16)['thumbnail_file']);
     }
