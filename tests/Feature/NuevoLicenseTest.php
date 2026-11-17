@@ -10,7 +10,7 @@ class NuevoLicenseTest extends TestCase
     {
         config(['services.nuevo.license_key' => 'abc123']);
 
-        $response = $this->get(route('nuevo.license'));
+        $response = $this->get('/nuevo/license');
 
         $response->assertOk()
             ->assertHeader('Content-Type', 'application/javascript; charset=UTF-8')

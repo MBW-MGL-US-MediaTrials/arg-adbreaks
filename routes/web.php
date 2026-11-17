@@ -17,7 +17,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
+Route::get('/nuevo/license', NuevoLicenseController::class)->name('nuevo.license');
 
 Route::prefix('respondent/{experience}')->name('respondent.')->group(function (): void {
     Route::get('/watch', [WatchController::class, 'show'])->name('watch');
