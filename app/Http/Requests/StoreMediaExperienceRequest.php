@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\ApprovedContent;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMediaExperienceRequest extends FormRequest
 {
@@ -26,7 +28,17 @@ class StoreMediaExperienceRequest extends FormRequest
             'id' => ['required', 'string', 'max:200'],
             'list' => ['nullable', 'string', 'max:200'],
             'test_cell' => ['required', 'string', 'max:100', 'exists:test_cells,key'],
-            'content' => ['required', 'regex:/^[0-9]{1,20}$/'],
+            'content_id' => ['required', 'string', Rule::enum(ApprovedContent::class)],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'content_id.enum' => 'Choose a content_id from the approved Content list.',
         ];
     }
 }

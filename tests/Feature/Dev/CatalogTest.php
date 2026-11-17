@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dev;
 
+use App\ApprovedContent;
+use App\Http\Requests\Dev\UpdateMediaAssetRequest;
+use App\MediaAssetKind;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CatalogTest extends TestCase
@@ -121,6 +125,60 @@ class CatalogTest extends TestCase
         $this->assertCount(1, $rows);
         $this->assertSame('Episode One', $rows[0]['title']);
         $this->assertFalse($rows[0]['is_active']);
+    }
+
+    public function test_saving_a_content_id_maps_it_in_the_seed_csv_and_clears_it_from_the_unmapped_list(): void
+    {
+        $asset = MediaAsset::factory()->content()->create(['title' => 'Bridgerton']);
+        $this->get(route('dev.catalog.index'))->assertSeeInOrder(['Not mapped to an active Content yet (10 of 10)', 'bridgerton']);
+
+        $this->patch(route('dev.catalog.update', $asset), ['title' => 'Bridgerton', 'is_active' => '1', 'content_id' => 'bridgerton'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(ApprovedContent::Bridgerton, $asset->refresh()->content_id);
+        $this->assertSame(ApprovedContent::Bridgerton, app(MediaAssetCatalogCsv::class)->read()[0]['content_id']);
+        $this->get(route('dev.catalog.index'))->assertSee('Not mapped to an active Content yet (9 of 10)')
+            ->assertViewHas('unmappedContentIds', fn (array $ids): bool => ! in_array('bridgerton', $ids, true));
+    }
+
+    /**
+     * @return array<string, array{string, array<string, mixed>}>
+     */
+    public static function rejectedContentIds(): array
+    {
+        return [
+            'not approved' => ['content', ['content_id' => 'stranger_things']],
+            'on a Creative' => ['creative', ['content_id' => 'bridgerton']],
+            'already mapped' => ['content', ['content_id' => 'love_is_blind']],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    #[DataProvider('rejectedContentIds')]
+    public function test_a_content_id_that_is_not_approved_on_a_creative_or_already_mapped_is_rejected(string $kind, array $input): void
+    {
+        MediaAsset::factory()->content()->create(['content_id' => ApprovedContent::LoveIsBlind]);
+        $asset = MediaAsset::factory()->{$kind}()->create();
+
+        $this->patch(route('dev.catalog.update', $asset), ['title' => 'Renamed', 'is_active' => '1', ...$input])
+            ->assertSessionHasErrors(['content_id'], errorBag: "asset{$asset->id}");
+
+        $this->assertNull($asset->refresh()->content_id);
+        $this->assertFileDoesNotExist(app(MediaAssetCatalogCsv::class)->path());
+    }
+
+    public function test_a_content_id_is_not_saved_when_a_sync_made_the_asset_a_creative_after_validation(): void
+    {
+        $asset = MediaAsset::factory()->content()->create(['title' => 'Bridgerton']);
+        $this->app->afterResolving(UpdateMediaAssetRequest::class, fn () => MediaAsset::query()->whereKey($asset->id)->update(['kind' => MediaAssetKind::Creative]));
+
+        $this->patch(route('dev.catalog.update', $asset), ['title' => 'Bridgerton', 'is_active' => '1', 'content_id' => 'bridgerton'])
+            ->assertSessionHasErrors(['content_id'], errorBag: "asset{$asset->id}");
+
+        $this->assertNull($asset->refresh()->content_id);
+        $this->assertFileDoesNotExist(app(MediaAssetCatalogCsv::class)->path());
     }
 
     public function test_invalid_row_is_not_saved_and_the_error_is_scoped_to_that_row(): void

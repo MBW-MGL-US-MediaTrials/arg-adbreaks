@@ -18,11 +18,11 @@ class MediaExperienceController extends Controller
     public function store(StoreMediaExperienceRequest $request, ResolveCreativeSchedule $resolveSchedule): JsonResponse
     {
         $data = $request->validated();
-        $content = MediaAsset::query()->where('vimeo_video_id', $data['content'])
+        $content = MediaAsset::query()->where('content_id', $data['content_id'])
             ->where('kind', MediaAssetKind::Content)->where('is_active', true)->first();
 
         if ($content === null) {
-            throw ValidationException::withMessages(['content' => 'Choose an active Content Vimeo video ID.']);
+            throw ValidationException::withMessages(['content_id' => "{$data['content_id']} is approved but not yet mapped to an active Vimeo Content video."]);
         }
 
         $cell = TestCell::query()->where('key', $data['test_cell'])->firstOrFail();

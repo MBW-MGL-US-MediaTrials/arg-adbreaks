@@ -69,6 +69,11 @@ class SaveContentThumbnailRequest extends FormRequest
                 if ($this->route('mediaAsset')->kind !== MediaAssetKind::Content) {
                     $validator->errors()->add('thumbnail', 'Only Content has a thumbnail.');
                 }
+
+                // Approved Content chooses among thumbnail candidates instead (decision 0011).
+                if ($this->route('mediaAsset')->content_id !== null) {
+                    $validator->errors()->add('thumbnail', 'Approved Content uses its thumbnail candidates.');
+                }
             },
         ];
     }

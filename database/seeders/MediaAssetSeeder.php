@@ -23,6 +23,9 @@ class MediaAssetSeeder extends Seeder
         }
 
         DB::transaction(function () use ($rows): void {
+            // Cleared first so a content_id that moved between rows cannot collide with its old row's unique value.
+            MediaAsset::query()->whereNotNull('content_id')->update(['content_id' => null]);
+
             foreach ($rows as $row) {
                 MediaAsset::query()->updateOrCreate(
                     ['vimeo_video_id' => $row['vimeo_video_id']],
