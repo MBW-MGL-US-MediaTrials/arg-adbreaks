@@ -17,7 +17,7 @@ class SaveTestCell
     public function __construct(private TestCellCsv $cellCsv) {}
 
     /**
-     * @param  array{key?: string, label: string, pause_creative_id: int}  $attributes  The key is only set when the test cell is created.
+     * @param  array{key?: string, label: string, pause_creative_id: int, creative_pod_lineup_id: int}  $attributes  The key is only set when the test cell is created.
      *
      * @throws RuntimeException When the database or the CSV does not read back as saved.
      */
@@ -27,14 +27,20 @@ class SaveTestCell
             $cell->fill($attributes)->save();
             $this->cellCsv->write();
 
-            $saved = TestCell::query()->with('pauseCreative')->find($cell->id);
+            $saved = TestCell::query()->with(['pauseCreative', 'lineup'])->find($cell->id);
             $cellInFile = collect($this->cellCsv->read())->firstWhere('key', $cell->key);
 
-            if ($saved === null || $saved->label !== $cell->label || (int) $saved->pause_creative_id !== (int) $cell->pause_creative_id) {
+            if ($saved === null
+                || $saved->label !== $cell->label
+                || (int) $saved->pause_creative_id !== (int) $cell->pause_creative_id
+                || (int) $saved->creative_pod_lineup_id !== (int) $cell->creative_pod_lineup_id) {
                 throw new RuntimeException("Test cell {$cell->key} did not read back from the database as saved.");
             }
 
-            if ($cellInFile === null || $cellInFile['label'] !== $saved->label || $cellInFile['pause_creative_key'] !== $saved->pauseCreative->key) {
+            if ($cellInFile === null
+                || $cellInFile['label'] !== $saved->label
+                || $cellInFile['pause_creative_key'] !== $saved->pauseCreative->key
+                || $cellInFile['creative_pod_lineup_key'] !== $saved->lineup?->key) {
                 throw new RuntimeException("Test cell {$cell->key} did not read back from the committed CSV as saved.");
             }
 

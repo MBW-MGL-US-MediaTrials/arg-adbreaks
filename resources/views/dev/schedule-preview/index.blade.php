@@ -42,7 +42,7 @@
                 <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
                     <option value="">Choose a test cell</option>
                     @foreach ($cells as $cell)
-                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }}</option>
+                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -93,7 +93,7 @@
                         <li>{{ $problem }}</li>
                     @endforeach
                 </ul>
-                <p class="mt-2 text-graphite-400">Fix the breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a>, their pods in <a href="{{ route('dev.break-pods.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Break pods</a>, or the pause Creative in <a href="{{ route('dev.test-cells.index', ['cell' => $selectedCell->id]) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>.</p>
+                <p class="mt-2 text-graphite-400">Fix the breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a>, their pods in <a href="{{ $selectedCell->lineup ? route('dev.creative-pod-lineups.index', ['lineup' => $selectedCell->lineup->key]) : route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:underline">Creative pod lineups</a>, or the test cell's pause Creative and lineup in <a href="{{ route('dev.test-cells.index', ['cell' => $selectedCell->id]) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>.</p>
             </div>
         @elseif ($schedule)
             @if ($schedule->warnings !== [])
@@ -104,7 +104,7 @@
                             <li>{{ $warning }}</li>
                         @endforeach
                     </ul>
-                    <p class="mt-2 text-graphite-400">Mark breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a> and choose their pods in <a href="{{ route('dev.break-pods.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Break pods</a>.</p>
+                    <p class="mt-2 text-graphite-400">Mark breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a> and choose their pods in <a href="{{ route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:underline">Creative pod lineups</a>.</p>
                 </div>
             @endif
             <div

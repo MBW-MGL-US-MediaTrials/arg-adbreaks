@@ -237,25 +237,29 @@ the tables match the files exactly, and rejects keys that are not lowercase
 ULIDs, repeated descriptions, pods without Creatives, gaps in play order, and
 rows for unknown or non-Creative videos. The `/dev/creative-pods` page writes
 both files and the database together on every save or delete, then reads them
-back. A pod that plays in any Content's break cannot be deleted. See
+back. A pod that plays in any Creative pod lineup cannot be deleted. See
 [DEC-20261117T214511Z-cork-doorway](docs/decisions/DEC-20261117T214511Z-cork-doorway.md).
 
-Each Content's break pods follow in `080_creative_break_pods.csv` (Content by
-Vimeo video ID, break position, play order from 1, and pod key). A break with no
-rows plays nothing. `CreativeBreakPodSeeder` makes the table match the file
-exactly, and rejects rows for unknown pods or non-Content videos, rows for one
-video that are not listed together, and positions or play order that do not
-increase. Rows may name a break position the Content no longer has; the
-`/dev/break-pods` page flags them, and its next save for that Content drops
-them. The page writes the file and the database together on every save, then
-reads both back.
+Creative pod lineups follow in `080_creative_pod_lineups.csv` (one row per
+lineup: its generated ULID key and its description) and
+`090_creative_pod_lineup_pods.csv` (lineup key, break number, play order from 1,
+and pod key). Break 1 is each Content's first Creative break, break 2 its
+second, and so on; a break number with no rows plays nothing.
+`CreativePodLineupSeeder` makes the tables match the files exactly, and rejects
+keys that are not lowercase ULIDs, repeated descriptions, unknown pods, rows for
+one lineup that are not listed together, and break numbers or play order that
+do not increase. The `/dev/creative-pod-lineups` page writes both files and the
+database together on every save or delete, then reads them back. A lineup that a
+test cell uses cannot be deleted. See
+[DEC-20261117T224401Z-pine-frame](docs/decisions/DEC-20261117T224401Z-pine-frame.md).
 
-Pause Creatives and test cells follow in `030_pause_creatives.csv` and
-`040_test_cells.csv`. Every test cell plays the same Creative rotation, so a
-test cell sets only its pause Creative. Playback plays each break's pods in
-order. `/dev/preview` warns, without blocking playback, when a Content's break
-count differs from most study Content, when pods are saved for a break the
-Content no longer has, and when a break has no pods.
+Pause Creatives follow in `030_pause_creatives.csv` and test cells in
+`100_test_cells.csv`. A test cell sets its pause Creative and its Creative pod
+lineup; in this study every test cell uses the same lineup. Playback plays the
+cell's lineup pods for each break in order. `/dev/preview` warns, without
+blocking playback, when a Content's break count differs from most study
+Content, when the lineup has pods for a break the Content does not have, and
+when a break has no pods in the lineup.
 
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording

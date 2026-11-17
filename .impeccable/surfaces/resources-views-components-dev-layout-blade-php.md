@@ -9,7 +9,7 @@ related_targets: ["resources/views/dev/index.blade.php"]
 
 Scope: every page under `/dev` (setup tools for the development team). Mode: Operate. Laptop browsers only.
 
-Audience and job: engineers set up the study: browse synced Content and Creative, scrub each Content to mark Creative break timestamps, build reusable Creative pods, assign pods to each Content's breaks, choose each test cell's pause Creative, and preview the result. Sessions may be short or long; the team iterates on feedback.
+Audience and job: engineers set up the study: browse synced Content and Creative, scrub each Content to mark Creative break timestamps, build reusable Creative pods, arrange pods by break in Creative pod lineups, choose each test cell's pause Creative and lineup, and preview the result. Sessions may be short or long; the team iterates on feedback.
 
 Constraints: one navigation bar lists every destination, driven by one registry; every page uses the shared layout; one player implementation reused everywhere. `/admin` (live monitoring) and participant pages are separate surfaces with their own briefs.
 

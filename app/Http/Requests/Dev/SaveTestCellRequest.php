@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Validates a test cell against the owner's rules (decision 0008).
+ * Validates a test cell against the owner's rules (decision 0008, DEC-20261117T224401Z-pine-frame).
  */
 class SaveTestCellRequest extends FormRequest
 {
@@ -33,6 +33,7 @@ class SaveTestCellRequest extends FormRequest
             ...$isNew ? ['key' => ['required', 'string', 'regex:'.SetupKey::Pattern]] : [],
             'label' => ['required', 'string', 'max:255'],
             'pause_creative_id' => ['required', 'integer', Rule::exists('pause_creatives', 'id')],
+            'creative_pod_lineup_id' => ['required', 'integer', Rule::exists('creative_pod_lineups', 'id')],
         ];
     }
 
@@ -44,6 +45,7 @@ class SaveTestCellRequest extends FormRequest
         return [
             'key.regex' => 'Use '.SetupKey::Rule.'.',
             'pause_creative_id.required' => 'Choose a pause Creative. Control cells use a filler from another brand.',
+            'creative_pod_lineup_id.required' => 'Choose the Creative pod lineup this test cell plays at breaks.',
         ];
     }
 
@@ -52,7 +54,7 @@ class SaveTestCellRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['pause_creative_id' => 'pause Creative'];
+        return ['pause_creative_id' => 'pause Creative', 'creative_pod_lineup_id' => 'Creative pod lineup'];
     }
 
     /**

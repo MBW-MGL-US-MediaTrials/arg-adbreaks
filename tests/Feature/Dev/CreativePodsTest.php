@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Dev;
 
-use App\Models\CreativeBreakPod;
 use App\Models\CreativePod;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
@@ -126,17 +126,14 @@ class CreativePodsTest extends TestCase
         $this->assertSame([], app(CreativePodCreativeCsv::class)->read());
     }
 
-    public function test_deleting_a_pod_that_plays_in_a_break_is_refused(): void
+    public function test_deleting_a_pod_that_plays_in_a_lineup_is_refused(): void
     {
         $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
-        CreativeBreakPod::factory()->count(2)->sequence(['break_position' => 1], ['break_position' => 2])->create([
-            'media_asset_id' => MediaAsset::factory()->content(),
-            'creative_pod_id' => $pod->id,
-        ]);
+        CreativePodLineupPod::factory()->count(2)->create(['creative_pod_id' => $pod->id]);
 
         $this->delete(route('dev.creative-pods.destroy', $pod))
             ->assertRedirect(route('dev.creative-pods.index', ['pod' => $pod->key]))
-            ->assertSessionHasErrors(['delete' => 'Pre-roll plays in breaks on 2 Content. Remove it on the Break pods page first.']);
+            ->assertSessionHasErrors(['delete' => 'Pre-roll plays in 2 lineups. Remove it on Creative pod lineups first.']);
 
         $this->assertModelExists($pod);
     }

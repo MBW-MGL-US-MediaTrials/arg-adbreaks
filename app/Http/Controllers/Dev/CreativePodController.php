@@ -64,11 +64,11 @@ class CreativePodController extends Controller
 
     public function destroy(CreativePod $creativePod, DeleteCreativePod $deletePod): RedirectResponse
     {
-        $contentCount = $creativePod->breakAssignments()->distinct()->count('media_asset_id');
+        $lineupCount = $creativePod->lineupPlacements()->distinct()->count('creative_pod_lineup_id');
 
-        if ($contentCount > 0) {
+        if ($lineupCount > 0) {
             return to_route('dev.creative-pods.index', ['pod' => $creativePod->key])->withErrors([
-                'delete' => "{$creativePod->description} plays in breaks on ".($contentCount === 1 ? '1 Content' : "{$contentCount} Content").'. Remove it on the Break pods page first.',
+                'delete' => "{$creativePod->description} plays in ".($lineupCount === 1 ? '1 lineup' : "{$lineupCount} lineups").'. Remove it on Creative pod lineups first.',
             ]);
         }
 

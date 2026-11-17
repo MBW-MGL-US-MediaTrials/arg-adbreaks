@@ -4,8 +4,8 @@ namespace Tests\Feature\Dev;
 
 use App\MediaAssetKind;
 use App\Models\CreativeBreak;
-use App\Models\CreativeBreakPod;
 use App\Models\CreativePod;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,7 +84,7 @@ class SchedulePreviewTest extends TestCase
         $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
             ->assertOk()
             ->assertSee('This plays, but check the setup.')
-            ->assertSee('Break 2 has no pods, so it plays nothing.')
+            ->assertSee('Break 2 has no pods in ')
             ->assertSee('data-creative-schedule', false);
     }
 
@@ -124,7 +124,7 @@ class SchedulePreviewTest extends TestCase
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
         $pod = CreativePod::factory()->create();
         $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
-        CreativeBreakPod::factory()->create(['media_asset_id' => $content->id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $pod->id]);
+        CreativePodLineupPod::factory()->create(['creative_pod_lineup_id' => $cell->creative_pod_lineup_id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $pod->id]);
 
         return [$content, $cell];
     }

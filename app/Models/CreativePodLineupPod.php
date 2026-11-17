@@ -2,32 +2,32 @@
 
 namespace App\Models;
 
-use Database\Factories\CreativeBreakPodFactory;
+use Database\Factories\CreativePodLineupPodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One Creative pod at its place in play order for a Content's break position. A position with no pods plays nothing.
+ * One Creative pod at its place in play order for a break number in a lineup. A break number with no pods plays nothing.
  */
 #[Fillable([
-    'media_asset_id',
+    'creative_pod_lineup_id',
     'break_position',
     'sort_order',
     'creative_pod_id',
 ])]
-class CreativeBreakPod extends Model
+class CreativePodLineupPod extends Model
 {
-    /** @use HasFactory<CreativeBreakPodFactory> */
+    /** @use HasFactory<CreativePodLineupPodFactory> */
     use HasFactory;
 
     /**
-     * @return BelongsTo<MediaAsset, $this>
+     * @return BelongsTo<CreativePodLineup, $this>
      */
-    public function content(): BelongsTo
+    public function lineup(): BelongsTo
     {
-        return $this->belongsTo(MediaAsset::class, 'media_asset_id');
+        return $this->belongsTo(CreativePodLineup::class, 'creative_pod_lineup_id');
     }
 
     /**

@@ -6,8 +6,8 @@ namespace App\Actions;
 
 use App\MediaAssetKind;
 use App\Models\CreativeBreak;
-use App\Models\CreativeBreakPod;
 use App\Models\CreativePodCreative;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Models\MediaSource;
 use App\Models\TestCell;
@@ -16,8 +16,8 @@ use App\Support\CreativeSchedule;
 use InvalidArgumentException;
 
 /**
- * Combines a Content's break times and break pods with a test cell's pause Creative (DEC-20261117T214511Z-cork-doorway).
- * Every test cell plays the same Creative rotation. The dev preview and participant playback share it.
+ * Combines a Content's break times with a test cell's Creative pod lineup and pause Creative (DEC-20261117T224401Z-pine-frame).
+ * Lineup break 1 plays at the Content's first break, and so on. The dev preview and participant playback share it.
  */
 class ResolveCreativeSchedule
 {
@@ -27,8 +27,8 @@ class ResolveCreativeSchedule
             throw new InvalidArgumentException("Media asset {$content->id} is not Content.");
         }
 
-        $content->loadMissing(['sources', 'creativeBreaks', 'breakPods.creativePod.podCreatives.creative.sources']);
-        $testCell->loadMissing('pauseCreative');
+        $content->loadMissing(['sources', 'creativeBreaks']);
+        $testCell->loadMissing(['pauseCreative', 'lineup.lineupPods.creativePod.podCreatives.creative.sources']);
 
         $problems = [];
         $warnings = [];
@@ -38,7 +38,13 @@ class ResolveCreativeSchedule
             $problems[] = "{$content->title} has no playback source. Sync the catalog.";
         }
 
-        $podsByPosition = $content->breakPods->groupBy('break_position');
+        $lineup = $testCell->lineup;
+
+        if ($lineup === null) {
+            $problems[] = "Test cell {$testCell->key} has no Creative pod lineup. Choose one on Test cells.";
+        }
+
+        $podsByPosition = $lineup?->lineupPods->groupBy('break_position') ?? collect();
         $breakCount = $content->creativeBreaks->count();
         $breakCounts = ContentBreakCounts::forActiveContent();
 
@@ -47,7 +53,7 @@ class ResolveCreativeSchedule
         }
 
         foreach ($podsByPosition->keys()->filter(fn (int $position): bool => $position > $breakCount) as $position) {
-            $warnings[] = "Pods are saved for break {$position}, which {$content->title} no longer has, so they do not play.";
+            $warnings[] = "{$lineup->description} has pods for break {$position}, but {$content->title} has only ".$this->plural($breakCount, 'break').', so they do not play.';
         }
 
         $creativeBreaks = [];
@@ -59,11 +65,11 @@ class ResolveCreativeSchedule
             $creatives = [];
             $breakPods = $podsByPosition->get($creativeBreak->position, collect());
 
-            if ($breakPods->isEmpty()) {
-                $warnings[] = "Break {$creativeBreak->position} has no pods, so it plays nothing.";
+            if ($lineup !== null && $breakPods->isEmpty()) {
+                $warnings[] = "Break {$creativeBreak->position} has no pods in {$lineup->description}, so it plays nothing.";
             }
 
-            $podCreatives = $breakPods->flatMap(fn (CreativeBreakPod $breakPod) => $breakPod->creativePod->podCreatives);
+            $podCreatives = $breakPods->flatMap(fn (CreativePodLineupPod $lineupPod) => $lineupPod->creativePod->podCreatives);
 
             foreach ($podCreatives as $podCreative) {
                 /** @var CreativePodCreative $podCreative */

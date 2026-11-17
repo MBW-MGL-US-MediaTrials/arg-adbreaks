@@ -64,18 +64,6 @@ class MediaAsset extends Model
     }
 
     /**
-     * The Creative pods assigned to this Content's break positions, in play order.
-     *
-     * @return HasMany<CreativeBreakPod, $this>
-     */
-    public function breakPods(): HasMany
-    {
-        return $this->hasMany(CreativeBreakPod::class)
-            ->orderBy('break_position')
-            ->orderBy('sort_order');
-    }
-
-    /**
      * @return array<string, string>
      */
     protected function casts(): array

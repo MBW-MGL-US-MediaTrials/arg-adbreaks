@@ -2,15 +2,15 @@
 
 namespace Database\Factories;
 
-use App\Models\CreativeBreakPod;
 use App\Models\CreativePod;
-use App\Models\MediaAsset;
+use App\Models\CreativePodLineup;
+use App\Models\CreativePodLineupPod;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<CreativeBreakPod>
+ * @extends Factory<CreativePodLineupPod>
  */
-class CreativeBreakPodFactory extends Factory
+class CreativePodLineupPodFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -20,7 +20,7 @@ class CreativeBreakPodFactory extends Factory
     public function definition(): array
     {
         return [
-            'media_asset_id' => MediaAsset::factory(),
+            'creative_pod_lineup_id' => CreativePodLineup::factory(),
             'break_position' => 1,
             'sort_order' => 1,
             'creative_pod_id' => CreativePod::factory(),

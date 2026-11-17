@@ -22,7 +22,7 @@
 
 <x-dev.layout title="Creative pods">
     <p class="max-w-[72ch] text-graphite-400">
-        A Creative pod is a run of Creatives that play together, in order, at a Creative break. Every test cell plays the same pods.
+        A Creative pod is a run of Creatives that play together, in order, at a Creative break. Creative pod lineups place pods at each break.
         Every save updates the database, <code class="text-graphite-100">060_creative_pods.csv</code>, and
         <code class="text-graphite-100">070_creative_pod_creatives.csv</code>; commit them to keep the change.
     </p>
@@ -157,7 +157,7 @@
                         @csrf
                         @method('DELETE')
                         @error('delete')
-                            <p class="text-sm text-caution" role="alert">{{ $message }} <a href="{{ route('dev.break-pods.index') }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Open Break pods</a></p>
+                            <p class="text-sm text-caution" role="alert">{{ $message }} <a href="{{ route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Open Creative pod lineups</a></p>
                         @enderror
                         <button type="submit" class="min-h-9 rounded px-3 text-sm text-graphite-400 transition-colors duration-150 hover:bg-graphite-800 hover:text-caution">Delete pod</button>
                     </form>

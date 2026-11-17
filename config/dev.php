@@ -41,9 +41,9 @@ return [
             'issue' => null,
         ],
         [
-            'label' => 'Break pods',
-            'description' => 'Choose the Creative pods that play at each of a Content\'s breaks.',
-            'route' => 'dev.break-pods.index',
+            'label' => 'Creative pod lineups',
+            'description' => 'Order the Creative pods that play at each break; each test cell chooses one.',
+            'route' => 'dev.creative-pod-lineups.index',
             'issue' => null,
         ],
         [
@@ -54,7 +54,7 @@ return [
         ],
         [
             'label' => 'Test cells',
-            'description' => 'Choose the pause Creative each test cell shows.',
+            'description' => 'Choose each test cell\'s pause Creative and Creative pod lineup.',
             'route' => 'dev.test-cells.index',
             'issue' => 30,
         ],

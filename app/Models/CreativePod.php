@@ -53,10 +53,10 @@ class CreativePod extends Model
     }
 
     /**
-     * @return HasMany<CreativeBreakPod, $this>
+     * @return HasMany<CreativePodLineupPod, $this>
      */
-    public function breakAssignments(): HasMany
+    public function lineupPlacements(): HasMany
     {
-        return $this->hasMany(CreativeBreakPod::class);
+        return $this->hasMany(CreativePodLineupPod::class);
     }
 }

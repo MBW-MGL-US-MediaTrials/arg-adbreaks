@@ -6,6 +6,7 @@ use App\Actions\DeleteTestCell;
 use App\Actions\SaveTestCell;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\SaveTestCellRequest;
+use App\Models\CreativePodLineup;
 use App\Models\PauseCreative;
 use App\Models\TestCell;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ class TestCellController extends Controller
     public function index(Request $request): View
     {
         $cells = TestCell::query()
-            ->with('pauseCreative')
+            ->with(['pauseCreative', 'lineup'])
             ->orderBy('key')
             ->get();
 
@@ -40,19 +41,20 @@ class TestCellController extends Controller
             'selectedCell' => $selectedCell,
             'isEditing' => $isNew || $selectedCell !== null,
             'pauses' => PauseCreative::query()->orderBy('label')->orderBy('key')->get(),
+            'lineups' => CreativePodLineup::query()->orderBy('description')->get(),
         ]);
     }
 
     public function store(SaveTestCellRequest $request, SaveTestCell $saveCell): RedirectResponse
     {
-        $cell = $saveCell->handle(new TestCell, $request->safe()->only(['key', 'label', 'pause_creative_id']));
+        $cell = $saveCell->handle(new TestCell, $request->safe()->only(['key', 'label', 'pause_creative_id', 'creative_pod_lineup_id']));
 
         return to_route('dev.test-cells.index', ['cell' => $cell->id])->with('status', "Added {$cell->key}.");
     }
 
     public function update(SaveTestCellRequest $request, TestCell $testCell, SaveTestCell $saveCell): RedirectResponse
     {
-        $saveCell->handle($testCell, $request->safe()->only(['label', 'pause_creative_id']));
+        $saveCell->handle($testCell, $request->safe()->only(['label', 'pause_creative_id', 'creative_pod_lineup_id']));
 
         return to_route('dev.test-cells.index', ['cell' => $testCell->id])->with('status', "Saved {$testCell->key}.");
     }

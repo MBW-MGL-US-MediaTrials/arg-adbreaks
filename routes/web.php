@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\Dev\BreakPodController;
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativeBreakController;
 use App\Http\Controllers\Dev\CreativePodController;
+use App\Http\Controllers\Dev\CreativePodLineupController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
@@ -62,11 +62,13 @@ Route::prefix('dev')
                 Route::delete('/{creativePod}', [CreativePodController::class, 'destroy'])->name('destroy');
             });
 
-        Route::prefix('break-pods')
-            ->name('break-pods.')
+        Route::prefix('creative-pod-lineups')
+            ->name('creative-pod-lineups.')
             ->group(function (): void {
-                Route::get('/', [BreakPodController::class, 'index'])->name('index');
-                Route::put('/{mediaAsset}', [BreakPodController::class, 'update'])->name('update');
+                Route::get('/', [CreativePodLineupController::class, 'index'])->name('index');
+                Route::post('/', [CreativePodLineupController::class, 'store'])->name('store');
+                Route::put('/{creativePodLineup}', [CreativePodLineupController::class, 'update'])->name('update');
+                Route::delete('/{creativePodLineup}', [CreativePodLineupController::class, 'destroy'])->name('destroy');
             });
 
         Route::prefix('pause-creatives')

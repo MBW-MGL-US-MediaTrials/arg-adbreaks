@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             MediaAssetSeeder::class,
             CreativeBreakSeeder::class,
             CreativePodSeeder::class,
-            CreativeBreakPodSeeder::class,
+            CreativePodLineupSeeder::class,
             TestCellSeeder::class,
         ]);
     }

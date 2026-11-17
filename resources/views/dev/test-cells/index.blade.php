@@ -5,9 +5,9 @@
 
 <x-dev.layout title="Test cells">
     <p class="max-w-[72ch] text-graphite-400">
-        The survey assigns each participant a test cell by its key. Every cell plays the same Creative rotation, set on
-        <a href="{{ route('dev.break-pods.index') }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Break pods</a>;
-        a cell sets only the pause Creative. Every save updates the database and <code class="text-graphite-100">040_test_cells.csv</code>;
+        The survey assigns each participant a test cell by its key. A test cell sets its pause Creative and the
+        <a href="{{ route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Creative pod lineup</a>
+        that plays at breaks; test cells can share a lineup. Every save updates the database and <code class="text-graphite-100">100_test_cells.csv</code>;
         commit it to keep the change.
     </p>
 
@@ -45,6 +45,7 @@
                                     <span class="truncate text-xs text-graphite-400">{{ $cell->pauseCreative->label }}</span>
                                 </span>
                                 <span class="truncate text-sm text-graphite-400">{{ $cell->label }}</span>
+                                <span @class(['truncate text-xs', 'text-graphite-400' => $cell->lineup, 'text-caution' => ! $cell->lineup])>{{ $cell->lineup?->description ?? 'No Creative pod lineup' }}</span>
                             </a>
                         </li>
                     @endforeach
@@ -73,6 +74,13 @@
                     </p>
                 @endif
 
+                @if ($lineups->isEmpty())
+                    <p class="m-4 rounded border border-caution/60 bg-graphite-900 px-4 py-3 text-sm text-caution" role="alert">
+                        Every test cell needs a Creative pod lineup.
+                        <a href="{{ route('dev.creative-pod-lineups.index', ['lineup' => 'new']) }}" class="underline underline-offset-4 hover:text-graphite-50">Add one first</a>.
+                    </p>
+                @endif
+
                 <form
                     method="POST"
                     action="{{ $selectedCell ? route('dev.test-cells.update', $selectedCell) : route('dev.test-cells.store') }}"
@@ -83,7 +91,7 @@
                         @method('PUT')
                     @endif
 
-                    <div class="grid items-start gap-4 px-4 py-4 md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)]">
+                    <div class="grid items-start gap-4 px-4 py-4 md:grid-cols-2">
                         <div class="flex flex-col gap-1.5">
                             @if ($selectedCell)
                                 <span class="text-sm font-medium text-graphite-100">Key</span>
@@ -140,6 +148,24 @@
                             </select>
                             @if ($errors->has('pause_creative_id'))
                                 <p id="cell-pause-error" class="text-xs text-caution">{{ $errors->first('pause_creative_id') }}</p>
+                            @endif
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="cell-lineup" class="text-sm font-medium text-graphite-100">Creative pod lineup</label>
+                            <select
+                                id="cell-lineup"
+                                name="creative_pod_lineup_id"
+                                required
+                                @if ($errors->has('creative_pod_lineup_id')) aria-invalid="true" aria-describedby="cell-lineup-error" @endif
+                                @class([$fieldClass, 'border-caution' => $errors->has('creative_pod_lineup_id'), 'border-graphite-700' => ! $errors->has('creative_pod_lineup_id')])
+                            >
+                                <option value="">Choose a lineup</option>
+                                @foreach ($lineups as $lineup)
+                                    <option value="{{ $lineup->id }}" @selected((string) old('creative_pod_lineup_id', $selectedCell?->creative_pod_lineup_id) === (string) $lineup->id)>{{ $lineup->description }}</option>
+                                @endforeach
+                            </select>
+                            @if ($errors->has('creative_pod_lineup_id'))
+                                <p id="cell-lineup-error" class="text-xs text-caution">{{ $errors->first('creative_pod_lineup_id') }}</p>
                             @endif
                         </div>
                     </div>

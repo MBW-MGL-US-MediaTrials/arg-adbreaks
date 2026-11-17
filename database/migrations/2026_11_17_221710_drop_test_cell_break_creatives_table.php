@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Every test cell plays the same Creative rotation, so a test cell no longer has its own break Creatives
- * (DEC-20261117T214511Z-cork-doorway). Each Content's breaks take their Creatives from creative_break_pods.
+ * A test cell's breaks now play the Creative pods in its Creative pod lineup rather than Creatives listed per cell
+ * (DEC-20261117T224401Z-pine-frame).
  */
 return new class extends Migration
 {
