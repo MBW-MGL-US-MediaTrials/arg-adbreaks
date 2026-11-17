@@ -55,6 +55,22 @@ class TestCellSeederTest extends TestCase
         $this->assertModelExists($cell);
     }
 
+    public function test_seeder_restores_a_cell_without_a_lineup(): void
+    {
+        $pause = PauseCreative::factory()->create(['key' => 'filler', 'image_file' => 'filler.png']);
+        $cell = TestCell::factory()->for($pause)->create(['key' => 'control', 'creative_pod_lineup_id' => null]);
+        $this->putImage('filler.png');
+        $this->writeAll();
+
+        $this->seed(TestCellSeeder::class);
+        $this->seed(TestCellSeeder::class);
+
+        $restored = TestCell::query()->where('key', $cell->key)->sole();
+        $this->assertNull($restored->creative_pod_lineup_id);
+        $this->assertSame('filler', $restored->pauseCreative->key);
+        $this->assertSame('', app(TestCellCsv::class)->read()[0]['creative_pod_lineup_key']);
+    }
+
     /**
      * @return array<string, array{string, list<string>, string}>
      */
@@ -68,7 +84,7 @@ class TestCellSeederTest extends TestCase
             'cell key too long' => [TestCellCsv::FileName, [str_repeat('x', 33).',Long,filler,'.self::LineupKey], 'line 2: key must be letters, digits, - and _, up to 32 characters.'],
             'duplicate cell key' => [TestCellCsv::FileName, ['A,One,filler,'.self::LineupKey, 'a,Two,filler,'.self::LineupKey], 'line 3: key a is listed more than once.'],
             'unknown pause Creative' => [TestCellCsv::FileName, ['A,One,missing,'.self::LineupKey], 'line 2: pause Creative missing is not in '.PauseCreativeCsv::FileName.'.'],
-            'lineup key not a ULID' => [TestCellCsv::FileName, ['A,One,filler,study'], 'line 2: creative_pod_lineup_key must be a lowercase ULID.'],
+            'lineup key not a ULID' => [TestCellCsv::FileName, ['A,One,filler,study'], 'line 2: creative_pod_lineup_key must be blank or a lowercase ULID.'],
             'unknown lineup' => [TestCellCsv::FileName, ['A,One,filler,01m7nv0594c8p5tqp7a15dzw9d'], 'line 2: Creative pod lineup 01m7nv0594c8p5tqp7a15dzw9d is not in 080_creative_pod_lineups.csv.'],
         ];
     }

@@ -256,7 +256,10 @@ test cell uses cannot be deleted. See
 Pause Creatives follow in `030_pause_creatives.csv` and test cells in
 `100_test_cells.csv`. A test cell sets its pause Creative and its Creative pod
 lineup; in this study every test cell uses the same lineup. Playback plays the
-cell's lineup pods for each break in order. `/dev/preview` warns, without
+cell's lineup pods for each break in order. A blank lineup key in the CSV
+preserves a migrated, unassigned cell until it is edited in `/dev/test-cells`;
+editing requires choosing a lineup, and playback is blocked until one is set.
+`/dev/preview` warns, without
 blocking playback, when a Content's break count differs from most study
 Content, when the lineup has pods for a break the Content does not have, and
 when a break has no pods in the lineup.

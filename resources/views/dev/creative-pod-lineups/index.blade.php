@@ -1,4 +1,5 @@
 @php
+    use App\Http\Requests\Dev\SaveCreativePodLineupRequest;
     use App\Support\Timecode;
 
     $fieldClass = 'min-h-10 w-full rounded border bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
@@ -19,6 +20,7 @@
         $old = $errors->any() && is_array(old('breaks')) ? old('breaks') : null;
 
         if ($old !== null) {
+            $old = array_filter($old, fn ($index) => is_int($index) && $index >= 0 && $index < SaveCreativePodLineupRequest::MaxBreaks, ARRAY_FILTER_USE_KEY);
             ksort($old);
             $filledBreaks = $old === [] ? 0 : max(array_keys($old)) + 1;
         } else {
@@ -27,7 +29,7 @@
         }
 
         // One empty break after the rest lets the team add a break; empty breaks at the end are dropped on save.
-        $shownBreaks = max($filledBreaks, $expectedBreaks ?? 0, 1) + 1;
+        $shownBreaks = min(max($filledBreaks, $expectedBreaks ?? 0, 1) + 1, SaveCreativePodLineupRequest::MaxBreaks);
         $podIdsByBreak = [];
 
         for ($index = 0; $index < $shownBreaks; $index++) {

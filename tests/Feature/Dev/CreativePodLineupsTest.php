@@ -12,6 +12,7 @@ use App\Support\CreativePodLineupCsv;
 use App\Support\CreativePodLineupPodCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -144,6 +145,61 @@ class CreativePodLineupsTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Break 1', '1 pod · 0:15.000', 'selected>Pre-roll · 1 Creative · 0:15.000', 'Break 2', '0 pods', 'Break 3', '0 pods'], false)
             ->assertDontSee('Break 4');
+    }
+
+    #[DataProvider('invalidBreakIndexes')]
+    public function test_rejected_break_indexes_render_errors_and_preserve_valid_choices(int|string $invalidIndex): void
+    {
+        $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
+        $url = route('dev.creative-pod-lineups.index', ['lineup' => 'new']);
+
+        $this->followingRedirects()->from($url)->post(route('dev.creative-pod-lineups.store'), [
+            'description' => 'Rotation',
+            'breaks' => [1 => [$pod->id], $invalidIndex => [$pod->id]],
+        ])
+            ->assertOk()
+            ->assertSee('A lineup can have at most 99 breaks.')
+            ->assertSee('selected>Pre-roll', false)
+            ->assertSee('name="breaks[1][]"', false)
+            ->assertDontSee('name="breaks[99][]"', false);
+    }
+
+    public static function invalidBreakIndexes(): array
+    {
+        return [
+            'string key' => ['foo'],
+            'negative key' => [-1],
+            'large key' => [150],
+        ];
+    }
+
+    public function test_a_lineup_with_99_breaks_can_be_edited_and_saved(): void
+    {
+        $pod = CreativePod::factory()->create();
+        $lineup = CreativePodLineup::factory()->create();
+        CreativePodLineupPod::factory()->create([
+            'creative_pod_lineup_id' => $lineup->id,
+            'creative_pod_id' => $pod->id,
+            'break_position' => 99,
+        ]);
+        $breaks = array_fill(0, 99, ['']);
+        $breaks[98] = [$pod->id, ''];
+
+        $this->get(route('dev.creative-pod-lineups.index', ['lineup' => $lineup->key]))
+            ->assertOk()
+            ->assertSee('name="breaks[98][]"', false)
+            ->assertDontSee('name="breaks[99][]"', false);
+
+        $this->put(route('dev.creative-pod-lineups.update', $lineup), [
+            'description' => $lineup->description,
+            'breaks' => $breaks,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('dev.creative-pod-lineups.index', ['lineup' => $lineup->key]));
+
+        $this->assertDatabaseHas('creative_pod_lineup_pods', [
+            'creative_pod_lineup_id' => $lineup->id,
+            'break_position' => 99,
+            'creative_pod_id' => $pod->id,
+        ]);
     }
 
     public function test_page_returns_not_found_for_an_unknown_lineup(): void

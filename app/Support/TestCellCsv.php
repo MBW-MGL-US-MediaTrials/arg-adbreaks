@@ -9,7 +9,7 @@ use Closure;
 use RuntimeException;
 
 /**
- * The committed test cells, keyed by the value the survey sends. Listed after lineups, because each cell names one.
+ * The committed test cells, keyed by the value the survey sends. Listed after lineups, because assigned cells name one.
  *
  * @extends SeedCsv<array{line: int, key: string, label: string, pause_creative_key: string, creative_pod_lineup_key: string}>
  */
@@ -76,8 +76,8 @@ class TestCellCsv extends SeedCsv
                 $fail('pause_creative_key must be '.SetupKey::Rule.'.');
             }
 
-            if (! CreativePodCsv::isKey($row['creative_pod_lineup_key'])) {
-                $fail('creative_pod_lineup_key must be a lowercase ULID.');
+            if ($row['creative_pod_lineup_key'] !== '' && ! CreativePodCsv::isKey($row['creative_pod_lineup_key'])) {
+                $fail('creative_pod_lineup_key must be blank or a lowercase ULID.');
             }
 
             $seen[strtolower($row['key'])] = true;

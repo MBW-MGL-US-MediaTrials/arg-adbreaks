@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Makes pause Creatives and test cells match the committed CSVs (decision 0006).
- * Runs after Creative pod lineups are restored, because each test cell names one. Every row is checked before anything changes.
+ * Runs after Creative pod lineups are restored, because assigned test cells name one. Every row is checked before anything changes.
  */
 class TestCellSeeder extends Seeder
 {
@@ -46,7 +46,7 @@ class TestCellSeeder extends Seeder
                 $fail("pause Creative {$cell['pause_creative_key']} is not in ".PauseCreativeCsv::FileName.'.');
             }
 
-            if (! $lineupIds->has($cell['creative_pod_lineup_key'])) {
+            if ($cell['creative_pod_lineup_key'] !== '' && ! $lineupIds->has($cell['creative_pod_lineup_key'])) {
                 $fail("Creative pod lineup {$cell['creative_pod_lineup_key']} is not in ".CreativePodLineupCsv::FileName.'.');
             }
         }
