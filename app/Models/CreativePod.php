@@ -43,4 +43,20 @@ class CreativePod extends Model
     {
         return $this->hasMany(CreativePodCreative::class)->orderBy('sort_order');
     }
+
+    /**
+     * Total play time of the pod's Creatives. Load podCreatives.creative first.
+     */
+    public function durationSeconds(): float
+    {
+        return (float) $this->podCreatives->sum(fn (CreativePodCreative $podCreative): float => (float) $podCreative->creative->duration_seconds);
+    }
+
+    /**
+     * @return HasMany<CreativeBreakPod, $this>
+     */
+    public function breakAssignments(): HasMany
+    {
+        return $this->hasMany(CreativeBreakPod::class);
+    }
 }

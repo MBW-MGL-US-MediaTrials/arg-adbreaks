@@ -237,8 +237,18 @@ the tables match the files exactly, and rejects keys that are not lowercase
 ULIDs, repeated descriptions, pods without Creatives, gaps in play order, and
 rows for unknown or non-Creative videos. The `/dev/creative-pods` page writes
 both files and the database together on every save or delete, then reads them
-back. See
+back. A pod that plays in any Content's break cannot be deleted. See
 [DEC-20261117T214511Z-cork-doorway](docs/decisions/DEC-20261117T214511Z-cork-doorway.md).
+
+Each Content's break pods follow in `080_creative_break_pods.csv` (Content by
+Vimeo video ID, break position, play order from 1, and pod key). A break with no
+rows plays nothing. `CreativeBreakPodSeeder` makes the table match the file
+exactly, and rejects rows for unknown pods or non-Content videos, rows for one
+video that are not listed together, and positions or play order that do not
+increase. Rows may name a break position the Content no longer has; the
+`/dev/break-pods` page flags them, and its next save for that Content drops
+them. The page writes the file and the database together on every save, then
+reads both back.
 
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording

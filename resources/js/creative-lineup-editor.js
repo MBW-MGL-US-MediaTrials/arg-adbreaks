@@ -1,8 +1,10 @@
 import { formatTimecode } from './creative-break-marker.js';
 
 /**
- * Turns a server-rendered Creative lineup form into an editor: add, remove and reorder Creatives and, for a test cell, positions.
+ * Turns a server-rendered lineup form into an editor: add, remove and reorder items and, for a test cell, positions.
  * A form with data-lineup-field holds one ordered list (a Creative pod) submitted as that field; otherwise each position is a break.
+ * Items are Creatives unless data-item-noun names them (pods on a Content's breaks). With data-fixed-positions the positions
+ * are the Content's breaks, so they keep their server-rendered labels and cannot be added or removed.
  * Without this script the form still works through the spare blank select in each list and the spare position.
  */
 export function initializeCreativeLineupEditor(form) {
@@ -11,6 +13,10 @@ export function initializeCreativeLineupEditor(form) {
     const warning = form.querySelector('[data-position-warning]');
     const expectedPositions = Number.parseInt(form.dataset.expectedPositions ?? '', 10);
     const field = form.dataset.lineupField;
+    const noun = form.dataset.itemNoun ?? 'Creative';
+    const fixedPositions = form.hasAttribute('data-fixed-positions');
+    const capitalNoun = noun.charAt(0).toUpperCase() + noun.slice(1);
+    const positionNoun = fixedPositions ? 'break' : 'position';
 
     if (!positionsList || !rowTemplate) {
         return;
@@ -26,7 +32,7 @@ export function initializeCreativeLineupEditor(form) {
             spare?.remove();
         } else {
             spare?.removeAttribute('data-spare');
-            spare?.querySelector('select option[value=""]')?.replaceChildren('Choose a Creative');
+            spare?.querySelector('select option[value=""]')?.replaceChildren(`Choose a ${noun}`);
         }
     });
 
@@ -52,7 +58,7 @@ export function initializeCreativeLineupEditor(form) {
             const label = position.querySelector('[data-position-label]');
             const removePosition = position.querySelector('[data-remove-position]');
 
-            if (!field) {
+            if (!field && !fixedPositions) {
                 label.id = `break-${positionIndex}-label`;
                 label.textContent = `Position ${positionIndex + 1}`;
                 position.querySelector('[data-position-group]').setAttribute('aria-labelledby', label.id);
@@ -68,14 +74,14 @@ export function initializeCreativeLineupEditor(form) {
 
             rows.forEach((row, rowIndex) => {
                 const select = row.querySelector('[data-row-select]');
-                const selectId = field ? `${field}-${rowIndex}` : `break-${positionIndex}-creative-${rowIndex}`;
+                const selectId = field ? `${field}-${rowIndex}` : `break-${positionIndex}-${noun.toLowerCase()}-${rowIndex}`;
 
                 select.name = field ? `${field}[]` : `breaks[${positionIndex}][]`;
                 select.id = selectId;
                 row.querySelector('[data-row-label]').htmlFor = selectId;
                 row.querySelector('[data-row-label]').textContent = field
-                    ? `Creative ${rowIndex + 1}`
-                    : `Creative ${rowIndex + 1} in position ${positionIndex + 1}`;
+                    ? `${capitalNoun} ${rowIndex + 1}`
+                    : `${capitalNoun} ${rowIndex + 1} in ${positionNoun} ${positionIndex + 1}`;
                 row.querySelector('[data-row-number]').textContent = String(rowIndex + 1);
                 row.querySelector('[data-move="-1"]').disabled = rowIndex === 0;
                 row.querySelector('[data-move="1"]').disabled = rowIndex === rows.length - 1;
@@ -88,7 +94,7 @@ export function initializeCreativeLineupEditor(form) {
             });
 
             position.querySelector('[data-position-summary]').textContent =
-                `${chosen === 1 ? '1 Creative' : `${chosen} Creatives`} · ${formatTimecode(seconds)}`;
+                `${chosen === 1 ? `1 ${noun}` : `${chosen} ${noun}s`} · ${formatTimecode(seconds)}`;
         });
 
         if (warning && Number.isFinite(expectedPositions)) {

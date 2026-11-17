@@ -269,7 +269,8 @@ The data model is recorded in
 break positions are marked on `/dev/creative-breaks` and stored in
 `020_creative_breaks.csv`. Reusable Creative pods are built on
 `/dev/creative-pods` and stored in `060_creative_pods.csv` and
-`070_creative_pod_creatives.csv`
+`070_creative_pod_creatives.csv`, and each Content's breaks are given pods in
+order on `/dev/break-pods`, stored in `080_creative_break_pods.csv`
 ([DEC-20261117T214511Z-cork-doorway](decisions/DEC-20261117T214511Z-cork-doorway.md)).
 Test cells and their lineups are also restored from ordered CSV files. The
 break page steps

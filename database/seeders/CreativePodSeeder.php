@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\MediaAssetKind;
+use App\Models\CreativeBreakPod;
 use App\Models\CreativePod;
 use App\Models\CreativePodCreative;
 use App\Models\MediaAsset;
@@ -56,6 +57,8 @@ class CreativePodSeeder extends Seeder
         }
 
         DB::transaction(function () use ($pods, $podCreatives, $creatives): void {
+            // Break assignments point at pods by ID; CreativeBreakPodSeeder restores them from their own CSV next.
+            CreativeBreakPod::query()->delete();
             CreativePodCreative::query()->delete();
             CreativePod::query()->delete();
 

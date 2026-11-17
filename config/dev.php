@@ -41,6 +41,12 @@ return [
             'issue' => null,
         ],
         [
+            'label' => 'Break pods',
+            'description' => 'Choose the Creative pods that play at each of a Content\'s breaks.',
+            'route' => 'dev.break-pods.index',
+            'issue' => null,
+        ],
+        [
             'label' => 'Pause Creatives',
             'description' => 'Upload the image each test cell shows when a participant pauses.',
             'route' => 'dev.pause-creatives.index',

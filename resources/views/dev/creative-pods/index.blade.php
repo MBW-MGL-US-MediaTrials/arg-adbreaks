@@ -153,9 +153,12 @@
                 </form>
 
                 @if ($selectedPod)
-                    <form method="POST" action="{{ route('dev.creative-pods.destroy', $selectedPod) }}" data-confirm="Delete Creative pod {{ $selectedPod->description }}?" class="flex justify-end border-t border-graphite-700 px-4 py-3">
+                    <form method="POST" action="{{ route('dev.creative-pods.destroy', $selectedPod) }}" data-confirm="Delete Creative pod {{ $selectedPod->description }}?" class="flex flex-wrap items-center justify-end gap-3 border-t border-graphite-700 px-4 py-3">
                         @csrf
                         @method('DELETE')
+                        @error('delete')
+                            <p class="text-sm text-caution" role="alert">{{ $message }} <a href="{{ route('dev.break-pods.index') }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Open Break pods</a></p>
+                        @enderror
                         <button type="submit" class="min-h-9 rounded px-3 text-sm text-graphite-400 transition-colors duration-150 hover:bg-graphite-800 hover:text-caution">Delete pod</button>
                     </form>
                 @endif

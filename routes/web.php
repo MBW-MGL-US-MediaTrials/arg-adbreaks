@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Dev\BreakPodController;
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\ContentThumbnailController;
@@ -59,6 +60,13 @@ Route::prefix('dev')
                 Route::post('/', [CreativePodController::class, 'store'])->name('store');
                 Route::put('/{creativePod}', [CreativePodController::class, 'update'])->name('update');
                 Route::delete('/{creativePod}', [CreativePodController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('break-pods')
+            ->name('break-pods.')
+            ->group(function (): void {
+                Route::get('/', [BreakPodController::class, 'index'])->name('index');
+                Route::put('/{mediaAsset}', [BreakPodController::class, 'update'])->name('update');
             });
 
         Route::prefix('pause-creatives')

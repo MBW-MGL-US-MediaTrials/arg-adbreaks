@@ -1,17 +1,36 @@
-@props(['creatives', 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null])
+@props(['creatives' => null, 'pods' => null, 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null])
 
 @php
     use App\Support\Timecode;
 
-    // With a field, the row belongs to one ordered list (a Creative pod); without one, to a test cell's break position.
+    // A row lists Creatives, or Creative pods when pods are given (a Content's break positions).
+    if ($pods !== null) {
+        $noun = 'pod';
+        $positionNoun = 'break';
+        $options = $pods->map(fn ($pod) => [
+            'value' => $pod->id,
+            'duration' => $pod->durationSeconds(),
+            'label' => $pod->description.' · '.($pod->podCreatives->count() === 1 ? '1 Creative' : $pod->podCreatives->count().' Creatives').' · '.Timecode::format(Timecode::fromSeconds($pod->durationSeconds())),
+        ]);
+    } else {
+        $noun = 'Creative';
+        $positionNoun = 'position';
+        $options = $creatives->map(fn ($creative) => [
+            'value' => $creative->id,
+            'duration' => $creative->duration_seconds,
+            'label' => $creative->title.' · '.($creative->duration_seconds !== null ? Timecode::format(Timecode::fromSeconds($creative->duration_seconds)) : 'no duration').($creative->frame_rate !== null ? ' · '.rtrim(rtrim($creative->frame_rate, '0'), '.').' fps' : '').($creative->is_active ? '' : ' · inactive'),
+        ]);
+    }
+
+    // With a field, the row belongs to one ordered list (a Creative pod); without one, to a break position.
     if ($field !== null) {
         $selectId = "{$field}-{$order}";
         $selectName = "{$field}[]";
-        $label = $spare ? 'Add a Creative' : 'Creative '.($order + 1);
+        $label = $spare ? "Add a {$noun}" : ucfirst($noun).' '.($order + 1);
     } else {
-        $selectId = "break-{$position}-creative-{$order}";
+        $selectId = "break-{$position}-".strtolower($noun)."-{$order}";
         $selectName = "breaks[{$position}][]";
-        $label = $spare ? 'Add a Creative to position '.($position + 1) : 'Creative '.($order + 1).' in position '.($position + 1);
+        $label = $spare ? "Add a {$noun} to {$positionNoun} ".($position + 1) : ucfirst($noun).' '.($order + 1)." in {$positionNoun} ".($position + 1);
     }
 @endphp
 
@@ -24,9 +43,9 @@
         data-row-select
         class="min-h-10 min-w-0 flex-1 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40"
     >
-        <option value="">{{ $spare ? 'Add a Creative…' : 'Choose a Creative' }}</option>
-        @foreach ($creatives as $creative)
-            <option value="{{ $creative->id }}" data-duration="{{ $creative->duration_seconds }}" @selected((string) $selected === (string) $creative->id)>{{ $creative->title }} · {{ $creative->duration_seconds !== null ? Timecode::format(Timecode::fromSeconds($creative->duration_seconds)) : 'no duration' }}{{ $creative->frame_rate !== null ? ' · '.rtrim(rtrim($creative->frame_rate, '0'), '.').' fps' : '' }}{{ $creative->is_active ? '' : ' · inactive' }}</option>
+        <option value="">{{ $spare ? "Add a {$noun}…" : "Choose a {$noun}" }}</option>
+        @foreach ($options as $option)
+            <option value="{{ $option['value'] }}" data-duration="{{ $option['duration'] }}" @selected((string) $selected === (string) $option['value'])>{{ $option['label'] }}</option>
         @endforeach
     </select>
     <div data-row-controls hidden class="flex shrink-0 items-center gap-1">
