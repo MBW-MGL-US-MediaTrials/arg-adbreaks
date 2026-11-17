@@ -298,7 +298,9 @@ erDiagram
 
 A break number can hold more than one pod, played in order, or none, in which
 case that break plays nothing. In the current study each break holds one pod and
-every test cell uses the same lineup. The break page steps one frame at the Content's `frame_rate`, which the catalog sync takes as the
+every test cell uses the same lineup.
+
+The break page steps one frame at the Content's `frame_rate`, which the catalog sync takes as the
 highest `fps` in the video's `play.progressive` renditions (for the Big Buck
 Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle
 of the target frame, because browsers can resolve a seek to an exact frame
