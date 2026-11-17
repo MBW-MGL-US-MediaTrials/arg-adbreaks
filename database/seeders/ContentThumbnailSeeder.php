@@ -20,21 +20,25 @@ class ContentThumbnailSeeder extends Seeder
             return;
         }
 
-        $rows = $thumbnailCsv->read();
+        $restored = \App\Support\SeedFiles::exclusively(function () use ($thumbnailCsv): int {
+            $rows = $thumbnailCsv->read();
 
-        DB::transaction(function () use ($rows): void {
-            ContentThumbnail::query()->delete();
+            DB::transaction(function () use ($rows): void {
+                ContentThumbnail::query()->delete();
 
-            foreach ($rows as $row) {
-                ContentThumbnail::query()->create([
-                    'content_id' => $row['content_id'],
-                    'file' => $row['file'],
-                    'source_url' => $row['source_url'],
-                    'is_assigned' => $row['is_assigned'],
-                ]);
-            }
+                foreach ($rows as $row) {
+                    ContentThumbnail::query()->create([
+                        'content_id' => $row['content_id'],
+                        'file' => $row['file'],
+                        'source_url' => $row['source_url'],
+                        'is_assigned' => $row['is_assigned'],
+                    ]);
+                }
+            });
+
+            return count($rows);
         });
 
-        $this->command?->info('Restored '.count($rows).' Content thumbnails from '.ContentThumbnailCsv::FileName.'.');
+        $this->command?->info('Restored '.$restored.' Content thumbnails from '.ContentThumbnailCsv::FileName.'.');
     }
 }
