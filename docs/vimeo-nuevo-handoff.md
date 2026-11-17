@@ -276,7 +276,29 @@ A Creative pod lineup places pods in order at each break number on
 `090_creative_pod_lineup_pods.csv`. Each test cell sets its pause Creative and
 its lineup, restored from `030_pause_creatives.csv` and `100_test_cells.csv`
 ([DEC-20261117T224401Z-pine-frame](decisions/DEC-20261117T224401Z-pine-frame.md)).
-Playback plays the cell's lineup pods at each break in order. The break page steps one frame at the Content's `frame_rate`, which the catalog sync takes as the
+Playback plays the cell's lineup pods at each break in order.
+
+Each part defines one thing. A Content defines *when* breaks happen. The test
+cell's lineup defines *which pods* play at each break number. A pod defines
+*which Creatives* play, in order. The break number is the only link between a
+Content and a lineup, so one lineup fits every Content with the same number of
+breaks.
+
+```mermaid
+erDiagram
+    CONTENT ||--o{ CREATIVE_BREAK : "defines when (break 1..n)"
+    TEST_CELL }o--|| PAUSE_CREATIVE : "shows when paused"
+    TEST_CELL }o--|| CREATIVE_POD_LINEUP : "chooses"
+    CREATIVE_POD_LINEUP ||--o{ LINEUP_PLACEMENT : "pods per break number"
+    LINEUP_PLACEMENT }o--|| CREATIVE_POD : "plays, in order"
+    CREATIVE_POD ||--|{ POD_CREATIVE : "Creatives, in order"
+    POD_CREATIVE }o--|| CREATIVE : "is"
+    CREATIVE_BREAK }o..o{ LINEUP_PLACEMENT : "matched by break number at playback"
+```
+
+A break number can hold more than one pod, played in order, or none, in which
+case that break plays nothing. In the current study each break holds one pod and
+every test cell uses the same lineup. The break page steps one frame at the Content's `frame_rate`, which the catalog sync takes as the
 highest `fps` in the video's `play.progressive` renditions (for the Big Buck
 Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle
 of the target frame, because browsers can resolve a seek to an exact frame
