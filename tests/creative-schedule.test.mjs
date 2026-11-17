@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initializePauseCreative } from '../resources/js/creative-schedule.js';
+import { initializePauseCreative, initializePausePrompt } from '../resources/js/creative-schedule.js';
 
 function pauseFixture(t, { play, mediaError = null } = {}) {
     const listeners = new Map();
@@ -122,4 +122,39 @@ test('a media error restores controls and emits hide without duplicating the pla
     assert.equal(classes.has('creative-pause-showing'), false);
     assert.deepEqual(events, ['shown', 'hidden']);
     assert.deepEqual(failures, []);
+});
+
+test('terminal stop ignores a queued pause and prevents the frame Resume button from restarting playback', (t) => {
+    let plays = 0;
+    const { listeners, overlay, events, controls } = pauseFixture(t, { play: () => { plays++; } });
+    listeners.get('pause')();
+
+    controls.stop();
+    listeners.get('pause')();
+    listeners.get('seeked')();
+    listeners.get('resume:click')();
+
+    assert.equal(overlay.hidden, true);
+    assert.equal(plays, 0);
+    assert.deepEqual(events, ['shown', 'hidden']);
+});
+
+test('terminal stop prevents queued player events from reopening the pause prompt', (t) => {
+    const { listeners, player } = pauseFixture(t);
+    player.paused = () => false;
+    const prompt = { hidden: true };
+    const events = [];
+    const controls = initializePausePrompt(player, prompt, {
+        atSeconds: 1,
+        isSatisfied: () => false,
+        onShow: () => events.push('shown'),
+    });
+    controls.update();
+    assert.equal(prompt.hidden, false);
+
+    controls.stop();
+    listeners.get('timeupdate')();
+
+    assert.equal(prompt.hidden, true);
+    assert.deepEqual(events, ['shown']);
 });

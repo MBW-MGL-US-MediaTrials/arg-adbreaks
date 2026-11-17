@@ -14,9 +14,9 @@ export function createPlaybackClock(startedAt) {
                 const elapsed = Math.max(0, now - previous.now);
                 if (previous.state.pauseVisible) {
                     pauseVisibleMs += Math.floor(elapsed);
-                } else if (previous.state.contentPlaying && state.contentPlaying) {
-                    const mediaDelta = Math.max(0, Math.round((state.position - previous.state.position) * 1000));
-                    contentMs += Math.floor(Math.min(elapsed, mediaDelta));
+                } else if (previous.state.contentPlaying && (state.contentPlaying || state.contentStopped)) {
+                    const mediaDelta = Math.max(0, (state.position - previous.state.position) * 1000);
+                    contentMs += Math.min(elapsed, mediaDelta / previous.state.playbackRate);
                 }
             }
 
@@ -24,7 +24,7 @@ export function createPlaybackClock(startedAt) {
 
             return {
                 elapsed_ms: now,
-                content_ms: contentMs,
+                content_ms: Math.floor(contentMs + 1e-6),
                 pause_visible_ms: pauseVisibleMs,
             };
         },

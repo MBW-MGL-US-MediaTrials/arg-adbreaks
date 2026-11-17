@@ -109,8 +109,9 @@ Hiding that frame records a telemetry event; a failed resume
 also restores the player controls and displays an error. Controls remain
 provisional, not the final participant control design.
 
-Continue appears after five seconds of actual Content playback (not pauses,
-buffering, seeks or Creative playback). Clicking it saves final telemetry before redirecting
+Continue appears after five seconds of wall-clock Content playback (not pauses,
+buffering, seeks or Creative playback), including at different playback speeds.
+Clicking it saves final telemetry before redirecting
 to `/respondent/<ULID>/thank-you`. That mock destination displays saved
 diagnostics and calls the stats API. There is no automatic completion redirect
 or external return URL yet. `/dev/preview` shows the same temporary timer.
@@ -139,7 +140,7 @@ Focused checks:
 ```sh
 php artisan test --compact tests/Feature/MediaExperienceTest.php tests/Feature/Dev/SchedulePreviewTest.php
 php artisan test --compact tests/Feature/Dev/RespondentToolTest.php tests/Feature/DevNavigationTest.php
-node --test tests/playback-clock.test.mjs tests/creative-schedule.test.mjs tests/respondent-tool.test.mjs
+node --test tests/playback-clock.test.mjs tests/creative-schedule.test.mjs tests/respondent-playback.test.mjs tests/respondent-tool.test.mjs
 npm run build
 ```
 

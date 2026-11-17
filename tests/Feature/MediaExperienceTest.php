@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\MediaAssetKind;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Models\MediaExperience;
@@ -202,6 +203,17 @@ class MediaExperienceTest extends TestCase
 
         $this->get(route('respondent.watch', $experience))->assertOk()->assertSee('data-respondent-playback', false);
         $this->assertDatabaseHas('media_experiences', ['id' => $experience->id, 'test_cell_key' => $attributes['key']]);
+    }
+
+    public function test_watch_returns_unavailable_when_assigned_content_becomes_a_creative(): void
+    {
+        $experience = $this->openExperience();
+        $experience->content->update(['kind' => MediaAssetKind::Creative]);
+        $pageId = $experience->active_page_id;
+
+        $this->get(route('respondent.watch', $experience))->assertConflict();
+
+        $this->assertSame($pageId, $experience->refresh()->active_page_id);
     }
 
     private function openExperience(): MediaExperience

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Respondent;
 
 use App\Actions\ResolveCreativeSchedule;
 use App\Http\Controllers\Controller;
+use App\MediaAssetKind;
 use App\Models\MediaExperience;
 use App\Support\PlaybackOptions;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ class WatchController extends Controller
             return redirect()->route('respondent.thank-you', $experience);
         }
 
-        abort_if($experience->content === null || $experience->testCell === null, 409, 'This experience is no longer configured. Please contact the study team.');
+        abort_if($experience->content === null || $experience->content->kind !== MediaAssetKind::Content || $experience->testCell === null, 409, 'This experience is no longer configured. Please contact the study team.');
         $schedule = $resolveSchedule->handle($experience->content, $experience->testCell);
         $experience = DB::transaction(function () use ($experience): MediaExperience {
             $locked = MediaExperience::query()->lockForUpdate()->findOrFail($experience->id);

@@ -67,16 +67,20 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
     player.el().appendChild(overlay);
 
     let timer = null;
+    let stopped = false;
     const resume = overlay.querySelector('[data-pause-creative-resume]');
 
     resume?.addEventListener('click', () => {
+        if (stopped) {
+            return;
+        }
         Promise.resolve(player.play()).catch((error) => {
             // A later pause interrupts play() on purpose; that is not a failure.
-            if (error?.name === 'AbortError') {
+            if (stopped || error?.name === 'AbortError') {
                 return;
             }
 
-            stop();
+            hide();
 
             // Video.js reports media errors through its own error event.
             if (!player.error()) {
@@ -85,7 +89,7 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
         });
     });
 
-    const stop = () => {
+    const hide = () => {
         window.clearInterval(timer);
         timer = null;
         const wasShowing = !overlay.hidden;
@@ -113,7 +117,10 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
     };
 
     const start = () => {
-        stop();
+        if (stopped) {
+            return;
+        }
+        hide();
 
         if (!player.paused() || player.ended() || player.seeking() || isCreativePlaying(player)) {
             return;
@@ -121,6 +128,9 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
 
         const startedAt = performance.now();
         const tick = () => {
+            if (stopped) {
+                return;
+            }
             const remaining = Math.max(0, delaySeconds - (performance.now() - startedAt) / 1000);
             onCountdown(remaining);
 
@@ -144,12 +154,16 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
             start();
         }
     });
-    player.on(['play', 'seeking', 'ended'], stop);
+    player.on(['play', 'seeking', 'ended'], hide);
     player.on('vroll', (_event, data) => {
         if (data.event === 'start') {
-            stop();
+            hide();
         }
     });
+    const stop = () => {
+        stopped = true;
+        hide();
+    };
     player.on('dispose', stop);
 
     return { stop };
@@ -161,8 +175,12 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
  */
 export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, onShow = () => {} }) {
     player.el().appendChild(prompt);
+    let stopped = false;
 
     const update = () => {
+        if (stopped) {
+            return;
+        }
         const shouldShow = !isSatisfied()
             && !player.paused()
             && !player.ended()
@@ -178,7 +196,13 @@ export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, 
 
     player.on(['timeupdate', 'play', 'pause', 'seeked', 'ended', 'vroll'], update);
 
-    return { update };
+    return {
+        update,
+        stop() {
+            stopped = true;
+            prompt.hidden = true;
+        },
+    };
 }
 
 /**
@@ -193,6 +217,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     const status = root.querySelector('[data-player-error]');
     let pauseCreativeSeen = false;
     let pauseCreative = null;
+    let pausePrompt = null;
 
     if (typeof player.vroll !== 'function') {
         throw new Error('The Nuevo vroll plugin did not load.');
@@ -230,7 +255,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         });
 
         if (prompt instanceof HTMLElement && pausePromptAtSeconds !== null) {
-            initializePausePrompt(player, prompt, {
+            pausePrompt = initializePausePrompt(player, prompt, {
                 atSeconds: pausePromptAtSeconds,
                 isSatisfied: () => pauseCreativeSeen,
                 onShow: () => onEvent('pausePromptShown', null),
@@ -241,9 +266,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     return {
         stop() {
             pauseCreative?.stop();
-            if (prompt instanceof HTMLElement) {
-                prompt.hidden = true;
-            }
+            pausePrompt?.stop();
         },
     };
 }

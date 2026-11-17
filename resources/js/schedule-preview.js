@@ -39,16 +39,26 @@ export function initializeSchedulePreview(root, player) {
     };
 
     const clock = createPlaybackClock(performance.now());
-    const sample = () => {
+    let waiting = false;
+    const sample = (event = null) => {
+        const type = event?.type;
+        if (type === 'waiting') {
+            waiting = true;
+        } else if (type === 'playing') {
+            waiting = false;
+        }
+        const playbackRate = player.playbackRate();
         const totals = clock.sample(performance.now(), {
             position: player.currentTime(),
-            contentPlaying: !player.paused() && !player.seeking() && !player.ended() && !isCreativePlaying(player),
+            playbackRate,
+            contentPlaying: Number.isFinite(playbackRate) && playbackRate > 0 && !waiting && !player.paused() && !player.seeking() && !player.ended() && !isCreativePlaying(player),
+            contentStopped: ['pause', 'ended', 'waiting'].includes(type) && !player.seeking() && !isCreativePlaying(player),
             pauseVisible: false,
         });
         updateContinue(root, totals.content_ms);
     };
     const timer = window.setInterval(sample, 250);
-    player.on(['play', 'pause', 'seeking', 'seeked', 'vroll', 'ended'], sample);
+    player.on(['play', 'playing', 'pause', 'waiting', 'seeking', 'seeked', 'vroll', 'ended', 'ratechange'], sample);
     player.on('dispose', () => window.clearInterval(timer));
 
     try {

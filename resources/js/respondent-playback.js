@@ -28,12 +28,16 @@ export function initializeRespondentPlayback(root, player) {
     let finishing = false;
     let creativeId = null;
     let pauseShown = false;
+    let waiting = false;
     let lastCaptured = null;
 
-    const sample = () => {
+    const sample = (event = null) => {
+        const playbackRate = player.playbackRate();
         const totals = clock.sample(performance.now(), {
             position: player.currentTime() || 0,
-            contentPlaying: !player.paused() && !player.seeking() && !player.ended() && !isCreativePlaying(player),
+            playbackRate,
+            contentPlaying: Number.isFinite(playbackRate) && playbackRate > 0 && !waiting && !player.paused() && !player.seeking() && !player.ended() && !isCreativePlaying(player),
+            contentStopped: ['pause', 'ended', 'waiting', 'continue'].includes(event) && !player.seeking() && !isCreativePlaying(player),
             pauseVisible: pauseShown && !overlay.hidden && image.complete && image.naturalWidth > 0
                 && !document.hidden && imageRatio > 0,
         });
@@ -47,7 +51,7 @@ export function initializeRespondentPlayback(root, player) {
         lastCaptured = {
             sequence: ++sequence,
             event,
-            ...sample(),
+            ...sample(event),
             pause_creative_appeared: appeared,
             position_seconds: Math.max(0, player.currentTime() || 0),
             creative_id: creativeId,
@@ -145,8 +149,20 @@ export function initializeRespondentPlayback(root, player) {
         }
     };
     for (const event of ['play', 'playing', 'pause', 'seeking', 'seeked', 'ended', 'waiting', 'error']) {
-        player.on(event, () => record(event));
+        player.on(event, () => {
+            if (event === 'waiting') {
+                waiting = true;
+            } else if (event === 'playing') {
+                waiting = false;
+            }
+            record(event);
+        });
     }
+    player.on('ratechange', () => {
+        if (!finishing) {
+            sample();
+        }
+    });
 
     const schedulePlayback = playCreativeSchedule(root, player, {
         skipAfterSeconds: 1,
