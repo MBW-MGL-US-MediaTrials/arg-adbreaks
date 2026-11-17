@@ -4,11 +4,11 @@ namespace Tests\Feature\Actions;
 
 use App\Actions\ResolveCreativeSchedule;
 use App\MediaAssetKind;
-use App\Models\CreativePod;
+use App\Models\CreativeBreak;
 use App\Models\MediaAsset;
 use App\Models\PauseCreative;
 use App\Models\TestCell;
-use App\Models\TestCellPodCreative;
+use App\Models\TestCellBreakCreative;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,13 +16,13 @@ class ResolveCreativeScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_pairs_each_pod_time_with_the_test_cell_lineup_for_that_position(): void
+    public function test_it_pairs_each_break_time_with_the_test_cell_lineup_for_that_position(): void
     {
         $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200, 'title' => 'Episode One', 'thumbnail_file' => '200.jpg', 'duration_seconds' => 635.5]);
         $this->addSource($content, 'progressive', 'https://player.test/content.mp4', 'video/mp4', isDefault: false);
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL', isDefault: true);
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12.5]);
-        CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => 90]);
+        CreativeBreak::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12.5]);
+        CreativeBreak::factory()->for($content)->create(['position' => 2, 'at_seconds' => 90]);
 
         $pause = PauseCreative::factory()->create(['key' => 'brand-a', 'label' => 'Brand A', 'image_file' => 'brand-a.png', 'fill_color' => '#1f214b']);
         $cell = TestCell::factory()->for($pause)->create();
@@ -38,9 +38,9 @@ class ResolveCreativeScheduleTest extends TestCase
         $this->assertSame(['https://player.test/content.m3u8', 'https://player.test/content.mp4'], array_column($schedule->contentSources, 'src'));
         $this->assertSame(
             [[1, 12.5, [$second->id, $first->id]], [2, 90.0, [$first->id]]],
-            array_map(fn (array $pod): array => [$pod['position'], $pod['at_seconds'], array_column($pod['creatives'], 'id')], $schedule->pods),
+            array_map(fn (array $creativeBreak): array => [$creativeBreak['position'], $creativeBreak['at_seconds'], array_column($creativeBreak['creatives'], 'id')], $schedule->breaks),
         );
-        $this->assertSame([['src' => 'https://player.test/first.mp4', 'type' => 'video/mp4']], $schedule->pods[1]['creatives'][0]['sources']);
+        $this->assertSame([['src' => 'https://player.test/first.mp4', 'type' => 'video/mp4']], $schedule->breaks[1]['creatives'][0]['sources']);
         $this->assertSame('http://vite.test:5173/resources/images/pause-creatives/brand-a.png', $schedule->pauseCreative['image_url']);
         $this->assertSame('#1f214b', $schedule->pauseCreative['fill_color']);
         $this->assertSame(
@@ -63,7 +63,7 @@ class ResolveCreativeScheduleTest extends TestCase
     {
         $content = MediaAsset::factory()->content()->withThumbnail()->create();
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL');
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
+        CreativeBreak::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
         $moved = $this->creativeWithSource('https://player.test/moved.mp4');
         $moved->update(['title' => 'Moved spot', 'kind' => MediaAssetKind::Content]);
@@ -75,11 +75,11 @@ class ResolveCreativeScheduleTest extends TestCase
         $this->assertSame(['Moved spot is assigned to cell-a but is no longer a Creative. Edit the test cell.'], $schedule->problems);
     }
 
-    public function test_it_reports_a_pod_count_that_differs_from_the_test_cell_positions(): void
+    public function test_it_reports_a_break_count_that_differs_from_the_test_cell_positions(): void
     {
         $content = MediaAsset::factory()->content()->withThumbnail()->create(['title' => 'Episode One']);
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL');
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
+        CreativeBreak::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
         $creative = $this->creativeWithSource('https://player.test/creative.mp4');
         $this->lineup($cell, 1, 1, $creative);
@@ -88,13 +88,13 @@ class ResolveCreativeScheduleTest extends TestCase
         $schedule = app(ResolveCreativeSchedule::class)->handle($content, $cell);
 
         $this->assertFalse($schedule->isPlayable());
-        $this->assertSame(['Episode One has 1 pod but cell-a fills 2 positions.'], $schedule->problems);
+        $this->assertSame(['Episode One has 1 break but cell-a fills 2 positions.'], $schedule->problems);
     }
 
     public function test_it_reports_content_and_creatives_without_a_playable_source(): void
     {
         $content = MediaAsset::factory()->content()->withThumbnail()->create(['title' => 'Episode One']);
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
+        CreativeBreak::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
         $cell = TestCell::factory()->create();
         $removed = $this->creativeWithSource('https://player.test/removed.mp4');
         $removed->update(['title' => 'Removed spot', 'is_missing_from_vimeo' => true]);
@@ -133,6 +133,6 @@ class ResolveCreativeScheduleTest extends TestCase
 
     private function lineup(TestCell $cell, int $position, int $order, MediaAsset $creative): void
     {
-        TestCellPodCreative::factory()->for($cell)->create(['pod_position' => $position, 'sort_order' => $order, 'creative_id' => $creative->id]);
+        TestCellBreakCreative::factory()->for($cell)->create(['break_position' => $position, 'sort_order' => $order, 'creative_id' => $creative->id]);
     }
 }

@@ -1,4 +1,4 @@
-import { formatTimecode } from './creative-pod-marker.js';
+import { formatTimecode } from './creative-break-marker.js';
 
 /**
  * Turns the server-rendered lineup form into an editor: add, remove and reorder Creatives and positions.
@@ -48,7 +48,7 @@ export function initializeTestCellEditor(form) {
 
         positions.forEach((position, positionIndex) => {
             const label = position.querySelector('[data-position-label]');
-            label.id = `pod-${positionIndex}-label`;
+            label.id = `break-${positionIndex}-label`;
             label.textContent = `Position ${positionIndex + 1}`;
             position.querySelector('[data-position-group]').setAttribute('aria-labelledby', label.id);
             position.querySelector('[data-remove-position]').disabled = positions.length === 1;
@@ -59,9 +59,9 @@ export function initializeTestCellEditor(form) {
 
             rows.forEach((row, rowIndex) => {
                 const select = row.querySelector('[data-row-select]');
-                const selectId = `pod-${positionIndex}-creative-${rowIndex}`;
+                const selectId = `break-${positionIndex}-creative-${rowIndex}`;
 
-                select.name = `pods[${positionIndex}][]`;
+                select.name = `breaks[${positionIndex}][]`;
                 select.id = selectId;
                 row.querySelector('[data-row-label]').htmlFor = selectId;
                 row.querySelector('[data-row-label]').textContent = `Creative ${rowIndex + 1} in position ${positionIndex + 1}`;

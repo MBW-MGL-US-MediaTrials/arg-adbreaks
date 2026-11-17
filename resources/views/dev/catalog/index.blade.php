@@ -93,7 +93,7 @@
         @endif
     </div>
 
-    <x-dev.pod-count-warning :pod-counts="$podCounts" class="mb-6 max-w-[75ch]" />
+    <x-dev.break-count-warning :break-counts="$breakCounts" class="mb-6 max-w-[75ch]" />
 
     <nav aria-label="Filter by kind" class="mb-4">
         <ul class="inline-flex rounded-md border border-graphite-700 bg-graphite-900 p-0.5 text-sm">
@@ -145,7 +145,7 @@
                         <th scope="col" class="px-4 py-2.5 font-normal">Thumbnail</th>
                         <x-dev.sort-header column="kind" label="Kind" :$sort :$direction />
                         <x-dev.sort-header column="duration" label="Duration" align="right" :$sort :$direction />
-                        <x-dev.sort-header column="pods" label="Pods" align="right" :$sort :$direction />
+                        <x-dev.sort-header column="breaks" label="Breaks" align="right" :$sort :$direction />
                         <x-dev.sort-header column="status" label="Vimeo status" :$sort :$direction />
                         <x-dev.sort-header column="folder" label="Folder" :$sort :$direction />
                         <x-dev.sort-header column="vimeo_id" label="Vimeo ID" align="right" :$sort :$direction />
@@ -248,11 +248,11 @@
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                 @if ($asset->kind === MediaAssetKind::Content)
-                                    @php($podsDiffer = $podCounts->isMismatched($asset, $asset->creative_pods_count))
+                                    @php($breaksDiffer = $breakCounts->isMismatched($asset, $asset->creative_breaks_count))
                                     <a
-                                        href="{{ route('dev.creative-pods.index', ['asset' => $asset->id]) }}"
-                                        @class(['underline-offset-4 hover:underline', 'text-caution' => $podsDiffer, 'text-graphite-100' => ! $podsDiffer])
-                                    >{{ $asset->creative_pods_count }}{{ $podsDiffer ? ' · differs' : '' }}<span class="sr-only"> pods: mark pods for {{ $asset->title }}</span></a>
+                                        href="{{ route('dev.creative-breaks.index', ['asset' => $asset->id]) }}"
+                                        @class(['underline-offset-4 hover:underline', 'text-caution' => $breaksDiffer, 'text-graphite-100' => ! $breaksDiffer])
+                                    >{{ $asset->creative_breaks_count }}{{ $breaksDiffer ? ' · differs' : '' }}<span class="sr-only"> breaks: mark breaks for {{ $asset->title }}</span></a>
                                 @else
                                     <span class="text-graphite-400">—</span>
                                 @endif

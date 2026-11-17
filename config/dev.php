@@ -29,9 +29,9 @@ return [
             'issue' => 18,
         ],
         [
-            'label' => 'Creative pods',
-            'description' => 'Scrub each Content and mark where its Creative pods play.',
-            'route' => 'dev.creative-pods.index',
+            'label' => 'Creative breaks',
+            'description' => 'Scrub each Content and mark where its Creative breaks play.',
+            'route' => 'dev.creative-breaks.index',
             'issue' => 25,
         ],
         [
@@ -42,13 +42,13 @@ return [
         ],
         [
             'label' => 'Test cells',
-            'description' => 'Choose the Creatives for each pod position and the pause Creative.',
+            'description' => 'Choose the Creatives for each break position and the pause Creative.',
             'route' => 'dev.test-cells.index',
             'issue' => 30,
         ],
         [
             'label' => 'Preview',
-            'description' => 'Play a Content with a test cell\'s Creative pods and pause Creative.',
+            'description' => 'Play a Content with a test cell\'s Creative breaks and pause Creative.',
             'route' => 'dev.schedule-preview.index',
             'issue' => 33,
         ],

@@ -21,15 +21,15 @@ export function frameStepTarget(seconds, frames, frameRate) {
 }
 
 /**
- * Adds the pod-marking controls around an initialized player: time readout, nudges, frame steps, mark, jump and timeline ticks.
+ * Adds the break-marking controls around an initialized player: time readout, nudges, frame steps, mark, jump and timeline ticks.
  */
-export function initializeCreativePodMarker(root, player) {
+export function initializeCreativeBreakMarker(root, player) {
     const readout = root.querySelector('[data-current-time]');
     const markForm = root.querySelector('[data-mark-form]');
     const controls = root.querySelectorAll('[data-seek-by], [data-step-frames], [data-jump-to], [data-mark-form] button');
     const frameRate = Number.parseFloat(root.dataset.frameRate ?? '');
     const canStepFrames = Number.isFinite(frameRate) && frameRate > 0;
-    const podSeconds = [...root.querySelectorAll('[data-pod-seconds]')].map((pod) => Number(pod.dataset.podSeconds));
+    const breakSeconds = [...root.querySelectorAll('[data-break-seconds]')].map((creativeBreak) => Number(creativeBreak.dataset.breakSeconds));
 
     const seekTo = (seconds) => {
         const duration = player.duration();
@@ -60,11 +60,11 @@ export function initializeCreativePodMarker(root, player) {
             return;
         }
 
-        progress.querySelectorAll('[data-pod-tick]').forEach((tick) => tick.remove());
-        podSeconds.forEach((seconds) => {
+        progress.querySelectorAll('[data-break-tick]').forEach((tick) => tick.remove());
+        breakSeconds.forEach((seconds) => {
             const tick = document.createElement('div');
-            tick.dataset.podTick = '';
-            tick.className = 'creative-pod-tick';
+            tick.dataset.breakTick = '';
+            tick.className = 'creative-break-tick';
             tick.style.left = `${(seconds / duration) * 100}%`;
             progress.append(tick);
         });

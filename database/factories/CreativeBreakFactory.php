@@ -2,14 +2,14 @@
 
 namespace Database\Factories;
 
-use App\Models\CreativePod;
+use App\Models\CreativeBreak;
 use App\Models\MediaAsset;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<CreativePod>
+ * @extends Factory<CreativeBreak>
  */
-class CreativePodFactory extends Factory
+class CreativeBreakFactory extends Factory
 {
     /**
      * Define the model's default state.

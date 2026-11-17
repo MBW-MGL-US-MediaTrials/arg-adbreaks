@@ -7,8 +7,8 @@ namespace App\Actions;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
 use App\Support\SeedFiles;
+use App\Support\TestCellBreakCreativeCsv;
 use App\Support\TestCellCsv;
-use App\Support\TestCellPodCreativeCsv;
 use RuntimeException;
 
 /**
@@ -18,12 +18,12 @@ class SaveTestCell
 {
     public function __construct(
         private TestCellCsv $cellCsv,
-        private TestCellPodCreativeCsv $lineupCsv,
+        private TestCellBreakCreativeCsv $lineupCsv,
     ) {}
 
     /**
      * @param  array{key?: string, label: string, pause_creative_id: int}  $attributes  The key is only set when the test cell is created.
-     * @param  list<list<int>>  $lineup  Creative IDs in play order for each pod position, starting with position 1.
+     * @param  list<list<int>>  $lineup  Creative IDs in play order for each break position, starting with position 1.
      *
      * @throws RuntimeException When the database or the CSVs do not read back as saved.
      */
@@ -31,12 +31,12 @@ class SaveTestCell
     {
         return SeedFiles::transaction([$this->cellCsv->path(), $this->lineupCsv->path()], function () use ($cell, $attributes, $lineup): TestCell {
             $cell->fill($attributes)->save();
-            $cell->podCreatives()->delete();
+            $cell->breakCreatives()->delete();
 
             foreach ($lineup as $index => $creativeIds) {
                 foreach (array_values($creativeIds) as $order => $creativeId) {
-                    $cell->podCreatives()->create([
-                        'pod_position' => $index + 1,
+                    $cell->breakCreatives()->create([
+                        'break_position' => $index + 1,
                         'sort_order' => $order + 1,
                         'creative_id' => $creativeId,
                     ]);
@@ -46,8 +46,8 @@ class SaveTestCell
             $this->cellCsv->write();
             $this->lineupCsv->write();
 
-            $saved = $cell->podCreatives()->get()
-                ->groupBy('pod_position')
+            $saved = $cell->breakCreatives()->get()
+                ->groupBy('break_position')
                 ->map(fn ($rows): array => $rows->pluck('creative_id')->all())
                 ->values()
                 ->all();
@@ -66,7 +66,7 @@ class SaveTestCell
             }
 
             $rowsInFile = array_values(array_map(
-                fn (array $row): array => [$row['pod_position'], $row['sort_order'], $row['vimeo_video_id']],
+                fn (array $row): array => [$row['break_position'], $row['sort_order'], $row['vimeo_video_id']],
                 array_filter($this->lineupCsv->read(), fn (array $row): bool => $row['test_cell_key'] === $cell->key),
             ));
 

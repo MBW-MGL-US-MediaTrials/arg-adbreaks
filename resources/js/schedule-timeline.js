@@ -1,14 +1,14 @@
-import { formatTimecode } from './creative-pod-marker.js';
+import { formatTimecode } from './creative-break-marker.js';
 import { isCreativePlaying } from './creative-schedule.js';
 
 /** Width given to a Creative whose length is not known until it plays. */
 const UNKNOWN_CREATIVE_SECONDS = 15;
 
 /**
- * Lays the schedule out as one program: Content runs between pods, and each pod's Creatives sit between the Content either side.
+ * Lays the schedule out as one program: Content runs between breaks, and each break's Creatives sit between the Content either side.
  * Content segments carry their Content range; Creative segments carry the vroll id.
  */
-export function programSegments(pods, contentDurationSeconds, creativeLengths = {}) {
+export function programSegments(breaks, contentDurationSeconds, creativeLengths = {}) {
     const segments = [];
     let programTime = 0;
     let contentFrom = 0;
@@ -22,17 +22,17 @@ export function programSegments(pods, contentDurationSeconds, creativeLengths = 
         contentFrom = to;
     };
 
-    for (const pod of pods) {
-        addContent(Math.min(pod.at_seconds, contentDurationSeconds));
+    for (const creativeBreak of breaks) {
+        addContent(Math.min(creativeBreak.at_seconds, contentDurationSeconds));
 
-        pod.creatives.forEach((creative, index) => {
-            const id = `pod-${pod.position}-creative-${index + 1}`;
+        creativeBreak.creatives.forEach((creative, index) => {
+            const id = `break-${creativeBreak.position}-creative-${index + 1}`;
             const known = creativeLengths[id] ?? creative.duration_seconds;
             const length = known ?? UNKNOWN_CREATIVE_SECONDS;
 
             segments.push({
-                kind: 'creative', id, at: pod.at_seconds, start: programTime, length, lengthKnown: known !== null,
-                position: pod.position, order: index + 1, count: pod.creatives.length, title: creative.title,
+                kind: 'creative', id, at: creativeBreak.at_seconds, start: programTime, length, lengthKnown: known !== null,
+                position: creativeBreak.position, order: index + 1, count: creativeBreak.creatives.length, title: creative.title,
             });
             programTime += length;
         });
@@ -45,7 +45,7 @@ export function programSegments(pods, contentDurationSeconds, creativeLengths = 
 
 /**
  * Where Content time `seconds` falls in the program: the Content time plus every Creative already behind it. A Creative is
- * behind once it has finished (`finishedIds`) or its pod time has passed, so the playhead waits in front of a pod until it plays.
+ * behind once it has finished (`finishedIds`) or its break time has passed, so the playhead waits in front of a break until it plays.
  */
 export function programTimeForContent(segments, seconds, finishedIds = new Set()) {
     const creativesBehind = segments
@@ -56,7 +56,7 @@ export function programTimeForContent(segments, seconds, finishedIds = new Set()
 }
 
 /**
- * Draws the program timeline under the preview player and moves a playhead through it: Content, each pod's Creatives
+ * Draws the program timeline under the preview player and moves a playhead through it: Content, each break's Creatives
  * in order, and which ones played or were skipped. Rows in the schedule list with a matching [data-timeline-item] are
  * marked while their Creative plays.
  */
@@ -82,7 +82,7 @@ export function initializeScheduleTimeline(root, player, schedule) {
             return;
         }
 
-        layout = programSegments(schedule.pods, contentDuration, creativeLengths);
+        layout = programSegments(schedule.breaks, contentDuration, creativeLengths);
         track.querySelectorAll('[data-timeline-segment]').forEach((element) => element.remove());
 
         for (const segment of layout.segments) {
@@ -100,7 +100,7 @@ export function initializeScheduleTimeline(root, player, schedule) {
                 block.dataset.creativeId = segment.id;
                 block.dataset.state = creativeStates[segment.id] ?? 'upcoming';
                 block.dataset.lengthKnown = String(segment.lengthKnown);
-                block.title = `Pod ${segment.position}, Creative ${segment.order} of ${segment.count}: ${segment.title}`
+                block.title = `Break ${segment.position}, Creative ${segment.order} of ${segment.count}: ${segment.title}`
                     + (segment.lengthKnown ? ` (${formatTimecode(segment.length)})` : ' (length unknown until it plays)');
                 block.textContent = `P${segment.position}·${segment.order}`;
             }
@@ -146,7 +146,7 @@ export function initializeScheduleTimeline(root, player, schedule) {
         if (creativeMode && segment) {
             const elapsed = player.currentTime();
             programTime = segment.start + Math.min(elapsed, segment.length);
-            nowReadout.textContent = `Pod ${segment.position}, Creative ${segment.order} of ${segment.count} · ${formatTimecode(elapsed)}`;
+            nowReadout.textContent = `Break ${segment.position}, Creative ${segment.order} of ${segment.count} · ${formatTimecode(elapsed)}`;
         } else if (creativeMode) {
             programTime = programTimeForContent(layout.segments, lastContentTime, new Set(Object.keys(creativeStates)));
         } else {

@@ -7,10 +7,10 @@ namespace Tests\Feature\Seeders;
 use App\Models\MediaAsset;
 use App\Models\PauseCreative;
 use App\Models\TestCell;
-use App\Models\TestCellPodCreative;
+use App\Models\TestCellBreakCreative;
 use App\Support\PauseCreativeCsv;
+use App\Support\TestCellBreakCreativeCsv;
 use App\Support\TestCellCsv;
-use App\Support\TestCellPodCreativeCsv;
 use Database\Seeders\TestCellSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,18 +45,18 @@ class TestCellSeederTest extends TestCase
         $this->assertSame("key,label,image_file,fill_color\nfiller,\"Filler brand\",filler.png,#091125\n", File::get(app(PauseCreativeCsv::class)->path()));
         $this->assertSame("key,label,pause_creative_key\nA,Exposed,filler\ncontrol,Control,filler\n", File::get(app(TestCellCsv::class)->path()));
         $this->assertSame(
-            "test_cell_key,pod_position,sort_order,vimeo_video_id\nA,1,1,200\nA,1,2,100\ncontrol,1,1,100\ncontrol,2,1,100\ncontrol,2,2,100\n",
-            File::get(app(TestCellPodCreativeCsv::class)->path()),
+            "test_cell_key,break_position,sort_order,vimeo_video_id\nA,1,1,200\nA,1,2,100\ncontrol,1,1,100\ncontrol,2,1,100\ncontrol,2,2,100\n",
+            File::get(app(TestCellBreakCreativeCsv::class)->path()),
         );
     }
 
     public function test_missing_files_leave_test_cells_unchanged(): void
     {
-        $podCreative = TestCellPodCreative::factory()->create();
+        $breakCreative = TestCellBreakCreative::factory()->create();
 
         $this->seed(TestCellSeeder::class);
 
-        $this->assertModelExists($podCreative);
+        $this->assertModelExists($breakCreative);
     }
 
     /**
@@ -72,12 +72,12 @@ class TestCellSeederTest extends TestCase
             'cell key too long' => [TestCellCsv::FileName, [str_repeat('x', 33).',Long,filler'], 'line 2: key must be letters, digits, - and _, up to 32 characters.'],
             'duplicate cell key' => [TestCellCsv::FileName, ['A,One,filler', 'a,Two,filler'], 'line 3: key a is listed more than once.'],
             'unknown pause Creative' => [TestCellCsv::FileName, ['A,One,missing'], 'line 2: pause Creative missing is not in '.PauseCreativeCsv::FileName.'.'],
-            'position gap' => [TestCellPodCreativeCsv::FileName, ['A,1,1,300', 'A,3,1,300'], 'line 3: test cell A must continue pod 1 at sort_order 2 or start pod 2 at sort_order 1.'],
-            'sort order gap' => [TestCellPodCreativeCsv::FileName, ['A,1,2,300'], 'line 2: test cell A must start at pod_position 1, sort_order 1.'],
-            'rows split apart' => [TestCellPodCreativeCsv::FileName, ['A,1,1,300', 'B,1,1,300', 'A,2,1,300'], 'line 4: rows for test cell A must be listed together.'],
-            'unknown test cell' => [TestCellPodCreativeCsv::FileName, ['Z,1,1,300'], 'line 2: test cell Z is not in '.TestCellCsv::FileName.'.'],
-            'unknown video' => [TestCellPodCreativeCsv::FileName, ['A,1,1,999'], 'line 2: Vimeo video 999 is not in the catalog.'],
-            'Content, not Creative' => [TestCellPodCreativeCsv::FileName, ['A,1,1,400'], 'line 2: Vimeo video 400 is not Creative.'],
+            'position gap' => [TestCellBreakCreativeCsv::FileName, ['A,1,1,300', 'A,3,1,300'], 'line 3: test cell A must continue break 1 at sort_order 2 or start break 2 at sort_order 1.'],
+            'sort order gap' => [TestCellBreakCreativeCsv::FileName, ['A,1,2,300'], 'line 2: test cell A must start at break_position 1, sort_order 1.'],
+            'rows split apart' => [TestCellBreakCreativeCsv::FileName, ['A,1,1,300', 'B,1,1,300', 'A,2,1,300'], 'line 4: rows for test cell A must be listed together.'],
+            'unknown test cell' => [TestCellBreakCreativeCsv::FileName, ['Z,1,1,300'], 'line 2: test cell Z is not in '.TestCellCsv::FileName.'.'],
+            'unknown video' => [TestCellBreakCreativeCsv::FileName, ['A,1,1,999'], 'line 2: Vimeo video 999 is not in the catalog.'],
+            'Content, not Creative' => [TestCellBreakCreativeCsv::FileName, ['A,1,1,400'], 'line 2: Vimeo video 400 is not Creative.'],
         ];
     }
 
@@ -89,15 +89,15 @@ class TestCellSeederTest extends TestCase
     {
         MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
         MediaAsset::factory()->content()->create(['vimeo_video_id' => 400]);
-        $existing = TestCellPodCreative::factory()->create();
+        $existing = TestCellBreakCreative::factory()->create();
         $this->putImage('filler.png');
         $this->writeCsv(PauseCreativeCsv::FileName, PauseCreativeCsv::Columns, ['filler,Filler,filler.png,#000000']);
         $this->writeCsv(TestCellCsv::FileName, TestCellCsv::Columns, ['A,One,filler', 'B,Two,filler']);
-        $this->writeCsv(TestCellPodCreativeCsv::FileName, TestCellPodCreativeCsv::Columns, []);
+        $this->writeCsv(TestCellBreakCreativeCsv::FileName, TestCellBreakCreativeCsv::Columns, []);
         $columns = [
             PauseCreativeCsv::FileName => PauseCreativeCsv::Columns,
             TestCellCsv::FileName => TestCellCsv::Columns,
-            TestCellPodCreativeCsv::FileName => TestCellPodCreativeCsv::Columns,
+            TestCellBreakCreativeCsv::FileName => TestCellBreakCreativeCsv::Columns,
         ][$fileName];
         $this->writeCsv($fileName, $columns, $rows);
 
@@ -112,16 +112,16 @@ class TestCellSeederTest extends TestCase
         $this->assertDatabaseCount('test_cells', 1);
     }
 
-    public function test_a_pod_position_cannot_hold_two_creatives_at_the_same_sort_order(): void
+    public function test_a_break_position_cannot_hold_two_creatives_at_the_same_sort_order(): void
     {
-        $podCreative = TestCellPodCreative::factory()->create();
+        $breakCreative = TestCellBreakCreative::factory()->create();
 
         $this->expectException(QueryException::class);
 
-        TestCellPodCreative::factory()->create([
-            'test_cell_id' => $podCreative->test_cell_id,
-            'pod_position' => $podCreative->pod_position,
-            'sort_order' => $podCreative->sort_order,
+        TestCellBreakCreative::factory()->create([
+            'test_cell_id' => $breakCreative->test_cell_id,
+            'break_position' => $breakCreative->break_position,
+            'sort_order' => $breakCreative->sort_order,
         ]);
     }
 
@@ -141,8 +141,8 @@ class TestCellSeederTest extends TestCase
     {
         foreach ($positions as $position => $creatives) {
             foreach ($creatives as $index => $creative) {
-                TestCellPodCreative::factory()->for($cell)->create([
-                    'pod_position' => $position,
+                TestCellBreakCreative::factory()->for($cell)->create([
+                    'break_position' => $position,
                     'sort_order' => $index + 1,
                     'creative_id' => $creative->id,
                 ]);
@@ -156,14 +156,14 @@ class TestCellSeederTest extends TestCase
     private function snapshot(): array
     {
         return TestCell::query()
-            ->with(['pauseCreative', 'podCreatives.creative'])
+            ->with(['pauseCreative', 'breakCreatives.creative'])
             ->orderBy('key')
             ->get()
             ->map(fn (TestCell $cell): array => [
                 $cell->key,
                 $cell->label,
                 $cell->pauseCreative->key,
-                $cell->podCreatives->map(fn (TestCellPodCreative $row): array => [$row->pod_position, $row->sort_order, $row->creative->vimeo_video_id])->all(),
+                $cell->breakCreatives->map(fn (TestCellBreakCreative $row): array => [$row->break_position, $row->sort_order, $row->creative->vimeo_video_id])->all(),
             ])
             ->all();
     }
@@ -172,7 +172,7 @@ class TestCellSeederTest extends TestCase
     {
         app(PauseCreativeCsv::class)->write();
         app(TestCellCsv::class)->write();
-        app(TestCellPodCreativeCsv::class)->write();
+        app(TestCellBreakCreativeCsv::class)->write();
     }
 
     private function putImage(string $fileName): void

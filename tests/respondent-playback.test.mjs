@@ -74,7 +74,7 @@ test('respondent playback samples speed changes once without sending an unsuppor
                 '[data-save-status]': { hidden: true },
                 '[data-retry-save]': { hidden: true, addEventListener() {} },
                 '[data-continue]': button,
-                '[data-creative-schedule]': { textContent: '{"pods":[],"pause_creative":null}' },
+                '[data-creative-schedule]': { textContent: '{"breaks":[],"pause_creative":null}' },
             }[selector] ?? null;
         },
     };

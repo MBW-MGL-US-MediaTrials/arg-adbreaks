@@ -28,25 +28,25 @@ class SaveTestCellRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $pods = $this->input('pods');
+        $creativeBreaks = $this->input('breaks');
 
-        if (! is_array($pods)) {
+        if (! is_array($creativeBreaks)) {
             return;
         }
 
-        ksort($pods);
+        ksort($creativeBreaks);
         $positions = array_values(array_map(
             fn (mixed $creativeIds): mixed => is_array($creativeIds)
                 ? array_values(array_filter($creativeIds, fn (mixed $id): bool => $id !== null && $id !== ''))
                 : $creativeIds,
-            $pods,
+            $creativeBreaks,
         ));
 
         while ($positions !== [] && end($positions) === []) {
             array_pop($positions);
         }
 
-        $this->merge(['pods' => $positions]);
+        $this->merge(['breaks' => $positions]);
     }
 
     /**
@@ -60,9 +60,9 @@ class SaveTestCellRequest extends FormRequest
             ...$isNew ? ['key' => ['required', 'string', 'regex:'.SetupKey::Pattern]] : [],
             'label' => ['required', 'string', 'max:255'],
             'pause_creative_id' => ['required', 'integer', Rule::exists('pause_creatives', 'id')],
-            'pods' => ['required', 'array', 'list'],
-            'pods.*' => ['required', 'array', 'list'],
-            'pods.*.*' => ['integer', Rule::exists('media_assets', 'id')->where('kind', MediaAssetKind::Creative->value)],
+            'breaks' => ['required', 'array', 'list'],
+            'breaks.*' => ['required', 'array', 'list'],
+            'breaks.*.*' => ['integer', Rule::exists('media_assets', 'id')->where('kind', MediaAssetKind::Creative->value)],
         ];
     }
 
@@ -74,10 +74,10 @@ class SaveTestCellRequest extends FormRequest
         return [
             'key.regex' => 'Use '.SetupKey::Rule.'.',
             'pause_creative_id.required' => 'Choose a pause Creative. Control cells use a filler from another brand.',
-            'pods.required' => 'Add at least one Creative to position 1.',
-            'pods.*.required' => 'Position :position needs at least one Creative. Control cells use filler.',
-            'pods.*.*.integer' => 'Choose a Creative from the list for position :position.',
-            'pods.*.*.exists' => 'Choose a Creative from the list for position :position.',
+            'breaks.required' => 'Add at least one Creative to position 1.',
+            'breaks.*.required' => 'Position :position needs at least one Creative. Control cells use filler.',
+            'breaks.*.*.integer' => 'Choose a Creative from the list for position :position.',
+            'breaks.*.*.exists' => 'Choose a Creative from the list for position :position.',
         ];
     }
 
@@ -112,13 +112,13 @@ class SaveTestCellRequest extends FormRequest
     }
 
     /**
-     * @return list<list<int>> Creative IDs in play order for each pod position, starting with position 1.
+     * @return list<list<int>> Creative IDs in play order for each break position, starting with position 1.
      */
     public function lineup(): array
     {
         return array_map(
             fn (array $creativeIds): array => array_map(intval(...), $creativeIds),
-            $this->validated('pods'),
+            $this->validated('breaks'),
         );
     }
 }

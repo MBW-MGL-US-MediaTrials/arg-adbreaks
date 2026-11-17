@@ -10,7 +10,7 @@ use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Models\PauseCreative;
 use App\Models\TestCell;
-use App\Support\ContentPodCounts;
+use App\Support\ContentBreakCounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,7 +23,7 @@ class TestCellController extends Controller
     public function index(Request $request): View
     {
         $cells = TestCell::query()
-            ->with(['pauseCreative', 'podCreatives'])
+            ->with(['pauseCreative', 'breakCreatives'])
             ->orderBy('key')
             ->get();
 
@@ -38,13 +38,13 @@ class TestCellController extends Controller
             abort_if($selectedCell === null, 404);
         }
 
-        $podCounts = ContentPodCounts::forActiveContent();
+        $breakCounts = ContentBreakCounts::forActiveContent();
 
         return view('dev.test-cells.index', [
             'cells' => $cells,
             'selectedCell' => $selectedCell,
             'isEditing' => $isNew || $selectedCell !== null,
-            'expectedPositions' => $podCounts->expected(),
+            'expectedPositions' => $breakCounts->expected(),
             'creatives' => MediaAsset::query()
                 ->where('kind', MediaAssetKind::Creative->value)
                 ->orderBy('title')

@@ -186,7 +186,7 @@ playback-link refresh during seeding.
 
 Approved setup belongs in committed seeders and their data files, not only in
 a developer's database. This includes catalog identities and durable metadata,
-display titles, Creative pod timestamps, and test-cell Creative assignments.
+display titles, Creative break timestamps, and test-cell Creative assignments.
 See [decision 0005](docs/decisions/0005-reproducible-study-setup.md) for the
 required save, review, and restore workflow.
 
@@ -220,13 +220,13 @@ by Vimeo video ID and stopping with the file name and line number on a malformed
 row. Tests write to a temporary copy (see `tests/TestCase.php`), never the
 committed file. Its `frame_rate` column is the highest frame rate Vimeo reports
 across the video's MP4 renditions (lower renditions are often encoded at a lower
-rate); `/dev/creative-pods` uses it to step one frame at a time.
+rate); `/dev/creative-breaks` uses it to step one frame at a time.
 
-Creative pod positions follow in `020_creative_pods.csv`: one row per pod with
+Creative break positions follow in `020_creative_breaks.csv`: one row per break with
 the Content's Vimeo video ID, position (1..n) and `at_seconds` (millisecond
-precision). `CreativePodSeeder` makes the table match the file exactly, and
+precision). `CreativeBreakSeeder` makes the table match the file exactly, and
 rejects rows for unknown or non-Content videos, gaps in positions, times that do
-not increase, and times at or past the end of the video. The `/dev/creative-pods`
+not increase, and times at or past the end of the video. The `/dev/creative-breaks`
 page writes this file and the database together on every mark, edit, or delete,
 then reads both back and reports an error if either differs.
 

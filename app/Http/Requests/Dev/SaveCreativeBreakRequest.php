@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Dev;
 
-use App\Models\CreativePod;
+use App\Models\CreativeBreak;
 use App\Models\MediaAsset;
 use App\Support\Timecode;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -10,9 +10,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 /**
- * Validates one pod time when marking a new pod or editing an existing one.
+ * Validates one break time when marking a new break or editing an existing one.
  */
-class SaveCreativePodRequest extends FormRequest
+class SaveCreativeBreakRequest extends FormRequest
 {
     /**
      * /dev has no sign-in while it runs only locally (decision 0003).
@@ -23,17 +23,17 @@ class SaveCreativePodRequest extends FormRequest
     }
 
     /**
-     * Each pod row is its own edit form, so its errors go to a bag named for the pod.
+     * Each break row is its own edit form, so its errors go to a bag named for the break.
      */
     protected function prepareForValidation(): void
     {
-        $pod = $this->route('creativePod');
-        $this->errorBag = $pod instanceof CreativePod ? self::errorBagFor($pod) : 'mark';
+        $creativeBreak = $this->route('creativeBreak');
+        $this->errorBag = $creativeBreak instanceof CreativeBreak ? self::errorBagFor($creativeBreak) : 'mark';
     }
 
-    public static function errorBagFor(CreativePod $pod): string
+    public static function errorBagFor(CreativeBreak $creativeBreak): string
     {
-        return "pod{$pod->id}";
+        return "break{$creativeBreak->id}";
     }
 
     /**
@@ -70,19 +70,19 @@ class SaveCreativePodRequest extends FormRequest
                 $content = $this->route('mediaAsset');
 
                 if ($content->duration_seconds !== null && $milliseconds >= Timecode::fromSeconds($content->duration_seconds)) {
-                    $validator->errors()->add('time', 'The pod must be before the end of the Content ('.Timecode::format(Timecode::fromSeconds($content->duration_seconds)).').');
+                    $validator->errors()->add('time', 'The break must be before the end of the Content ('.Timecode::format(Timecode::fromSeconds($content->duration_seconds)).').');
 
                     return;
                 }
 
-                $editing = $this->route('creativePod');
-                $clash = $content->creativePods()
-                    ->when($editing instanceof CreativePod, fn ($query) => $query->whereKeyNot($editing->getKey()))
+                $editing = $this->route('creativeBreak');
+                $clash = $content->creativeBreaks()
+                    ->when($editing instanceof CreativeBreak, fn ($query) => $query->whereKeyNot($editing->getKey()))
                     ->get()
-                    ->first(fn (CreativePod $pod): bool => Timecode::fromSeconds($pod->at_seconds) === $milliseconds);
+                    ->first(fn (CreativeBreak $creativeBreak): bool => Timecode::fromSeconds($creativeBreak->at_seconds) === $milliseconds);
 
                 if ($clash !== null) {
-                    $validator->errors()->add('time', "Pod {$clash->position} is already at ".Timecode::format($milliseconds).'.');
+                    $validator->errors()->add('time', "Break {$clash->position} is already at ".Timecode::format($milliseconds).'.');
                 }
             },
         ];

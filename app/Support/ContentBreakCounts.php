@@ -9,12 +9,12 @@ use App\Models\MediaAsset;
 use Illuminate\Support\Collection;
 
 /**
- * Every active Content must have the same number of Creative pods for test cells to apply (decision 0001).
+ * Every active Content must have the same number of Creative breaks for test cells to apply (decision 0001).
  */
-final readonly class ContentPodCounts
+final readonly class ContentBreakCounts
 {
     /**
-     * @param  Collection<int, int>  $countsByAssetId  Pod counts for active Content, keyed by media asset ID.
+     * @param  Collection<int, int>  $countsByAssetId  Break counts for active Content, keyed by media asset ID.
      */
     public function __construct(private Collection $countsByAssetId) {}
 
@@ -24,14 +24,14 @@ final readonly class ContentPodCounts
             MediaAsset::query()
                 ->where('kind', MediaAssetKind::Content->value)
                 ->where('is_active', true)
-                ->withCount('creativePods')
-                ->pluck('creative_pods_count', 'id')
+                ->withCount('creativeBreaks')
+                ->pluck('creative_breaks_count', 'id')
                 ->map(fn (mixed $count): int => (int) $count),
         );
     }
 
     /**
-     * The study's pod count: the count most active Content shares, or null when there is no Content or no single most common count.
+     * The study's break count: the count most active Content shares, or null when there is no Content or no single most common count.
      */
     public function expected(): ?int
     {
@@ -50,19 +50,19 @@ final readonly class ContentPodCounts
     }
 
     /**
-     * Whether an active Content's pod count differs from the study's. Inactive Content is never flagged.
+     * Whether an active Content's break count differs from the study's. Inactive Content is never flagged.
      */
-    public function isMismatched(MediaAsset $content, int $podCount): bool
+    public function isMismatched(MediaAsset $content, int $breakCount): bool
     {
         if ($this->isConsistent() || ! $this->countsByAssetId->has($content->id)) {
             return false;
         }
 
-        return $podCount !== $this->expected();
+        return $breakCount !== $this->expected();
     }
 
     /**
-     * @return Collection<int, int> Number of active Content for each pod count, keyed by pod count, ascending.
+     * @return Collection<int, int> Number of active Content for each break count, keyed by break count, ascending.
      */
     public function tally(): Collection
     {

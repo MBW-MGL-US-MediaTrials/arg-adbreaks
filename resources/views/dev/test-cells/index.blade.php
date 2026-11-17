@@ -5,10 +5,10 @@
     $primaryButton = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950';
     $secondaryButton = 'min-h-9 rounded border border-graphite-700 px-3 text-sm text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800';
 
-    if ($errors->any() && is_array(old('pods'))) {
-        $lineup = array_values(array_map(fn ($ids) => is_array($ids) ? array_values($ids) : [], old('pods')));
+    if ($errors->any() && is_array(old('breaks'))) {
+        $lineup = array_values(array_map(fn ($ids) => is_array($ids) ? array_values($ids) : [], old('breaks')));
     } elseif ($selectedCell) {
-        $lineup = $selectedCell->podCreatives->groupBy('pod_position')->map(fn ($rows) => $rows->pluck('creative_id')->all())->values()->all();
+        $lineup = $selectedCell->breakCreatives->groupBy('break_position')->map(fn ($rows) => $rows->pluck('creative_id')->all())->values()->all();
     } else {
         $lineup = array_fill(0, $expectedPositions ?? 1, []);
     }
@@ -24,9 +24,9 @@
 
 <x-dev.layout title="Test cells">
     <p class="max-w-[72ch] text-graphite-400">
-        The survey assigns each participant a test cell by its key. A cell sets the Creatives that play at each pod position, in order,
+        The survey assigns each participant a test cell by its key. A cell sets the Creatives that play at each break position, in order,
         and the pause Creative. Every save updates the database, <code class="text-graphite-100">040_test_cells.csv</code>, and
-        <code class="text-graphite-100">050_test_cell_pod_creatives.csv</code>; commit them to keep the change.
+        <code class="text-graphite-100">050_test_cell_break_creatives.csv</code>; commit them to keep the change.
     </p>
 
     @if (session('status'))
@@ -46,7 +46,7 @@
                 <ul class="grid gap-px bg-graphite-700">
                     @foreach ($cells as $cell)
                         @php
-                            $positionCount = $cell->podCreatives->unique('pod_position')->count();
+                            $positionCount = $cell->breakCreatives->unique('break_position')->count();
                             $differs = $expectedPositions !== null && $positionCount !== $expectedPositions;
                             $isSelected = $selectedCell?->is($cell);
                         @endphp
@@ -87,7 +87,7 @@
                 <div class="flex flex-wrap items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
                     <h2 id="editor-heading" class="font-medium text-graphite-100">{{ $selectedCell ? $selectedCell->key : 'New test cell' }}</h2>
                     @if ($expectedPositions !== null)
-                        <p class="text-sm text-graphite-400 tabular-nums">Study Content has {{ $expectedPositions === 1 ? '1 pod' : "{$expectedPositions} pods" }}</p>
+                        <p class="text-sm text-graphite-400 tabular-nums">Study Content has {{ $expectedPositions === 1 ? '1 break' : "{$expectedPositions} breaks" }}</p>
                     @endif
                 </div>
 
@@ -172,11 +172,11 @@
                     </div>
 
                     <p data-position-warning @if ($expectedPositions === null || count($lineup) === $expectedPositions) hidden @endif class="mx-4 mt-4 rounded border border-caution/60 bg-graphite-900 px-4 py-3 text-sm text-caution" role="status">
-                        This cell has <span data-position-count>{{ count($lineup) }}</span> positions, but study Content has {{ $expectedPositions }} pods. Positions without a pod in the Content never play.
+                        This cell has <span data-position-count>{{ count($lineup) }}</span> positions, but study Content has {{ $expectedPositions }} breaks. Positions without a break in the Content never play.
                     </p>
 
-                    @if ($errors->has('pods'))
-                        <p class="mx-4 mt-4 text-sm text-caution" role="alert">{{ $errors->first('pods') }}</p>
+                    @if ($errors->has('breaks'))
+                        <p class="mx-4 mt-4 text-sm text-caution" role="alert">{{ $errors->first('breaks') }}</p>
                     @endif
 
                     @if ($creatives->isEmpty())
@@ -189,12 +189,12 @@
                         @foreach ([...$lineup, []] as $position => $creativeIds)
                             @php
                                 $isSparePosition = $position === count($lineup);
-                                $positionError = $errors->first("pods.{$position}") ?: $errors->first("pods.{$position}.*");
+                                $positionError = $errors->first("breaks.{$position}") ?: $errors->first("breaks.{$position}.*");
                             @endphp
                             <li data-position @if ($isSparePosition) data-spare @endif class="bg-graphite-950 px-4 py-3">
-                                <div role="group" aria-labelledby="pod-{{ $position }}-label" data-position-group class="flex flex-col gap-2">
+                                <div role="group" aria-labelledby="break-{{ $position }}-label" data-position-group class="flex flex-col gap-2">
                                     <div class="flex flex-wrap items-baseline justify-between gap-2">
-                                        <span id="pod-{{ $position }}-label" data-position-label class="font-medium text-graphite-100">{{ $isSparePosition ? 'Add position '.($position + 1) : 'Position '.($position + 1) }}</span>
+                                        <span id="break-{{ $position }}-label" data-position-label class="font-medium text-graphite-100">{{ $isSparePosition ? 'Add position '.($position + 1) : 'Position '.($position + 1) }}</span>
                                         <span class="flex items-baseline gap-3">
                                             <span data-position-summary class="text-sm text-graphite-400 tabular-nums">{{ $isSparePosition ? '' : $positionSummary($creativeIds) }}</span>
                                             <button type="button" data-remove-position hidden class="min-h-9 rounded px-2.5 text-sm text-graphite-400 transition-colors duration-150 hover:bg-graphite-800 hover:text-caution">Remove position</button>

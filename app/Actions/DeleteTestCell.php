@@ -6,8 +6,8 @@ namespace App\Actions;
 
 use App\Models\TestCell;
 use App\Support\SeedFiles;
+use App\Support\TestCellBreakCreativeCsv;
 use App\Support\TestCellCsv;
-use App\Support\TestCellPodCreativeCsv;
 use RuntimeException;
 
 /**
@@ -17,7 +17,7 @@ class DeleteTestCell
 {
     public function __construct(
         private TestCellCsv $cellCsv,
-        private TestCellPodCreativeCsv $lineupCsv,
+        private TestCellBreakCreativeCsv $lineupCsv,
     ) {}
 
     /**

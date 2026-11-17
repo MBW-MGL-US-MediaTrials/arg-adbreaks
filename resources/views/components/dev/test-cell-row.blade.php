@@ -3,7 +3,7 @@
 @php
     use App\Support\Timecode;
 
-    $selectId = "pod-{$position}-creative-{$order}";
+    $selectId = "break-{$position}-creative-{$order}";
 @endphp
 
 <li data-lineup-row @if ($spare) data-spare @endif class="flex items-center gap-2">
@@ -11,7 +11,7 @@
     <label for="{{ $selectId }}" data-row-label class="sr-only">{{ $spare ? 'Add a Creative to position '.($position + 1) : 'Creative '.($order + 1).' in position '.($position + 1) }}</label>
     <select
         id="{{ $selectId }}"
-        name="pods[{{ $position }}][]"
+        name="breaks[{{ $position }}][]"
         data-row-select
         class="min-h-10 min-w-0 flex-1 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40"
     >

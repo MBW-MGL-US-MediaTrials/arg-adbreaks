@@ -2,24 +2,24 @@
 
 namespace App\Models;
 
-use Database\Factories\TestCellPodCreativeFactory;
+use Database\Factories\TestCellBreakCreativeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One Creative in a test cell's ordered lineup for a pod position.
+ * One Creative in a test cell's ordered lineup for a break position.
  */
 #[Fillable([
     'test_cell_id',
-    'pod_position',
+    'break_position',
     'sort_order',
     'creative_id',
 ])]
-class TestCellPodCreative extends Model
+class TestCellBreakCreative extends Model
 {
-    /** @use HasFactory<TestCellPodCreativeFactory> */
+    /** @use HasFactory<TestCellBreakCreativeFactory> */
     use HasFactory;
 
     /**
@@ -44,7 +44,7 @@ class TestCellPodCreative extends Model
     protected function casts(): array
     {
         return [
-            'pod_position' => 'integer',
+            'break_position' => 'integer',
             'sort_order' => 'integer',
         ];
     }

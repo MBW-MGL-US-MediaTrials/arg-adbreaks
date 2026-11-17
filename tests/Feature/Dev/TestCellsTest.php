@@ -5,8 +5,8 @@ namespace Tests\Feature\Dev;
 use App\Models\MediaAsset;
 use App\Models\PauseCreative;
 use App\Models\TestCell;
+use App\Support\TestCellBreakCreativeCsv;
 use App\Support\TestCellCsv;
-use App\Support\TestCellPodCreativeCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,13 +27,13 @@ class TestCellsTest extends TestCase
             'key' => 'cell-a',
             'label' => 'Exposed',
             'pause_creative_id' => $pause->id,
-            'pods' => [[$second->id, $first->id], [$second->id]],
+            'breaks' => [[$second->id, $first->id], [$second->id]],
         ])->assertRedirect(route('dev.test-cells.index', ['cell' => TestCell::query()->sole()->id]));
 
         $cell = TestCell::query()->sole();
         $this->assertSame(
             [[1, 1, $second->id], [1, 2, $first->id], [2, 1, $second->id]],
-            $cell->podCreatives->map(fn ($row): array => [$row->pod_position, $row->sort_order, $row->creative_id])->all(),
+            $cell->breakCreatives->map(fn ($row): array => [$row->break_position, $row->sort_order, $row->creative_id])->all(),
         );
         $this->assertSame(
             [['line' => 2, 'key' => 'cell-a', 'label' => 'Exposed', 'pause_creative_key' => 'brand-a']],
@@ -41,7 +41,7 @@ class TestCellsTest extends TestCase
         );
         $this->assertSame(
             [['cell-a', 1, 1, 222], ['cell-a', 1, 2, 111], ['cell-a', 2, 1, 222]],
-            array_map(fn (array $row): array => [$row['test_cell_key'], $row['pod_position'], $row['sort_order'], $row['vimeo_video_id']], app(TestCellPodCreativeCsv::class)->read()),
+            array_map(fn (array $row): array => [$row['test_cell_key'], $row['break_position'], $row['sort_order'], $row['vimeo_video_id']], app(TestCellBreakCreativeCsv::class)->read()),
         );
     }
 
@@ -54,10 +54,10 @@ class TestCellsTest extends TestCase
             'key' => 'cell-a',
             'label' => 'Control',
             'pause_creative_id' => $pause->id,
-            'pods' => [[$creative->id, ''], [''], ['']],
+            'breaks' => [[$creative->id, ''], [''], ['']],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame([[1, 1]], TestCell::query()->sole()->podCreatives->map(fn ($row): array => [$row->pod_position, $row->sort_order])->all());
+        $this->assertSame([[1, 1]], TestCell::query()->sole()->breakCreatives->map(fn ($row): array => [$row->break_position, $row->sort_order])->all());
     }
 
     public function test_an_inactive_creative_is_labelled_in_the_editor_and_can_still_be_saved(): void
@@ -74,10 +74,10 @@ class TestCellsTest extends TestCase
             'key' => 'cell-a',
             'label' => 'Control',
             'pause_creative_id' => $pause->id,
-            'pods' => [[$creative->id]],
+            'breaks' => [[$creative->id]],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame($creative->id, TestCell::query()->sole()->podCreatives->sole()->creative_id);
+        $this->assertSame($creative->id, TestCell::query()->sole()->breakCreatives->sole()->creative_id);
     }
 
     /**
@@ -92,14 +92,14 @@ class TestCellsTest extends TestCase
         $content = MediaAsset::factory()->content()->create();
 
         $replacements = ['creative' => $creative->id, 'content' => $content->id];
-        $pods = array_map(fn (array $ids): array => array_map(fn (string $id): int|string => $replacements[$id] ?? $id, $ids), $input['pods'] ?? [['creative']]);
+        $creativeBreaks = array_map(fn (array $ids): array => array_map(fn (string $id): int|string => $replacements[$id] ?? $id, $ids), $input['breaks'] ?? [['creative']]);
 
         $this->post(route('dev.test-cells.store'), [
             'key' => 'cell-b',
             'label' => 'Exposed',
             'pause_creative_id' => $pause->id,
             ...$input,
-            'pods' => $pods,
+            'breaks' => $creativeBreaks,
         ])->assertSessionHasErrors($message === null ? $field : [$field => $message]);
 
         $this->assertDatabaseCount('test_cells', 1);
@@ -115,9 +115,9 @@ class TestCellsTest extends TestCase
             'key with a blocked word' => [['key' => 'ads-cell'], 'key'],
             'key with a space' => [['key' => 'cell b'], 'key'],
             'missing pause Creative' => [['pause_creative_id' => ''], 'pause_creative_id'],
-            'no Creatives at all' => [['pods' => [['']]], 'pods'],
-            'empty position between filled ones' => [['pods' => [['creative'], [''], ['creative']]], 'pods.1', 'Position 2 needs at least one Creative. Control cells use filler.'],
-            'Content in place of a Creative' => [['pods' => [['creative'], ['creative', 'content']]], 'pods.1.1', 'Choose a Creative from the list for position 2.'],
+            'no Creatives at all' => [['breaks' => [['']]], 'breaks'],
+            'empty position between filled ones' => [['breaks' => [['creative'], [''], ['creative']]], 'breaks.1', 'Position 2 needs at least one Creative. Control cells use filler.'],
+            'Content in place of a Creative' => [['breaks' => [['creative'], ['creative', 'content']]], 'breaks.1.1', 'Choose a Creative from the list for position 2.'],
         ];
     }
 
@@ -125,21 +125,21 @@ class TestCellsTest extends TestCase
     {
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
         $kept = MediaAsset::factory()->creative()->create();
-        $cell->podCreatives()->create(['pod_position' => 1, 'sort_order' => 1, 'creative_id' => MediaAsset::factory()->creative()->create()->id]);
-        $cell->podCreatives()->create(['pod_position' => 2, 'sort_order' => 1, 'creative_id' => $kept->id]);
+        $cell->breakCreatives()->create(['break_position' => 1, 'sort_order' => 1, 'creative_id' => MediaAsset::factory()->creative()->create()->id]);
+        $cell->breakCreatives()->create(['break_position' => 2, 'sort_order' => 1, 'creative_id' => $kept->id]);
         $pause = PauseCreative::factory()->create();
 
         $this->put(route('dev.test-cells.update', $cell), [
             'key' => 'renamed',
             'label' => 'Revised',
             'pause_creative_id' => $pause->id,
-            'pods' => [[$kept->id]],
+            'breaks' => [[$kept->id]],
         ])->assertRedirect(route('dev.test-cells.index', ['cell' => $cell->id]));
 
         $cell->refresh();
         $this->assertSame(['cell-a', 'Revised', $pause->id], [$cell->key, $cell->label, $cell->pause_creative_id]);
-        $this->assertSame([[1, 1, $kept->id]], $cell->podCreatives->map(fn ($row): array => [$row->pod_position, $row->sort_order, $row->creative_id])->all());
-        $this->assertCount(1, app(TestCellPodCreativeCsv::class)->read());
+        $this->assertSame([[1, 1, $kept->id]], $cell->breakCreatives->map(fn ($row): array => [$row->break_position, $row->sort_order, $row->creative_id])->all());
+        $this->assertCount(1, app(TestCellBreakCreativeCsv::class)->read());
     }
 
     public function test_a_save_that_fails_after_writing_the_cell_csv_restores_it(): void
@@ -147,15 +147,15 @@ class TestCellsTest extends TestCase
         $pause = PauseCreative::factory()->create();
         $creative = MediaAsset::factory()->creative()->create();
         $cell = TestCell::factory()->for($pause)->create(['key' => 'cell-a', 'label' => 'Original']);
-        $cell->podCreatives()->create(['pod_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
+        $cell->breakCreatives()->create(['break_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
         app(TestCellCsv::class)->write();
         $savedCellCsv = File::get(app(TestCellCsv::class)->path());
-        $this->partialMock(TestCellPodCreativeCsv::class)->shouldReceive('write')->andThrow(new RuntimeException('Disk full.'));
+        $this->partialMock(TestCellBreakCreativeCsv::class)->shouldReceive('write')->andThrow(new RuntimeException('Disk full.'));
 
         $this->put(route('dev.test-cells.update', $cell), [
             'label' => 'Revised',
             'pause_creative_id' => $pause->id,
-            'pods' => [[$creative->id]],
+            'breaks' => [[$creative->id]],
         ])->assertServerError();
 
         $this->assertSame('Original', $cell->refresh()->label);
@@ -165,33 +165,33 @@ class TestCellsTest extends TestCase
     public function test_deleting_a_test_cell_removes_it_and_its_lineup_from_the_csvs(): void
     {
         $cell = TestCell::factory()->create();
-        $cell->podCreatives()->create(['pod_position' => 1, 'sort_order' => 1, 'creative_id' => MediaAsset::factory()->creative()->create()->id]);
+        $cell->breakCreatives()->create(['break_position' => 1, 'sort_order' => 1, 'creative_id' => MediaAsset::factory()->creative()->create()->id]);
 
         $this->delete(route('dev.test-cells.destroy', $cell))->assertRedirect(route('dev.test-cells.index'));
 
         $this->assertModelMissing($cell);
-        $this->assertDatabaseCount('test_cell_pod_creatives', 0);
+        $this->assertDatabaseCount('test_cell_break_creatives', 0);
         $this->assertSame([], app(TestCellCsv::class)->read());
-        $this->assertSame([], app(TestCellPodCreativeCsv::class)->read());
+        $this->assertSame([], app(TestCellBreakCreativeCsv::class)->read());
     }
 
-    public function test_page_flags_a_test_cell_whose_positions_differ_from_the_study_pod_count(): void
+    public function test_page_flags_a_test_cell_whose_positions_differ_from_the_study_break_count(): void
     {
         $content = MediaAsset::factory()->content()->create();
-        $content->creativePods()->createMany([['position' => 1, 'at_seconds' => '10.000'], ['position' => 2, 'at_seconds' => '20.000']]);
+        $content->creativeBreaks()->createMany([['position' => 1, 'at_seconds' => '10.000'], ['position' => 2, 'at_seconds' => '20.000']]);
         $creative = MediaAsset::factory()->creative()->create(['title' => 'Coffee']);
         $matching = TestCell::factory()->create(['key' => 'cell-a']);
         $short = TestCell::factory()->create(['key' => 'cell-b']);
 
         foreach ([1, 2] as $position) {
-            $matching->podCreatives()->create(['pod_position' => $position, 'sort_order' => 1, 'creative_id' => $creative->id]);
+            $matching->breakCreatives()->create(['break_position' => $position, 'sort_order' => 1, 'creative_id' => $creative->id]);
         }
-        $short->podCreatives()->create(['pod_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
+        $short->breakCreatives()->create(['break_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
 
         $this->get(route('dev.test-cells.index', ['cell' => $short->id]))
             ->assertOk()
             ->assertSeeInOrder(['cell-a', '2 positions', 'cell-b', '1 position · differs'])
-            ->assertSee('This cell has <span data-position-count>1</span> positions, but study Content has 2 pods.', false)
+            ->assertSee('This cell has <span data-position-count>1</span> positions, but study Content has 2 breaks.', false)
             ->assertSee('selected>Coffee ·', false);
     }
 

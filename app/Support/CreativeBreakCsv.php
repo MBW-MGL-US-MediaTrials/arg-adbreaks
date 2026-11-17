@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\CreativePod;
+use App\Models\CreativeBreak;
 use Closure;
 use RuntimeException;
 
 /**
- * The committed Creative pod positions for each Content, keyed by stable Vimeo video ID (decisions 0005 and 0006).
+ * The committed Creative break positions for each Content, keyed by stable Vimeo video ID (decisions 0005 and 0006).
  *
  * @extends SeedCsv<array{line: int, vimeo_video_id: int, position: int, at_seconds: string}>
  */
-class CreativePodCsv extends SeedCsv
+class CreativeBreakCsv extends SeedCsv
 {
-    public const string FileName = '020_creative_pods.csv';
+    public const string FileName = '020_creative_breaks.csv';
 
     public const array Columns = [
         'vimeo_video_id',
@@ -39,13 +39,13 @@ class CreativePodCsv extends SeedCsv
     public function write(): void
     {
         $this->writeRows(
-            CreativePod::query()
-                ->join('media_assets', 'media_assets.id', '=', 'creative_pods.media_asset_id')
+            CreativeBreak::query()
+                ->join('media_assets', 'media_assets.id', '=', 'creative_breaks.media_asset_id')
                 ->orderBy('media_assets.vimeo_video_id')
-                ->orderBy('creative_pods.position')
-                ->select('media_assets.vimeo_video_id', 'creative_pods.position', 'creative_pods.at_seconds')
+                ->orderBy('creative_breaks.position')
+                ->select('media_assets.vimeo_video_id', 'creative_breaks.position', 'creative_breaks.at_seconds')
                 ->lazy()
-                ->map(fn (CreativePod $pod): array => [$pod->vimeo_video_id, $pod->position, $pod->at_seconds]),
+                ->map(fn (CreativeBreak $creativeBreak): array => [$creativeBreak->vimeo_video_id, $creativeBreak->position, $creativeBreak->at_seconds]),
         );
     }
 
@@ -90,7 +90,7 @@ class CreativePodCsv extends SeedCsv
             }
 
             if (isset($previous[$videoId]) && $atMilliseconds <= $previous[$videoId]['at_milliseconds']) {
-                $fail("Vimeo video {$videoId} pod {$position} must be later than pod ".($position - 1).'.');
+                $fail("Vimeo video {$videoId} break {$position} must be later than break ".($position - 1).'.');
             }
 
             $currentVideoId = $videoId;

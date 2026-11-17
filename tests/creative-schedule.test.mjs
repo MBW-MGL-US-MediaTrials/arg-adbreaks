@@ -48,7 +48,7 @@ function pauseFixture(t, { play, mediaError = null } = {}) {
     return { listeners, player, overlay, events, failures, classes, controls };
 }
 
-test('pause Creative emits one show/hide pair when playback resumes and stays hidden during a pod', (t) => {
+test('pause Creative emits one show/hide pair when playback resumes and stays hidden during a break', (t) => {
     const { listeners, overlay, events, classes } = pauseFixture(t);
     listeners.get('pause')();
     assert.equal(overlay.hidden, false);

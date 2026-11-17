@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A research condition chosen by the survey: the Creatives for each pod position and one pause Creative (decision 0001).
+ * A research condition chosen by the survey: the Creatives for each break position and one pause Creative (decision 0001).
  */
 #[Fillable([
     'key',
@@ -31,12 +31,12 @@ class TestCell extends Model
     }
 
     /**
-     * @return HasMany<TestCellPodCreative, $this>
+     * @return HasMany<TestCellBreakCreative, $this>
      */
-    public function podCreatives(): HasMany
+    public function breakCreatives(): HasMany
     {
-        return $this->hasMany(TestCellPodCreative::class)
-            ->orderBy('pod_position')
+        return $this->hasMany(TestCellBreakCreative::class)
+            ->orderBy('break_position')
             ->orderBy('sort_order');
     }
 }
