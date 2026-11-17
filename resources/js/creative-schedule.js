@@ -59,23 +59,28 @@ function updatePauseCreativeFrame(player, overlay) {
 /**
  * Shows the pause Creative once the Content has stayed paused for `delaySeconds`, and hides it as soon as playback resumes or seeks.
  * `onCountdown` receives the seconds remaining, 0 when the image is showing, or null when no countdown is running.
+ * `onHide` fires once when a visible frame closes, including after a failed resume.
  * While it shows, the player's own controls are hidden and the frame's play button resumes the Content.
  * If resuming fails, the frame closes so the player's controls are back, and `onResumeFailed` receives a message to show.
  */
-export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {}, onResumeFailed = console.error }) {
+export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {}, onHide = () => {}, onResumeFailed = console.error }) {
     player.el().appendChild(overlay);
 
     let timer = null;
+    let stopped = false;
     const resume = overlay.querySelector('[data-pause-creative-resume]');
 
     resume?.addEventListener('click', () => {
+        if (stopped) {
+            return;
+        }
         Promise.resolve(player.play()).catch((error) => {
             // A later pause interrupts play() on purpose; that is not a failure.
-            if (error?.name === 'AbortError') {
+            if (stopped || error?.name === 'AbortError') {
                 return;
             }
 
-            stop();
+            hide();
 
             // Video.js reports media errors through its own error event.
             if (!player.error()) {
@@ -84,11 +89,15 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
         });
     });
 
-    const stop = () => {
+    const hide = () => {
         window.clearInterval(timer);
         timer = null;
+        const wasShowing = !overlay.hidden;
         overlay.hidden = true;
         player.removeClass('creative-pause-showing');
+        if (wasShowing) {
+            onHide();
+        }
         onCountdown(null);
     };
 
@@ -108,7 +117,10 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
     };
 
     const start = () => {
-        stop();
+        if (stopped) {
+            return;
+        }
+        hide();
 
         if (!player.paused() || player.ended() || player.seeking() || isCreativePlaying(player)) {
             return;
@@ -116,6 +128,9 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
 
         const startedAt = performance.now();
         const tick = () => {
+            if (stopped) {
+                return;
+            }
             const remaining = Math.max(0, delaySeconds - (performance.now() - startedAt) / 1000);
             onCountdown(remaining);
 
@@ -139,7 +154,17 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
             start();
         }
     });
-    player.on(['play', 'seeking', 'ended'], stop);
+    player.on(['play', 'seeking', 'ended'], hide);
+    player.on('vroll', (_event, data) => {
+        if (data.event === 'start') {
+            hide();
+        }
+    });
+    const stop = () => {
+        stopped = true;
+        hide();
+    };
+    player.on('dispose', stop);
 
     return { stop };
 }
@@ -150,8 +175,12 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
  */
 export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, onShow = () => {} }) {
     player.el().appendChild(prompt);
+    let stopped = false;
 
     const update = () => {
+        if (stopped) {
+            return;
+        }
         const shouldShow = !isSatisfied()
             && !player.paused()
             && !player.ended()
@@ -167,7 +196,13 @@ export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, 
 
     player.on(['timeupdate', 'play', 'pause', 'seeked', 'ended', 'vroll'], update);
 
-    return { update };
+    return {
+        update,
+        stop() {
+            stopped = true;
+            prompt.hidden = true;
+        },
+    };
 }
 
 /**
@@ -181,6 +216,8 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     const prompt = root.querySelector('[data-pause-prompt]');
     const status = root.querySelector('[data-player-error]');
     let pauseCreativeSeen = false;
+    let pauseCreative = null;
+    let pausePrompt = null;
 
     if (typeof player.vroll !== 'function') {
         throw new Error('The Nuevo vroll plugin did not load.');
@@ -197,7 +234,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     player.vroll(vrollCreatives(schedule.pods, { skipAfterSeconds }));
 
     if (overlay instanceof HTMLElement && schedule.pause_creative) {
-        initializePauseCreative(player, overlay, {
+        pauseCreative = initializePauseCreative(player, overlay, {
             delaySeconds: pauseDelaySeconds,
             onCountdown,
             onResumeFailed: (message) => {
@@ -214,14 +251,22 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
                 pauseCreativeSeen = true;
                 onEvent('pauseCreativeShown', schedule.pause_creative.key);
             },
+            onHide: () => onEvent('pauseCreativeHidden', schedule.pause_creative.key),
         });
 
         if (prompt instanceof HTMLElement && pausePromptAtSeconds !== null) {
-            initializePausePrompt(player, prompt, {
+            pausePrompt = initializePausePrompt(player, prompt, {
                 atSeconds: pausePromptAtSeconds,
                 isSatisfied: () => pauseCreativeSeen,
                 onShow: () => onEvent('pausePromptShown', null),
             });
         }
     }
+
+    return {
+        stop() {
+            pauseCreative?.stop();
+            pausePrompt?.stop();
+        },
+    };
 }

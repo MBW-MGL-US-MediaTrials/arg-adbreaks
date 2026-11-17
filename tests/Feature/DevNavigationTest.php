@@ -41,6 +41,18 @@ class DevNavigationTest extends TestCase
         $this->assertSame([], $missingRoutes);
     }
 
+    public function test_the_overview_does_not_render_an_empty_issue_link_for_a_shipped_tool_without_an_issue(): void
+    {
+        config(['dev.tools' => [
+            ['label' => 'Respondents', 'description' => 'Test survey APIs.', 'route' => 'dev.respondents.index', 'issue' => null],
+        ]]);
+
+        $this->get(route('dev.index'))
+            ->assertOk()
+            ->assertSee(route('dev.respondents.index'))
+            ->assertDontSee('href="'.config('dev.issues_url').'/"', false);
+    }
+
     public function test_navigation_links_shipped_tools_and_marks_the_current_one(): void
     {
         Route::get('/dev/catalog', fn () => view('dev.index'))->name('dev.catalog.index');

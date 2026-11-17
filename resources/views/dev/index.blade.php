@@ -36,10 +36,14 @@
                             'text-graphite-400' => blank($tool['route']),
                         ])>{{ filled($tool['route']) ? 'Available' : 'Planned' }}</td>
                         <td class="px-4 py-3 tabular-nums">
-                            <a
-                                href="{{ $issuesUrl }}/{{ $tool['issue'] }}"
-                                class="text-graphite-400 underline-offset-4 hover:text-graphite-100 hover:underline"
-                            >#{{ $tool['issue'] }}</a>
+                            @if (filled($tool['issue']))
+                                <a
+                                    href="{{ $issuesUrl }}/{{ $tool['issue'] }}"
+                                    class="text-graphite-400 underline-offset-4 hover:text-graphite-100 hover:underline"
+                                >#{{ $tool['issue'] }}</a>
+                            @else
+                                <span class="text-graphite-400">None</span>
+                            @endif
                         </td>
                     </tr>
                 @endforeach

@@ -45,6 +45,105 @@ Vite manifest contains the current fingerprinted file. Uploads do not start a
 build automatically. Commit the image and the updated seed CSV together; build
 outputs remain ignored. See [decision 0010](docs/decisions/0010-composed-pause-creative-and-vite-images.md).
 
+### Survey media-experience proof of concept
+
+Run `php artisan migrate` to add the runtime experience/event tables. No survey
+package or authentication dependency is required.
+
+**Local proof of concept only:** both survey APIs are unauthenticated by owner
+decision. Hiding survey calls from participants does not secure an endpoint.
+Restrict deployment until access control and privacy/retention safeguards are
+agreed. Keep IDs, runtime events, local databases and signed media URLs out of
+source control.
+
+For browser-based testing, use **Respondents** at `/dev/respondents`. Choose an
+active Content and a test cell, enter a synthetic respondent ID and optional
+list, then send the assignment. The tool shows a live payload preview and the
+last actual request, HTTP status and JSON response. **Open respondent watch
+page** opens the API's returned URL in a new tab; use Continue there to exercise
+the mock completion redirect and its stats call. Back in the dev tool, retrieve
+stats by respondent ID or pin the created experience. Empty setup, rejected
+assignments and network/non-JSON errors are displayed rather than simulated.
+Intake is never automatically retried, because each successful POST creates a
+new run.
+
+1. `POST /api/v1/media-experiences`, with JSON:
+
+   ```json
+   {
+     "id": "synthetic-person-001",
+     "list": "panel-a",
+     "test_cell": "test1",
+     "content": "1246723172"
+   }
+   ```
+
+   `list` is optional. `test_cell` is the stable setup key; `content` is the Vimeo
+   video ID (digit string or integer), not a local database ID. The assigned
+   combination must be playable and Content must be active. Unknown/invalid
+   assignments return `422`, with no experience created.
+
+   Returns `201` with exactly `experience` (the new ULID) and `watch_url`.
+   Redirect the browser to that URL. **Every POST creates a new experience**,
+   including repeated payloads; do not automatically retry intake unless a new
+   run is intended. Laravel stores the survey's assignment without randomizing.
+
+2. `GET /api/v1/pause-creative-stats?id=synthetic-person-001`, returning:
+
+   ```json
+   {
+     "pause_creative_appeared": true,
+     "pause_creative_visible_seconds": 4.25
+   }
+   ```
+
+   `id` selects the newest ULID for that globally scoped survey ID, regardless
+   of `list`. Before any appearance the values are `false` and `0`. Unknown IDs
+   return `404`. The optional alternative `?experience=<ULID>` pins one run;
+   supply exactly one lookup field. The mock thank-you page uses this alternative
+   to request the same endpoint without exposing the survey ID in the page.
+
+The watch page uses the shared Nuevo player and test-cell schedule. It and dev
+Preview share the composed pause Creative frame, including its Resume button.
+Hiding that frame records a telemetry event; a failed resume
+also restores the player controls and displays an error. Controls remain
+provisional, not the final participant control design.
+
+Continue appears after five seconds of wall-clock Content playback (not pauses,
+buffering, seeks or Creative playback), including at different playback speeds.
+Clicking it saves final telemetry before redirecting
+to `/respondent/<ULID>/thank-you`. That mock destination displays saved
+diagnostics and calls the stats API. There is no automatic completion redirect
+or external return URL yet. `/dev/preview` shows the same temporary timer.
+
+Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
+completions/skips/errors, pause Creative show/hide, fullscreen, focus, document
+visibility, player/viewport dimensions and player intersection ratio. Pause
+Creative exposure requires a loaded image, a visible document and some image
+area in the viewport. It is cumulative elapsed time, not area-weighted time.
+Hidden-tab and fully offscreen time do not count. Browser APIs cannot reliably
+detect another window covering the player or measure attention.
+
+Ordered event batches are acknowledged and retried without double-counting.
+Opening another watch page for the same experience invalidates the previous
+page's writes; reloads preserve acknowledged totals. A crash or forced browser
+termination can lose pending data. Client measurements are not fraud-resistant.
+Setup is resolved by stable identifiers at each page load, not frozen as a
+versioned schedule.
+
+Controls, the completion rule and five-second constant are provisional; per-cell
+Continue configuration and final study behavior remain open. See
+[decision 0010](docs/decisions/0010-media-experience-proof-of-concept.md).
+
+Focused checks:
+
+```sh
+php artisan test --compact tests/Feature/MediaExperienceTest.php tests/Feature/Dev/SchedulePreviewTest.php
+php artisan test --compact tests/Feature/Dev/RespondentToolTest.php tests/Feature/DevNavigationTest.php
+node --test tests/playback-clock.test.mjs tests/creative-schedule.test.mjs tests/respondent-playback.test.mjs tests/respondent-tool.test.mjs
+npm run build
+```
+
 ### Bootstrap administrator account
 
 The default seeder creates an administrator account for later use. Set

@@ -29,3 +29,9 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0008](0008-test-cell-rules-and-pause-creative-images.md) | Test cell rules and pause Creative images | Accepted | 2026-11-13 |
 | [0009](0009-creative-playback-and-pause-creative.md) | Creative playback and the pause Creative | Accepted | 2026-11-16 |
 | [0010](0010-composed-pause-creative-and-vite-images.md) | Composed pause Creative and Vite images | Accepted | 2026-11-16 |
+| [0010](0010-media-experience-proof-of-concept.md) | Survey APIs and the respondent playback proof of concept | Accepted | 2026-11-16 |
+
+Two parallel branches independently recorded `0010`. Both historical records
+and their file names are preserved; use the full title or file link to distinguish
+them until the record-ID workflow is clarified in
+[#56](https://github.com/MBW-MGL-US-MediaTrials/Netflix-BrandXContent-2026-Laravel/issues/56).

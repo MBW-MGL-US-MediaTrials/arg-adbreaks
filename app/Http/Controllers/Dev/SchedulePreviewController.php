@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
+use App\Support\PlaybackOptions;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -51,6 +52,7 @@ class SchedulePreviewController extends Controller
             'pauseDelaySeconds' => (float) ($options['pause_delay'] ?? 3),
             'pausePromptEnabled' => (bool) ($options['prompt'] ?? true),
             'pausePromptAtSeconds' => (float) ($options['prompt_at'] ?? 10),
+            'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
         ]);
     }
 }

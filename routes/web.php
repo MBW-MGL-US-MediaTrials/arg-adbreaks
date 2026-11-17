@@ -5,9 +5,12 @@ use App\Http\Controllers\Dev\CatalogSyncController;
 use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\PauseCreativeController;
+use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
+use App\Http\Controllers\Respondent\PlaybackEventController;
+use App\Http\Controllers\Respondent\WatchController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,6 +18,12 @@ Route::get('/', function () {
 });
 
 Route::get('/nuevo/license.js', NuevoLicenseController::class)->name('nuevo.license');
+
+Route::prefix('respondent/{experience}')->name('respondent.')->group(function (): void {
+    Route::get('/watch', [WatchController::class, 'show'])->name('watch');
+    Route::post('/events', [PlaybackEventController::class, 'store'])->name('events');
+    Route::get('/thank-you', [WatchController::class, 'thankYou'])->name('thank-you');
+});
 
 Route::prefix('dev')
     ->name('dev.')
@@ -61,4 +70,5 @@ Route::prefix('dev')
             });
 
         Route::get('/preview', [SchedulePreviewController::class, 'index'])->name('schedule-preview.index');
+        Route::get('/respondents', [RespondentController::class, 'index'])->name('respondents.index');
     });

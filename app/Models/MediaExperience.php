@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\MediaExperienceFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['survey_id', 'list', 'content_vimeo_id', 'test_cell_key'])]
+class MediaExperience extends Model
+{
+    /** @use HasFactory<MediaExperienceFactory> */
+    use HasFactory;
+
+    use HasUlids;
+
+    /** @return BelongsTo<MediaAsset, $this> */
+    public function content(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'content_vimeo_id', 'vimeo_video_id');
+    }
+
+    /** @return BelongsTo<TestCell, $this> */
+    public function testCell(): BelongsTo
+    {
+        return $this->belongsTo(TestCell::class, 'test_cell_key', 'key');
+    }
+
+    /** @return HasMany<PlaybackEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(PlaybackEvent::class);
+    }
+
+    /** @return array{pause_creative_appeared: bool, pause_creative_visible_seconds: float} */
+    public function pauseCreativeStats(): array
+    {
+        return [
+            'pause_creative_appeared' => $this->pause_creative_appeared,
+            'pause_creative_visible_seconds' => $this->pause_creative_visible_ms / 1000,
+        ];
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'last_sequence' => 'integer',
+            'page_elapsed_ms' => 'integer',
+            'page_content_ms' => 'integer',
+            'page_pause_visible_ms' => 'integer',
+            'content_watched_ms' => 'integer',
+            'pause_creative_visible_ms' => 'integer',
+            'pause_creative_appeared' => 'boolean',
+            'completed_at' => 'datetime',
+        ];
+    }
+}

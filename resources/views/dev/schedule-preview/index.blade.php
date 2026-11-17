@@ -12,7 +12,7 @@
     </x-slot:head>
 
     <p class="max-w-[72ch] text-graphite-400">
-        Play a Content with a test cell's Creative pods, pause Creative and pause prompt. The skip button and free scrubbing are for testing; participants won't see them.
+        Play a Content with a test cell's Creative pods, pause Creative and pause prompt. Controls, skipping and the five-second Continue requirement are provisional settings for testing.
     </p>
 
     @if ($contents->isEmpty() || $cells->isEmpty())
@@ -98,6 +98,7 @@
         @elseif ($schedule)
             <div
                 data-schedule-preview
+                data-continue-after-ms="{{ $continueAfterMs }}"
                 data-pause-delay="{{ $pauseDelaySeconds }}"
                 @if ($skipEnabled) data-skip-after="{{ $skipAfterSeconds }}" @endif
                 @if ($pausePromptEnabled) data-pause-prompt-at="{{ $pausePromptAtSeconds }}" @endif
@@ -147,6 +148,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-graphite-700 bg-graphite-900 px-4 py-3 text-sm">
+                        <p data-continue-countdown class="basis-full text-graphite-100 tabular-nums">Continue available after 5.0 s more Content playback.</p>
                         <p class="flex items-baseline gap-2">
                             <span class="text-graphite-400">Pause Creative</span>
                             <output data-pause-countdown aria-live="polite" class="font-medium text-graphite-100 tabular-nums">Pause the Content to start the countdown.</output>
