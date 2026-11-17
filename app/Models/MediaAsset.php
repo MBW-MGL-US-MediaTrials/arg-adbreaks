@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Vite;
 
 #[Fillable([
@@ -39,12 +40,25 @@ class MediaAsset extends Model
 
     /**
      * The Content's 2:3 portrait thumbnail, a Vite source asset committed with the seed data (decision 0010).
+     * Approved Content shows its assigned candidate (decision 0011); Content without a content_id keeps its own file.
      */
     public function thumbnailUrl(): ?string
     {
+        if ($this->content_id !== null) {
+            return $this->assignedThumbnail?->url();
+        }
+
         return $this->thumbnail_file === null
             ? null
             : Vite::asset('resources/images/content-thumbnails/'.$this->thumbnail_file);
+    }
+
+    /**
+     * @return HasOne<ContentThumbnail, $this>
+     */
+    public function assignedThumbnail(): HasOne
+    {
+        return $this->hasOne(ContentThumbnail::class, 'content_id', 'content_id')->where('is_assigned', true);
     }
 
     /**

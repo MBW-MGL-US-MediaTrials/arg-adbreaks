@@ -6,6 +6,7 @@ use App\ApprovedContent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\UpdateMediaAssetRequest;
 use App\MediaAssetKind;
+use App\Models\ContentThumbnail;
 use App\Models\MediaAsset;
 use App\Models\MediaSyncRun;
 use App\Support\ContentPodCounts;
@@ -43,6 +44,7 @@ class CatalogController extends Controller
         $assets = MediaAsset::query()
             ->when($kind, fn ($query) => $query->where('kind', $kind))
             ->withCount('creativePods')
+            ->with('assignedThumbnail')
             ->orderBy(self::SortColumns[$sort], $direction)
             ->when($sort !== 'title', fn ($query) => $query->orderBy('title'))
             ->orderBy('id')
@@ -56,6 +58,9 @@ class CatalogController extends Controller
             'kindCounts' => MediaAsset::query()->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind'),
             'latestRun' => MediaSyncRun::query()->latest('id')->first(),
             'podCounts' => ContentPodCounts::forActiveContent(),
+            'thumbnailCandidates' => ContentThumbnail::query()->get()->sortBy('file')->groupBy(fn (ContentThumbnail $thumbnail): string => $thumbnail->content_id->value),
+            'mappedContent' => MediaAsset::query()->where('kind', MediaAssetKind::Content)->whereNotNull('content_id')
+                ->get()->keyBy(fn (MediaAsset $asset): string => $asset->content_id->value),
             'unmappedContentIds' => array_values(array_diff(
                 array_column(ApprovedContent::cases(), 'value'),
                 MediaAsset::query()->where('kind', MediaAssetKind::Content)->where('is_active', true)

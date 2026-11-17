@@ -17,4 +17,23 @@ enum ApprovedContent: string
     case VirginRiver = 'virgin_river';
     case IWillFindYou = 'i_will_find_you';
     case FoolMeOnce = 'fool_me_once';
+
+    /**
+     * The title the research team uses, without season or episode.
+     */
+    public function title(): string
+    {
+        return match ($this) {
+            self::LoveIsBlind => 'Love Is Blind',
+            self::TheUltimatum => 'The Ultimatum',
+            self::HisAndHers => 'His & Hers',
+            self::MissingYou => 'Missing You',
+            self::Bridgerton => 'Bridgerton',
+            self::GinnyAndGeorgia => 'Ginny & Georgia',
+            self::MyLifeWithTheWalterBoys => 'My Life with the Walter Boys',
+            self::VirginRiver => 'Virgin River',
+            self::IWillFindYou => 'I Will Find You',
+            self::FoolMeOnce => 'Fool Me Once',
+        };
+    }
 }
