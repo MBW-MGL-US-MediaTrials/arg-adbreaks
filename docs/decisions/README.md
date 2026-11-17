@@ -10,15 +10,15 @@ access model, player licensing, and Creative pod and test-cell design.
    actual time; never invent one:
 
    ```sh
-   php artisan record:id DEC --at=20261117T212837Z
+   php artisan record:id DEC --at=20261118T150000Z
    ```
 
    The command prints the ID and saves nothing. If another decision already
    uses that second, it fails and asks for the actual recorded milliseconds
-   (`--at=20261117T212837.123Z`). If those are not known, stop and ask.
-2. Copy [0000-template.md](0000-template.md) to `<ID>.md`, for example
-   `DEC-20261117T212837Z-clay-beam.md`. Fill in each section and set the status
-   to `Proposed`. Check the ID with `php artisan record:check-id <ID> --kind=DEC`.
+   (`--at=20261118T150000.123Z`). If those are not known, stop and ask.
+2. Copy [0000-template.md](0000-template.md) to `<ID>.md`, using the printed
+   ID. Fill in each section and set the status to `Proposed`. Check the ID with
+   `php artisan record:check-id <ID> --kind=DEC`.
 3. Open a pull request. Set the status to `Accepted` when the decision owner
    approves it.
 4. Add a row to the index below.
