@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Dev;
 
 use App\ApprovedContent;
+use App\Http\Requests\Dev\UpdateMediaAssetRequest;
+use App\MediaAssetKind;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
@@ -161,6 +163,18 @@ class CatalogTest extends TestCase
         $asset = MediaAsset::factory()->{$kind}()->create();
 
         $this->patch(route('dev.catalog.update', $asset), ['title' => 'Renamed', 'is_active' => '1', ...$input])
+            ->assertSessionHasErrors(['content_id'], errorBag: "asset{$asset->id}");
+
+        $this->assertNull($asset->refresh()->content_id);
+        $this->assertFileDoesNotExist(app(MediaAssetCatalogCsv::class)->path());
+    }
+
+    public function test_a_content_id_is_not_saved_when_a_sync_made_the_asset_a_creative_after_validation(): void
+    {
+        $asset = MediaAsset::factory()->content()->create(['title' => 'Bridgerton']);
+        $this->app->afterResolving(UpdateMediaAssetRequest::class, fn () => MediaAsset::query()->whereKey($asset->id)->update(['kind' => MediaAssetKind::Creative]));
+
+        $this->patch(route('dev.catalog.update', $asset), ['title' => 'Bridgerton', 'is_active' => '1', 'content_id' => 'bridgerton'])
             ->assertSessionHasErrors(['content_id'], errorBag: "asset{$asset->id}");
 
         $this->assertNull($asset->refresh()->content_id);

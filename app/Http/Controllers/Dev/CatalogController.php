@@ -14,6 +14,7 @@ use App\Support\MediaAssetCatalogCsv;
 use App\Support\SeedFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -72,6 +73,13 @@ class CatalogController extends Controller
     public function update(UpdateMediaAssetRequest $request, MediaAsset $mediaAsset, MediaAssetCatalogCsv $catalogCsv): RedirectResponse
     {
         SeedFiles::transaction([$catalogCsv->path()], function () use ($request, $mediaAsset, $catalogCsv): void {
+            // A Vimeo sync can move the video into the Creative folder after the request was validated.
+            if ($request->validated('content_id') !== null && $mediaAsset->refresh()->kind !== MediaAssetKind::Content) {
+                throw ValidationException::withMessages([
+                    'content_id' => "{$mediaAsset->title} is no longer Content, so nothing was saved. Reload the catalog and try again.",
+                ])->errorBag(UpdateMediaAssetRequest::errorBagFor($mediaAsset));
+            }
+
             $mediaAsset->update($request->safe()->only(['title', 'is_active', 'content_id']));
             $catalogCsv->write();
         });

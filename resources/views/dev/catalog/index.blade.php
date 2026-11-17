@@ -404,6 +404,9 @@
 
                     <ul class="flex flex-wrap items-start gap-3" aria-label="Thumbnail candidates for {{ $approved->title() }}">
                         @foreach ($candidates as $candidate)
+                            @php
+                                $candidateName = "{$approved->title()} candidate {$loop->iteration} of {$loop->count} (".basename($candidate->file).')';
+                            @endphp
                             <li class="flex w-28 flex-col gap-1.5">
                                 <a
                                     href="{{ $candidate->url() }}"
@@ -415,8 +418,8 @@
                                         'border-graphite-700 hover:border-graphite-400' => ! $candidate->is_assigned,
                                     ])
                                 >
-                                    <img src="{{ $candidate->url() }}" alt="" loading="lazy" class="aspect-[2/3] w-full object-cover">
-                                    <span class="sr-only">{{ $candidate->is_assigned ? 'Assigned' : 'Candidate' }} thumbnail for {{ $approved->title() }} (opens the full image in a new tab)</span>
+                                    <img src="{{ $candidate->url() }}" alt="{{ $candidateName }}" loading="lazy" class="aspect-[2/3] w-full object-cover">
+                                    <span class="sr-only">{{ $candidate->is_assigned ? ', assigned' : '' }} (opens the full image in a new tab)</span>
                                 </a>
                                 @if ($candidate->is_assigned)
                                     <span class="flex h-6 items-center text-xs font-medium text-playhead">Assigned</span>
@@ -426,14 +429,14 @@
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" class="rounded border border-graphite-700 px-2 py-0.5 text-xs text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800">
-                                                Assign<span class="sr-only"> this thumbnail to {{ $approved->title() }}</span>
+                                                Assign<span class="sr-only"> {{ $candidateName }}</span>
                                             </button>
                                         </form>
                                         <form method="POST" action="{{ route('dev.catalog.content-thumbnails.destroy', $candidate) }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-xs text-graphite-400 underline-offset-4 transition-colors duration-150 hover:text-caution hover:underline">
-                                                Remove<span class="sr-only"> this candidate for {{ $approved->title() }}</span>
+                                                Remove<span class="sr-only"> {{ $candidateName }}</span>
                                             </button>
                                         </form>
                                     </div>

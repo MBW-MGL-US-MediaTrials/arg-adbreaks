@@ -138,6 +138,8 @@ class ContentThumbnailCandidateTest extends TestCase
         $this->get(route('dev.catalog.index'))
             ->assertOk()
             ->assertSeeInOrder(['Bridgerton S1E1', 'content-thumbnails/bridgerton/tmdb-one.jpg', 'Assigned', route('dev.catalog.content-thumbnails.assign', $other)], false)
+            ->assertSee('alt="Bridgerton candidate 1 of 2 (tmdb-one.jpg)"', false)
+            ->assertSeeInOrder(['Assign', 'Bridgerton candidate 2 of 2 (tmdb-two.jpg)', 'Remove', 'Bridgerton candidate 2 of 2 (tmdb-two.jpg)'])
             ->assertSee('Upload and assign a thumbnail for Fool Me Once')
             ->assertSee('Not on Vimeo yet');
     }

@@ -76,7 +76,7 @@ class ContentThumbnailCsv extends SeedCsv
         $files = [];
         $assigned = [];
 
-        return $this->readRows(function (array $row, int $line, Closure $fail) use (&$files, &$assigned): array {
+        $rows = $this->readRows(function (array $row, int $line, Closure $fail) use (&$files, &$assigned): array {
             $content = ApprovedContent::tryFrom($row['content_id'])
                 ?? $fail("content_id {$row['content_id']} is not an approved Content.");
 
@@ -120,5 +120,14 @@ class ContentThumbnailCsv extends SeedCsv
                 'is_assigned' => $row['is_assigned'] === '1',
             ];
         });
+
+        // The pause Creative needs an assigned thumbnail for every Content that has candidates.
+        foreach ($rows as $row) {
+            if (! isset($assigned[$row['content_id']->value])) {
+                ($this->failure($row['line']))("{$row['content_id']->value} has candidates but none is assigned.");
+            }
+        }
+
+        return $rows;
     }
 }

@@ -51,6 +51,26 @@ class ContentThumbnailSeederTest extends TestCase
         }
     }
 
+    public function test_content_with_no_assigned_thumbnail_fails_with_the_file_and_line_and_keeps_the_existing_rows(): void
+    {
+        $this->putImage('bridgerton/tmdb-one.jpg');
+        $this->putImage('fool_me_once/tmdb-two.jpg');
+        $this->writeCsv(['bridgerton,bridgerton/tmdb-one.jpg,,1']);
+        $this->seed(ContentThumbnailSeeder::class);
+        $this->writeCsv([
+            'bridgerton,bridgerton/tmdb-one.jpg,,1',
+            'fool_me_once,fool_me_once/tmdb-two.jpg,,0',
+        ]);
+
+        $this->expectExceptionMessage('015_content_thumbnails.csv line 3: fool_me_once has candidates but none is assigned.');
+
+        try {
+            $this->seed(ContentThumbnailSeeder::class);
+        } finally {
+            $this->assertDatabaseCount('content_thumbnails', 1);
+        }
+    }
+
     public function test_a_missing_image_fails_with_the_file_and_line(): void
     {
         $this->writeCsv(['bridgerton,bridgerton/tmdb-one.jpg,,1']);
