@@ -45,6 +45,19 @@ Vite manifest contains the current fingerprinted file. Uploads do not start a
 build automatically. Commit the image and the updated seed CSV together; build
 outputs remain ignored. See [decision 0010](docs/decisions/0010-composed-pause-creative-and-vite-images.md).
 
+For a server deployment under a subdirectory, set both URL values in `.env`
+before building:
+
+```dotenv
+APP_URL=https://example.com/projects/nf_bc_26
+ASSET_URL="${APP_URL}"
+```
+
+Then run `npm run build` and `php artisan optimize`. `APP_URL` alone does not
+prefix URLs embedded by Vite, including the inline font CSS from `@fonts`;
+`ASSET_URL` keeps them under the application's subdirectory. Rebuild after
+changing the asset base. A deployed build does not need a running Vite server.
+
 ### Survey media-experience proof of concept
 
 Run `php artisan migrate` to add the runtime experience/event tables. No survey

@@ -49,6 +49,14 @@ the license is issued for `technologyfocusgroups.com` and its subdomains.
   (Amended 2026-11-13 by the owner on #8; this record first said to keep the
   key out of Git.)
 
+## Deployment correction (2026-11-17)
+
+The endpoint is now `GET /nuevo/license`, superseding the `.js` URL above.
+The deployment's Nginx configuration handles `.js` requests as static files
+before Laravel. The extensionless route follows the verified approach in
+`va_nr_26` without changing server configuration. Its named route, JavaScript
+response, configuration source, and cache policy are unchanged.
+
 ## Consequences
 
 - Upgrading Nuevo means adding the new archive, replacing the files in
