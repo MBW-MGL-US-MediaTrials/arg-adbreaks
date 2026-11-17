@@ -1,4 +1,4 @@
-# NNNN: Title
+# DEC-YYYYMMDDTHHMMSSZ-adjective-noun: Title
 
 - Status: Proposed
 - Date: YYYY-MM-DD

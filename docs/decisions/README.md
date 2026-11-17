@@ -6,9 +6,19 @@ access model, player licensing, and Creative pod and test-cell design.
 
 ## Adding a record
 
-1. Copy [0000-template.md](0000-template.md) to the next number, for example
-   `0001-vimeo-access-model.md`.
-2. Fill in each section and set the status to `Proposed`.
+1. Generate the record ID from the UTC time the decision was made. Use the
+   actual time; never invent one:
+
+   ```sh
+   php artisan record:id DEC --at=20261117T212837Z
+   ```
+
+   The command prints the ID and saves nothing. If another decision already
+   uses that second, it fails and asks for the actual recorded milliseconds
+   (`--at=20261117T212837.123Z`). If those are not known, stop and ask.
+2. Copy [0000-template.md](0000-template.md) to `<ID>.md`, for example
+   `DEC-20261117T212837Z-clay-beam.md`. Fill in each section and set the status
+   to `Proposed`. Check the ID with `php artisan record:check-id <ID> --kind=DEC`.
 3. Open a pull request. Set the status to `Accepted` when the decision owner
    approves it.
 4. Add a row to the index below.
@@ -18,7 +28,7 @@ set the old record's status to `Superseded`, linking to the replacement.
 
 ## Index
 
-| Number | Title | Status | Date |
+| Record | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-creative-pod-and-test-cell-model.md) | Creative pod and test cell model | Accepted | 2026-11-13 |
 | [0003](0003-route-areas-and-dev-shell.md) | Route areas and the shared development shell | Proposed | 2026-11-13 |
@@ -30,8 +40,9 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0009](0009-creative-playback-and-pause-creative.md) | Creative playback and the pause Creative | Accepted | 2026-11-16 |
 | [0010](0010-composed-pause-creative-and-vite-images.md) | Composed pause Creative and Vite images | Accepted | 2026-11-16 |
 | [0010](0010-media-experience-proof-of-concept.md) | Survey APIs and the respondent playback proof of concept | Accepted | 2026-11-16 |
+| [DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md) | Record IDs from an Artisan command | Proposed | 2026-11-17 |
 
-Two parallel branches independently recorded `0010`. Both historical records
-and their file names are preserved; use the full title or file link to distinguish
-them until the record-ID workflow is clarified in
-[#56](https://github.com/MBW-MGL-US-MediaTrials/Netflix-BrandXContent-2026-Laravel/issues/56).
+Records up to `0010` use the earlier numbered names and are not renamed. Two
+parallel branches independently recorded `0010`; use the full title or file link
+to distinguish them. Generated IDs replace numbering from
+[DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md) onwards.
