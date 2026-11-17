@@ -14,7 +14,7 @@ use Illuminate\View\View;
 class SchedulePreviewController extends Controller
 {
     /**
-     * Plays a Content with a test cell's Creative breaks, pause Creative and pause prompt. Every choice is a query parameter, so a preview link reproduces it.
+     * Plays a Content with its break pods and a test cell's pause Creative and pause prompt. Every choice is a query parameter, so a preview link reproduces it.
      */
     public function index(Request $request, ResolveCreativeSchedule $resolveSchedule): View
     {
@@ -34,7 +34,7 @@ class SchedulePreviewController extends Controller
             ->orderBy('title')
             ->orderBy('id')
             ->get();
-        $cells = TestCell::query()->with('breakCreatives')->orderBy('key')->get();
+        $cells = TestCell::query()->orderBy('key')->get();
 
         $selectedContent = isset($options['content']) ? $contents->firstWhere('id', (int) $options['content']) : null;
         $selectedCell = isset($options['cell']) ? $cells->firstWhere('id', (int) $options['cell']) : null;

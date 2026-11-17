@@ -42,7 +42,7 @@
                 <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
                     <option value="">Choose a test cell</option>
                     @foreach ($cells as $cell)
-                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} ({{ $plural($cell->breakCreatives->pluck('break_position')->unique()->count(), 'position') }})</option>
+                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }}</option>
                     @endforeach
                 </select>
             </div>
@@ -93,9 +93,20 @@
                         <li>{{ $problem }}</li>
                     @endforeach
                 </ul>
-                <p class="mt-2 text-graphite-400">Fix the breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a> or the lineup in <a href="{{ route('dev.test-cells.index', ['cell' => $selectedCell->id]) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>.</p>
+                <p class="mt-2 text-graphite-400">Fix the breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a>, their pods in <a href="{{ route('dev.break-pods.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Break pods</a>, or the pause Creative in <a href="{{ route('dev.test-cells.index', ['cell' => $selectedCell->id]) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>.</p>
             </div>
         @elseif ($schedule)
+            @if ($schedule->warnings !== [])
+                <div class="mt-6 max-w-5xl rounded-md border border-caution/60 bg-graphite-900 px-5 py-4 text-sm" role="status">
+                    <p class="font-medium text-caution">This plays, but check the setup.</p>
+                    <ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-graphite-100">
+                        @foreach ($schedule->warnings as $warning)
+                            <li>{{ $warning }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-2 text-graphite-400">Mark breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a> and choose their pods in <a href="{{ route('dev.break-pods.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Break pods</a>.</p>
+                </div>
+            @endif
             <div
                 data-schedule-preview
                 data-continue-after-ms="{{ $continueAfterMs }}"
@@ -171,6 +182,9 @@
                                     <span class="text-sm font-medium text-graphite-100">Break {{ $creativeBreak['position'] }}</span>
                                     <span class="ml-auto text-sm text-graphite-400 tabular-nums">{{ Timecode::format(Timecode::fromSeconds($creativeBreak['at_seconds'])) }}</span>
                                 </p>
+                                @if ($creativeBreak['creatives'] === [])
+                                    <p class="pl-4.5 text-sm text-graphite-400">No pods; plays nothing.</p>
+                                @endif
                                 <ol class="flex flex-col gap-0.5 pl-4.5 text-sm">
                                     @foreach ($creativeBreak['creatives'] as $creative)
                                         <li data-timeline-item="break-{{ $creativeBreak['position'] }}-creative-{{ $loop->iteration }}" class="-mx-1.5 flex gap-2 rounded-sm px-1.5 data-active:bg-break/20 data-active:text-graphite-50">

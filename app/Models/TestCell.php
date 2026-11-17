@@ -7,10 +7,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A research condition chosen by the survey: the Creatives for each break position and one pause Creative (decision 0001).
+ * A research condition chosen by the survey. Every test cell plays the same Creative rotation, so a cell sets only its pause Creative
+ * (DEC-20261117T214511Z-cork-doorway).
  */
 #[Fillable([
     'key',
@@ -28,15 +28,5 @@ class TestCell extends Model
     public function pauseCreative(): BelongsTo
     {
         return $this->belongsTo(PauseCreative::class);
-    }
-
-    /**
-     * @return HasMany<TestCellBreakCreative, $this>
-     */
-    public function breakCreatives(): HasMany
-    {
-        return $this->hasMany(TestCellBreakCreative::class)
-            ->orderBy('break_position')
-            ->orderBy('sort_order');
     }
 }

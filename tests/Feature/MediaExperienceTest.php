@@ -4,10 +4,11 @@ namespace Tests\Feature;
 
 use App\MediaAssetKind;
 use App\Models\CreativeBreak;
+use App\Models\CreativeBreakPod;
+use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Models\MediaExperience;
 use App\Models\TestCell;
-use App\Models\TestCellBreakCreative;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -195,11 +196,9 @@ class MediaExperienceTest extends TestCase
         $experience = $this->openExperience();
         $cell = $experience->testCell;
         $attributes = $cell->only(['key', 'label', 'pause_creative_id']);
-        $lineup = $cell->breakCreatives->map->only(['break_position', 'sort_order', 'creative_id'])->all();
         $cell->delete();
         $this->get(route('respondent.watch', $experience))->assertConflict();
-        $restored = TestCell::query()->create($attributes);
-        $restored->breakCreatives()->createMany($lineup);
+        TestCell::query()->create($attributes);
 
         $this->get(route('respondent.watch', $experience))->assertOk()->assertSee('data-respondent-playback', false);
         $this->assertDatabaseHas('media_experiences', ['id' => $experience->id, 'test_cell_key' => $attributes['key']]);
@@ -234,7 +233,9 @@ class MediaExperienceTest extends TestCase
         $creative = MediaAsset::factory()->creative()->create();
         $creative->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/creative.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
         $cell = TestCell::factory()->create();
-        TestCellBreakCreative::factory()->for($cell)->create(['break_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
+        $pod = CreativePod::factory()->create();
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        CreativeBreakPod::factory()->create(['media_asset_id' => $content->id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $pod->id]);
 
         return [$content, $cell];
     }

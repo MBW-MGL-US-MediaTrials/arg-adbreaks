@@ -3,10 +3,9 @@
 @php
     use App\Support\Timecode;
 
-    // A row lists Creatives, or Creative pods when pods are given (a Content's break positions).
+    // A row lists Creatives, or Creative pods when pods are given (a Content's breaks).
     if ($pods !== null) {
         $noun = 'pod';
-        $positionNoun = 'break';
         $options = $pods->map(fn ($pod) => [
             'value' => $pod->id,
             'duration' => $pod->durationSeconds(),
@@ -14,7 +13,6 @@
         ]);
     } else {
         $noun = 'Creative';
-        $positionNoun = 'position';
         $options = $creatives->map(fn ($creative) => [
             'value' => $creative->id,
             'duration' => $creative->duration_seconds,
@@ -22,7 +20,7 @@
         ]);
     }
 
-    // With a field, the row belongs to one ordered list (a Creative pod); without one, to a break position.
+    // With a field, the row belongs to one ordered list (a Creative pod); without one, to one of a Content's breaks.
     if ($field !== null) {
         $selectId = "{$field}-{$order}";
         $selectName = "{$field}[]";
@@ -30,7 +28,7 @@
     } else {
         $selectId = "break-{$position}-".strtolower($noun)."-{$order}";
         $selectName = "breaks[{$position}][]";
-        $label = $spare ? "Add a {$noun} to {$positionNoun} ".($position + 1) : ucfirst($noun).' '.($order + 1)." in {$positionNoun} ".($position + 1);
+        $label = $spare ? "Add a {$noun} to break ".($position + 1) : ucfirst($noun).' '.($order + 1).' in break '.($position + 1);
     }
 @endphp
 

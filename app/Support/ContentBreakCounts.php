@@ -9,7 +9,8 @@ use App\Models\MediaAsset;
 use Illuminate\Support\Collection;
 
 /**
- * Every active Content must have the same number of Creative breaks for test cells to apply (decision 0001).
+ * Every active Content should have the same number of Creative breaks, so every participant sees the same Creative rotation
+ * (DEC-20261117T214511Z-cork-doorway). A Content that differs still plays.
  */
 final readonly class ContentBreakCounts
 {

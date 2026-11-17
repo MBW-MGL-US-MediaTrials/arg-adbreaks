@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * Everything a player needs to play one Content with one test cell: Content sources, Creative breaks in time order, the pause Creative,
- * and the Content details the composed pause Creative shows.
+ * Everything a player needs to play one Content with one test cell: Content sources, Creative breaks in time order with the
+ * Creatives of each break's pods, the pause Creative, and the Content details the composed pause Creative shows.
  *
  * @phpstan-type Source array{src: string, type: string}
  * @phpstan-type Creative array{id: int, title: string, duration_seconds: float|null, sources: list<Source>}
@@ -22,6 +22,7 @@ final readonly class CreativeSchedule
      * @param  PauseImage|null  $pauseCreative
      * @param  PauseContent  $content  The Content being watched, shown in the pause Creative's thumbnail box.
      * @param  list<string>  $problems  Reasons the schedule cannot be played as configured.
+     * @param  list<string>  $warnings  Setup that plays but may not be intended, such as a break without pods.
      */
     public function __construct(
         public array $contentSources,
@@ -29,6 +30,7 @@ final readonly class CreativeSchedule
         public ?array $pauseCreative,
         public array $content,
         public array $problems,
+        public array $warnings,
     ) {}
 
     public function isPlayable(): bool

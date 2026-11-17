@@ -54,13 +54,13 @@ return [
         ],
         [
             'label' => 'Test cells',
-            'description' => 'Choose the Creatives for each break position and the pause Creative.',
+            'description' => 'Choose the pause Creative each test cell shows.',
             'route' => 'dev.test-cells.index',
             'issue' => 30,
         ],
         [
             'label' => 'Preview',
-            'description' => 'Play a Content with a test cell\'s Creative breaks and pause Creative.',
+            'description' => 'Play a Content with its break pods and a test cell\'s pause Creative.',
             'route' => 'dev.schedule-preview.index',
             'issue' => 33,
         ],

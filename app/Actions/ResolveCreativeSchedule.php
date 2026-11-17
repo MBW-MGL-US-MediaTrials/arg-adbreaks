@@ -6,15 +6,18 @@ namespace App\Actions;
 
 use App\MediaAssetKind;
 use App\Models\CreativeBreak;
+use App\Models\CreativeBreakPod;
+use App\Models\CreativePodCreative;
 use App\Models\MediaAsset;
 use App\Models\MediaSource;
 use App\Models\TestCell;
-use App\Models\TestCellBreakCreative;
+use App\Support\ContentBreakCounts;
 use App\Support\CreativeSchedule;
 use InvalidArgumentException;
 
 /**
- * Combines a Content's break times with a test cell's Creative lineup (decision 0001). The dev preview and participant playback share it.
+ * Combines a Content's break times and break pods with a test cell's pause Creative (DEC-20261117T214511Z-cork-doorway).
+ * Every test cell plays the same Creative rotation. The dev preview and participant playback share it.
  */
 class ResolveCreativeSchedule
 {
@@ -24,22 +27,27 @@ class ResolveCreativeSchedule
             throw new InvalidArgumentException("Media asset {$content->id} is not Content.");
         }
 
-        $content->loadMissing(['sources', 'creativeBreaks']);
-        $testCell->loadMissing(['pauseCreative', 'breakCreatives.creative.sources']);
+        $content->loadMissing(['sources', 'creativeBreaks', 'breakPods.creativePod.podCreatives.creative.sources']);
+        $testCell->loadMissing('pauseCreative');
 
         $problems = [];
+        $warnings = [];
 
         $contentSources = $this->sources($content);
         if ($contentSources === []) {
             $problems[] = "{$content->title} has no playback source. Sync the catalog.";
         }
 
-        $lineups = $testCell->breakCreatives->groupBy('break_position');
+        $podsByPosition = $content->breakPods->groupBy('break_position');
         $breakCount = $content->creativeBreaks->count();
-        $positionCount = $lineups->count();
+        $breakCounts = ContentBreakCounts::forActiveContent();
 
-        if ($breakCount !== $positionCount) {
-            $problems[] = "{$content->title} has ".$this->plural($breakCount, 'break')." but {$testCell->key} fills ".$this->plural($positionCount, 'position').'.';
+        if ($breakCounts->isMismatched($content, $breakCount)) {
+            $warnings[] = "{$content->title} has ".$this->plural($breakCount, 'break').', but most study Content has '.$breakCounts->expected().'.';
+        }
+
+        foreach ($podsByPosition->keys()->filter(fn (int $position): bool => $position > $breakCount) as $position) {
+            $warnings[] = "Pods are saved for break {$position}, which {$content->title} no longer has, so they do not play.";
         }
 
         $creativeBreaks = [];
@@ -49,12 +57,19 @@ class ResolveCreativeSchedule
         foreach ($content->creativeBreaks as $creativeBreak) {
             /** @var CreativeBreak $creativeBreak */
             $creatives = [];
+            $breakPods = $podsByPosition->get($creativeBreak->position, collect());
 
-            foreach ($lineups->get($creativeBreak->position, collect()) as $row) {
-                /** @var TestCellBreakCreative $row */
-                $creative = $row->creative;
+            if ($breakPods->isEmpty()) {
+                $warnings[] = "Break {$creativeBreak->position} has no pods, so it plays nothing.";
+            }
 
-                // A catalog sync can move an assigned asset into the Content folder after the cell was saved.
+            $podCreatives = $breakPods->flatMap(fn (CreativeBreakPod $breakPod) => $breakPod->creativePod->podCreatives);
+
+            foreach ($podCreatives as $podCreative) {
+                /** @var CreativePodCreative $podCreative */
+                $creative = $podCreative->creative;
+
+                // A catalog sync can move an assigned asset into the Content folder after the pod was saved.
                 if ($creative->kind !== MediaAssetKind::Creative) {
                     $notCreativeTitles[$creative->id] = $creative->title;
                 }
@@ -81,7 +96,7 @@ class ResolveCreativeSchedule
         }
 
         foreach ($notCreativeTitles as $title) {
-            $problems[] = "{$title} is assigned to {$testCell->key} but is no longer a Creative. Edit the test cell.";
+            $problems[] = "{$title} is in a Creative pod but is no longer a Creative. Edit the pod.";
         }
 
         foreach ($missingSourceTitles as $title) {
@@ -110,6 +125,7 @@ class ResolveCreativeSchedule
                 'duration_seconds' => $content->duration_seconds === null ? null : (float) $content->duration_seconds,
             ],
             problems: $problems,
+            warnings: $warnings,
         );
     }
 

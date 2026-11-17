@@ -250,6 +250,13 @@ increase. Rows may name a break position the Content no longer has; the
 them. The page writes the file and the database together on every save, then
 reads both back.
 
+Pause Creatives and test cells follow in `030_pause_creatives.csv` and
+`040_test_cells.csv`. Every test cell plays the same Creative rotation, so a
+test cell sets only its pause Creative. Playback plays each break's pods in
+order. `/dev/preview` warns, without blocking playback, when a Content's break
+count differs from most study Content, when pods are saved for a break the
+Content no longer has, and when a break has no pods.
+
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording
 each link's expiry. Without a Vimeo token the refresh is skipped with a warning.

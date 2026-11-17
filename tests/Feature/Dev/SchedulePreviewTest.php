@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Dev;
 
+use App\MediaAssetKind;
 use App\Models\CreativeBreak;
+use App\Models\CreativeBreakPod;
+use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
-use App\Models\TestCellBreakCreative;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -74,15 +76,27 @@ class SchedulePreviewTest extends TestCase
             ->assertDontSee('data-pause-prompt-at', false);
     }
 
-    public function test_an_unplayable_combination_lists_its_problems_instead_of_the_player(): void
+    public function test_a_break_without_pods_warns_but_still_plays(): void
     {
         [$content, $cell] = $this->contentWithCell();
         CreativeBreak::factory()->for($content)->create(['position' => 2, 'at_seconds' => 60]);
 
         $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
             ->assertOk()
+            ->assertSee('This plays, but check the setup.')
+            ->assertSee('Break 2 has no pods, so it plays nothing.')
+            ->assertSee('data-creative-schedule', false);
+    }
+
+    public function test_an_unplayable_combination_lists_its_problems_instead_of_the_player(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        MediaAsset::query()->where('kind', MediaAssetKind::Creative)->sole()->sources()->delete();
+
+        $this->get(route('dev.schedule-preview.index', ['content' => $content->id, 'cell' => $cell->id]))
+            ->assertOk()
             ->assertSee("This combination can't play yet.", false)
-            ->assertSee('Episode One has 2 breaks but cell-a fills 1 position.')
+            ->assertSee('has no playback source. Sync the catalog.')
             ->assertDontSee('data-creative-schedule', false);
     }
 
@@ -108,7 +122,9 @@ class SchedulePreviewTest extends TestCase
         $creative->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/creative.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
 
         $cell = TestCell::factory()->create(['key' => 'cell-a']);
-        TestCellBreakCreative::factory()->for($cell)->create(['break_position' => 1, 'sort_order' => 1, 'creative_id' => $creative->id]);
+        $pod = CreativePod::factory()->create();
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        CreativeBreakPod::factory()->create(['media_asset_id' => $content->id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $pod->id]);
 
         return [$content, $cell];
     }

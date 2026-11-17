@@ -126,7 +126,6 @@
                         action="{{ route('dev.break-pods.update', $selectedAsset) }}"
                         data-creative-lineup-editor
                         data-item-noun="pod"
-                        data-fixed-positions
                         class="flex flex-col"
                     >
                         @csrf

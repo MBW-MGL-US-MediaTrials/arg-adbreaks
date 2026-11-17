@@ -54,9 +54,13 @@ in Vimeo.
 - The five pods from the current design are committed: Pre-roll and Mid-roll 1
   to 4. The `/dev/creative-pods` page creates, reorders, edits and deletes
   pods.
-- Test cells, breaks and playback are unchanged for now. Follow-up work assigns
-  pods to each Content's breaks, warns when a Content's break count differs
-  from the study's, and removes the per-test-cell Creative lineups so a test
-  cell sets only its pause Creative.
-- When this record is accepted, mark decision 0001 as partly superseded by
-  it.
+- Follow-up pull requests assign pods to each Content's breaks on
+  `/dev/break-pods` (`080_creative_break_pods.csv`) and play them in order.
+  They remove the per-test-cell Creative lineups (the
+  `test_cell_break_creatives` table and `050_test_cell_break_creatives.csv`),
+  so a test cell sets only its pause Creative. A Content whose break count
+  differs from most study Content, pods saved for a break the Content no
+  longer has, and a break with no pods are warnings on `/dev/preview`, not
+  blockers.
+- When this record is accepted, mark decisions 0001 and 0008 as partly
+  superseded by it.

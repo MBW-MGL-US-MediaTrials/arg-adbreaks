@@ -272,9 +272,9 @@ break positions are marked on `/dev/creative-breaks` and stored in
 `070_creative_pod_creatives.csv`, and each Content's breaks are given pods in
 order on `/dev/break-pods`, stored in `080_creative_break_pods.csv`
 ([DEC-20261117T214511Z-cork-doorway](decisions/DEC-20261117T214511Z-cork-doorway.md)).
-Test cells and their lineups are also restored from ordered CSV files. The
-break page steps
-one frame at the Content's `frame_rate`, which the catalog sync takes as the
+Playback plays each break's pods in order. Test cells set only the pause
+Creative and are restored from `030_pause_creatives.csv` and
+`040_test_cells.csv`. The break page steps one frame at the Content's `frame_rate`, which the catalog sync takes as the
 highest `fps` in the video's `play.progressive` renditions (for the Big Buck
 Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle
 of the target frame, because browsers can resolve a seek to an exact frame
