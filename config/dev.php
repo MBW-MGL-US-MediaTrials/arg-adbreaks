@@ -66,7 +66,7 @@ return [
         ],
         [
             'label' => 'API testing',
-            'description' => 'Act as the survey: send an assignment through the API, follow the entry link, and inspect API responses.',
+            'description' => 'Act as the survey: call the pre-media experience API, follow the entry link, then query the post-media experience API.',
             'route' => 'dev.api-testing.index',
             'issue' => null,
         ],

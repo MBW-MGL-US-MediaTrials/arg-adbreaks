@@ -82,13 +82,22 @@ JSON response. **Open entry link** follows the same link the survey uses; press
 Continue there, or let it return automatically when `SURVEY_AUTO_REDIRECT=true`,
 to come back to the tool with the state. When `SURVEY_RETURN_URL`
 is empty outside production, the return lands back on `/dev/api-testing`, which
-then shows the returned state and fills in the stats lookup. Retrieve stats by
-respondent ID or pin the created experience. Empty setup, rejected
+then shows the returned state and fills in the post-media query. Query by
+respondent ID or pin the created experience. Each API section lists its
+endpoint, fields, usage notes and response codes. Empty setup, rejected
 assignments and network/non-JSON errors are displayed rather than simulated.
-Intake is never automatically retried, because each successful POST creates a
+The pre-media call is never automatically retried, because each successful POST creates a
 new run.
 
-1. `POST /api/v1/media-experiences`, with JSON:
+The survey uses two separate server-to-server APIs, with the browser redirect
+between them:
+
+- **Pre-media experience API** (`POST /api/v1/media-experiences`): the survey
+  sends the respondent's assignment before redirecting.
+- **Post-media experience API** (`GET /api/v1/pause-creative-stats`): the survey
+  reads what happened during the experience after the respondent returns.
+
+1. Pre-media experience API: `POST /api/v1/media-experiences`, with JSON:
 
    ```json
    {
@@ -111,7 +120,7 @@ new run.
 
    Returns `201` with exactly `experience_id` (the new ULID). **Every POST
    creates a new experience**, including repeated payloads; do not
-   automatically retry intake unless a new run is intended. Laravel stores the
+   automatically retry this call unless a new run is intended. Laravel stores the
    survey's assignment without randomizing.
 
 2. Send the browser to `{APP_URL}/experience?uuid={respondent_id}&state={state}`.
@@ -127,7 +136,8 @@ new run.
    form. Each experience returns only once. The URL must be HTTPS; production
    refuses to return without it.
 
-4. `GET /api/v1/pause-creative-stats?respondent_id=synthetic-person-001`,
+4. Post-media experience API:
+   `GET /api/v1/pause-creative-stats?respondent_id=synthetic-person-001`,
    returning:
 
    ```json

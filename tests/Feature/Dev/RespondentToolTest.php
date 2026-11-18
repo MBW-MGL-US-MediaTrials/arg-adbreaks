@@ -40,7 +40,7 @@ class RespondentToolTest extends TestCase
             ->assertSee('before creating an experience')
             ->assertSee(route('dev.catalog.index'))
             ->assertSee(route('dev.test-cells.index'))
-            ->assertSee('Retrieve experience data')
+            ->assertSee('Post-media experience API')
             ->assertSee('data-stats-form', false);
     }
 }
