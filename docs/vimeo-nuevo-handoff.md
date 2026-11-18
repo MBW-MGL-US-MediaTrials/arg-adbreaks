@@ -254,6 +254,31 @@ Exercise native Safari HLS and the streaming implementation used elsewhere.
 Progressive H.264/AAC MP4 may be a compatibility option, but inspect actual
 codecs: the MP4 container alone proves nothing.
 
+### HLS streaming engine
+
+Outside Safari and iOS, the shared player streams HLS through Video.js HTTP
+Streaming (VHS), not the browser's native HLS
+([DEC-20261118T224331Z-quartz-dome](decisions/DEC-20261118T224331Z-quartz-dome.md)).
+Chromium now reports native HLS support, and native playback stalled on
+Vimeo streams. The app relies on these
+[VHS options](https://github.com/videojs/http-streaming#options), set in
+`resources/js/nuevo-player.js`:
+
+- `html5.vhs.overrideNative: true`, with `nativeAudioTracks` and
+  `nativeVideoTracks` set to `false`. This makes VHS handle HLS even when
+  the browser claims native support.
+- `html5.vhs.useNetworkInformationApi: false`. VHS chooses renditions from its
+  own segment throughput measurements, not from the browser's coarse
+  `navigator.connection.downlink` estimate, which held quality at 360p.
+
+The `<source>` elements are moved into Video.js's `sources` option before
+initialization. If they stay, Video.js keeps the browser's in-progress native
+load and never consults VHS. Safari and iOS keep native HLS.
+
+Progressive MP4 seeks repeat Vimeo's uncached `progressive_redirect`, and
+some took more than 20 s in testing. Keep MP4 as a development-tool fallback,
+not the default.
+
 If automatic fallback is required, design and test it explicitly. Providing
 both HLS and MP4 does not establish recovery from runtime network or decoding
 failures.
