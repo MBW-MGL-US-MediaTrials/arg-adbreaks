@@ -4,7 +4,7 @@
     $jsonClass = 'max-h-72 overflow-auto whitespace-pre-wrap break-all rounded border border-graphite-700 bg-graphite-950 p-4 text-xs leading-relaxed text-graphite-100';
 @endphp
 
-<x-dev.layout title="Respondents">
+<x-dev.layout title="API testing">
     <div data-respondent-tool @if ($returnedState !== null) data-returned-state="{{ $returnedState }}" @endif>
         @if ($returnedState !== null)
             <section role="status" aria-labelledby="returned-title" class="mb-6 rounded-md border border-playhead/60 bg-graphite-900 p-5">

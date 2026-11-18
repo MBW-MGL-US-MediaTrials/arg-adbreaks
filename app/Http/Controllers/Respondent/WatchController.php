@@ -54,6 +54,7 @@ class WatchController extends Controller
             'experience' => $experience,
             'schedule' => $schedule,
             'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
+            'autoRedirect' => (bool) config('survey.auto_redirect'),
         ])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
     }
 

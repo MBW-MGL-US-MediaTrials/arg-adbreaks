@@ -51,12 +51,16 @@ The person's identifier had also been called `id`, `uuid`, `survey_id`,
   3. The app finds that respondent's newest experience that has not returned to
      the survey, stores `state` encrypted on it, starts a fresh session holding
      only the experience ID, and redirects to a clean `/experience` URL.
-  4. After the completion trigger, Continue posts to `/experience/return`. The
-     app marks the experience as returned, once, and sends the browser with a
-     `303` to `SURVEY_RETURN_URL` with `state` appended. A second return is
-     refused, so the survey cannot be resumed twice from the same experience.
+  4. After the completion trigger, the experience returns to the survey as in
+     VideoAmp. With `SURVEY_AUTO_REDIRECT=false` (the default, as in VideoAmp)
+     Continue appears; with `true` the page saves final playback data and
+     submits the same protected form itself. Either way it posts to
+     `/experience/return`, the app marks the experience as returned, once, and
+     sends the browser with a `303` to `SURVEY_RETURN_URL` with `state`
+     appended. A second return is refused, so the survey cannot be resumed
+     twice from the same experience.
 - `SURVEY_RETURN_URL` must be HTTPS. Production refuses to return without it.
-  Outside production, a missing value returns to `/dev/respondents`, which acts
+  Outside production, a missing value returns to `/dev/api-testing`, which acts
   as the survey for local testing.
 
 ## Consequences
@@ -67,9 +71,8 @@ The person's identifier had also been called `id`, `uuid`, `survey_id`,
 - The survey programmer must agree to the new intake field and entry link. The
   Decipher contract is still open in issue #4.
 - `SURVEY_RETURN_URL` must be set for each deployed survey.
-- Still open: whether to return to the survey automatically after the
-  completion trigger instead of with a Continue button, and the final
-  completion trigger itself. VideoAmp's automatic redirect and testing shortcut
-  are not repeated until those are decided.
+- Still open: the final completion trigger, and which return mode the live
+  study uses. Switching mode is a configuration change, not a code change.
+  VideoAmp's testing-only early return is not repeated.
 - Verified by the feature tests in `tests/Feature/MediaExperienceTest.php` and
   the dev tool tests in `tests/respondent-tool.test.mjs`.

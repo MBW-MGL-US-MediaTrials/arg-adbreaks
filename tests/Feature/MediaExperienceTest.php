@@ -53,15 +53,20 @@ class MediaExperienceTest extends TestCase
 
         $this->assertSame('synthetic-resume-state', MediaExperience::findOrFail($experienceId)->state);
         $this->assertDatabaseMissing('media_experiences', ['state' => 'synthetic-resume-state']);
+        config(['survey.auto_redirect' => false]);
         $this->get(route('respondent.experience'))->assertOk()
             ->assertSee('data-respondent-playback', false)
             ->assertSee('data-pause-creative-resume', false)
             ->assertSee('class="pause-creative-artwork"', false)
             ->assertSee('https:\/\/player.test\/creative.mp4', false)
+            ->assertSee('data-auto-redirect="false"', false)
             ->assertDontSee('synthetic-person')
             ->assertDontSee('synthetic-resume-state')
             ->assertDontSee($experienceId)
             ->assertDontSee('Dev tools');
+
+        config(['survey.auto_redirect' => true]);
+        $this->get(route('respondent.experience'))->assertOk()->assertSee('data-auto-redirect="true"', false);
     }
 
     public function test_entry_opens_the_respondents_newest_experience_that_has_not_returned(): void
@@ -133,7 +138,7 @@ class MediaExperienceTest extends TestCase
         $this->complete($experience);
 
         $response = $this->post(route('respondent.return'))
-            ->assertRedirect(route('dev.respondents.index').'?state=synthetic-local-state');
+            ->assertRedirect(route('dev.api-testing.index').'?state=synthetic-local-state');
 
         $this->get($response->headers->get('Location'))->assertOk()
             ->assertSee('Returned from the experience')

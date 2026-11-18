@@ -95,5 +95,5 @@ Route::prefix('dev')
             });
 
         Route::get('/preview', [SchedulePreviewController::class, 'index'])->name('schedule-preview.index');
-        Route::get('/respondents', [RespondentController::class, 'index'])->name('respondents.index');
+        Route::get('/api-testing', [RespondentController::class, 'index'])->name('api-testing.index');
     });

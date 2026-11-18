@@ -19,6 +19,8 @@ export function initializeRespondentPlayback(root, player) {
     const image = overlay?.querySelector('img');
     const clock = createPlaybackClock(performance.now());
     const initialWatchedMs = Number(root.dataset.watchedMs);
+    const autoRedirect = root.dataset.autoRedirect === 'true';
+    let returnRequested = false;
     let intersectionRatio = 0;
     let imageRatio = 0;
     let appeared = false;
@@ -42,6 +44,12 @@ export function initializeRespondentPlayback(root, player) {
                 && !document.hidden && imageRatio > 0,
         });
         updateContinue(root, initialWatchedMs + totals.content_ms);
+        if (autoRedirect && !returnRequested && !button.hidden) {
+            returnRequested = true;
+            button.hidden = true;
+            // Deferred so the finish does not run inside the sample that reached the trigger.
+            Promise.resolve().then(finish);
+        }
 
         return totals;
     };
@@ -121,7 +129,7 @@ export function initializeRespondentPlayback(root, player) {
     };
 
     retry.addEventListener('click', () => flush().catch(showSaveError));
-    button.addEventListener('click', async () => {
+    const finish = async () => {
         button.disabled = true;
         try {
             if (!finishing) {
@@ -131,6 +139,7 @@ export function initializeRespondentPlayback(root, player) {
                 capture('continue');
                 finishing = true;
             }
+            button.hidden ||= autoRedirect;
             const result = await flush(true);
             if (result?.completed !== true) {
                 throw new Error('The finish was not confirmed. Retry Continue.');
@@ -139,9 +148,11 @@ export function initializeRespondentPlayback(root, player) {
         } catch (error) {
             showSaveError(error);
             button.textContent = 'Retry Continue';
+            button.hidden = false;
             button.disabled = false;
         }
-    });
+    };
+    button.addEventListener('click', finish);
 
     const record = (event) => {
         if (!finishing) {

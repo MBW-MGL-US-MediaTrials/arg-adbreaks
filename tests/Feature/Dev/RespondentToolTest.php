@@ -21,7 +21,7 @@ class RespondentToolTest extends TestCase
         MediaAsset::factory()->creative()->create();
         $cell = TestCell::factory()->create();
 
-        $this->get(route('dev.respondents.index'))
+        $this->get(route('dev.api-testing.index'))
             ->assertOk()
             ->assertViewHas('contents', fn (Collection $contents): bool => $contents->modelKeys() === [$content->id])
             ->assertViewHas('cells', fn (Collection $cells): bool => $cells->modelKeys() === [$cell->id])
@@ -35,7 +35,7 @@ class RespondentToolTest extends TestCase
 
     public function test_missing_setup_explains_how_to_enable_intake_and_keeps_stats_lookup_available(): void
     {
-        $this->get(route('dev.respondents.index'))
+        $this->get(route('dev.api-testing.index'))
             ->assertOk()
             ->assertSee('before creating an experience')
             ->assertSee(route('dev.catalog.index'))

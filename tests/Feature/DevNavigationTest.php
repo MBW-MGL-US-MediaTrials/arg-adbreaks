@@ -44,12 +44,12 @@ class DevNavigationTest extends TestCase
     public function test_the_overview_does_not_render_an_empty_issue_link_for_a_shipped_tool_without_an_issue(): void
     {
         config(['dev.tools' => [
-            ['label' => 'Respondents', 'description' => 'Test survey APIs.', 'route' => 'dev.respondents.index', 'issue' => null],
+            ['label' => 'API testing', 'description' => 'Test survey APIs.', 'route' => 'dev.api-testing.index', 'issue' => null],
         ]]);
 
         $this->get(route('dev.index'))
             ->assertOk()
-            ->assertSee(route('dev.respondents.index'))
+            ->assertSee(route('dev.api-testing.index'))
             ->assertDontSee('href="'.config('dev.issues_url').'/"', false);
     }
 

@@ -6,7 +6,7 @@
     $seconds = fn (float $value): string => rtrim(rtrim(number_format($value, 1), '0'), '.');
 @endphp
 
-<x-dev.layout title="Preview">
+<x-dev.layout title="Preview Content + Test Cell combination">
     <x-slot:head>
         <link rel="stylesheet" href="{{ asset('vendor/videojs-nuevo/skins/nuevo/videojs.min.css') }}">
     </x-slot:head>

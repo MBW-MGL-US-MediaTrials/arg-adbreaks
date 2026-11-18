@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 /**
  * Builds the survey resume URL: SURVEY_RETURN_URL with the survey's opaque state appended as ?state=.
- * Outside production an empty SURVEY_RETURN_URL returns to /dev/respondents, which stands in for the survey.
+ * Outside production an empty SURVEY_RETURN_URL returns to /dev/api-testing, which stands in for the survey.
  */
 class SurveyReturnUrl
 {
@@ -31,7 +31,7 @@ class SurveyReturnUrl
         if (blank($returnUrl)) {
             abort_if(App::isProduction(), 503, 'The survey return address is not configured. Please contact the study team.');
 
-            return route('dev.respondents.index');
+            return route('dev.api-testing.index');
         }
 
         abort_unless(

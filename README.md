@@ -74,13 +74,14 @@ Restrict deployment until access control and privacy/retention safeguards are
 agreed. Keep IDs, runtime events, local databases and signed media URLs out of
 source control.
 
-For browser-based testing, use **Respondents** at `/dev/respondents`, which acts
+For browser-based testing, use **API testing** at `/dev/api-testing`, which acts
 as the survey. Choose an active Content and a test cell, enter a synthetic
 respondent ID, survey state and optional list, then send the assignment. The
 tool shows a live payload preview and the last actual request, HTTP status and
 JSON response. **Open entry link** follows the same link the survey uses; press
-Continue there to return to the tool with the state. When `SURVEY_RETURN_URL`
-is empty outside production, the return lands back on `/dev/respondents`, which
+Continue there, or let it return automatically when `SURVEY_AUTO_REDIRECT=true`,
+to come back to the tool with the state. When `SURVEY_RETURN_URL`
+is empty outside production, the return lands back on `/dev/api-testing`, which
 then shows the returned state and fills in the stats lookup. Retrieve stats by
 respondent ID or pin the created experience. Empty setup, rejected
 assignments and network/non-JSON errors are displayed rather than simulated.
@@ -119,10 +120,12 @@ new run.
    `/experience` URL held in the session. There is no experience to open, and
    the link returns `404`, when every experience has already returned.
 
-3. After the completion trigger, Continue sends the browser with a `303` to
+3. After the completion trigger, the browser returns with a `303` to
    `SURVEY_RETURN_URL` with `state` appended (`?state=…` or `&state=…`; any
-   `#fragment` is kept). Each experience returns only once. The URL must be
-   HTTPS; production refuses to return without it.
+   `#fragment` is kept). As in VideoAmp, `SURVEY_AUTO_REDIRECT=false` (default)
+   waits for Continue; `true` returns automatically through the same protected
+   form. Each experience returns only once. The URL must be HTTPS; production
+   refuses to return without it.
 
 4. `GET /api/v1/pause-creative-stats?respondent_id=synthetic-person-001`,
    returning:
@@ -139,17 +142,19 @@ new run.
    return `404`. The alternative `?experience_id=<ULID>` pins one run; supply
    exactly one lookup field.
 
-The watch page uses the shared Nuevo player and test-cell schedule. It and dev
-Preview share the composed pause Creative frame, including its Resume button.
+The watch page uses the shared Nuevo player and test-cell schedule. It and
+**Preview Content + Test Cell combination** (`/dev/preview`) share the composed
+pause Creative frame, including its Resume button.
 Hiding that frame records a telemetry event; a failed resume
 also restores the player controls and displays an error. Controls remain
 provisional, not the final participant control design.
 
 Continue appears after five seconds of wall-clock Content playback (not pauses,
 buffering, seeks or Creative playback), including at different playback speeds.
-Clicking it saves final telemetry before returning to the survey. Reloading
-`/experience` after completion shows a short finished page with the same
-Continue button. Whether the return becomes automatic is not decided yet.
+Clicking it saves final telemetry before returning to the survey. With
+`SURVEY_AUTO_REDIRECT=true`, reaching the trigger does the same without a click;
+Continue appears only to retry a failed final save. Reloading `/experience`
+after completion shows a short finished page with a Continue button.
 `/dev/preview` shows the same temporary timer.
 
 Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
