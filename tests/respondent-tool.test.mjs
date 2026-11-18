@@ -31,10 +31,10 @@ function fixture({ returnedState, storage = new Map() } = {}) {
         content_id: element({ value: 'love_is_blind' }),
     };
     const lookup = { field: element({ value: 'respondent_id' }), value: element() };
-    const intake = form('https://app.test/api/v1/media-experiences', fields, [...shared, '[data-payload-preview]', '[data-entry-link]'], {
+    const intake = form('https://app.test/api/v1/store-media-experience', fields, [...shared, '[data-payload-preview]', '[data-entry-link]'], {
         entryUrl: 'https://app.test/experience',
     });
-    const stats = form('https://app.test/api/v1/pause-creative-stats', lookup, shared);
+    const stats = form('https://app.test/api/v1/get-media-experience-data', lookup, shared);
     const pending = [];
     const sessionStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
     const browser = element({ setTimeout: (callback) => pending.push(callback), sessionStorage });
@@ -64,7 +64,7 @@ test('the payload preview catches form values restored after the history pagesho
 
 test('the tool sends the survey payload, builds the survey entry link, and queries stats by respondent or exact experience', async (t) => {
     const calls = [];
-    const statsResponse = { pause_creative_appeared: true, pause_creative_visible_seconds: 4.25 };
+    const statsResponse = { pause_creative_appeared_in_time_window: true, pause_creative_visible_seconds: 4.25 };
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         calls.push({ url, options });
         return options.method === 'POST' ? json(created, 201) : json(statsResponse);

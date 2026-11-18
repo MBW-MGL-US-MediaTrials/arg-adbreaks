@@ -7,6 +7,7 @@ use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativeBreakController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\CreativePodLineupController;
+use App\Http\Controllers\Dev\ExperienceDefaultsController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
@@ -32,7 +33,8 @@ Route::prefix('experience')->name('respondent.')->group(function (): void {
 Route::prefix('dev')
     ->name('dev.')
     ->group(function (): void {
-        Route::view('/', 'dev.index')->name('index');
+        Route::get('/', [ExperienceDefaultsController::class, 'index'])->name('index');
+        Route::patch('/experience-defaults', [ExperienceDefaultsController::class, 'update'])->name('experience-defaults.update');
 
         Route::prefix('catalog')
             ->name('catalog.')

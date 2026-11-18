@@ -45,7 +45,10 @@ class RecordPlaybackEvents
                 $experience->page_pause_visible_ms = $event['pause_visible_ms'];
                 $experience->content_watched_ms += $contentDelta;
                 $experience->pause_creative_visible_ms += $pauseDelta;
-                $experience->pause_creative_appeared = $experience->pause_creative_appeared || $event['pause_creative_appeared'];
+                if ($event['pause_creative_appeared'] && ! $experience->pause_creative_appeared) {
+                    $experience->first_pause_creative_content_ms = $experience->content_watched_ms;
+                    $experience->pause_creative_appeared = true;
+                }
             }
 
             if ($data['complete'] ?? false) {

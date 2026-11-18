@@ -9,13 +9,14 @@ use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Models\MediaExperience;
 use App\Models\TestCell;
+use App\Support\ExperienceDefaultsCsv;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class MediaExperienceController extends Controller
 {
-    public function store(StoreMediaExperienceRequest $request, ResolveCreativeSchedule $resolveSchedule): JsonResponse
+    public function store(StoreMediaExperienceRequest $request, ResolveCreativeSchedule $resolveSchedule, ExperienceDefaultsCsv $defaults): JsonResponse
     {
         $data = $request->validated();
         $content = MediaAsset::query()->where('content_id', $data['content_id'])
@@ -37,12 +38,13 @@ class MediaExperienceController extends Controller
             'list' => $data['list'] ?? null,
             'content_vimeo_id' => (string) $content->vimeo_video_id,
             'test_cell_key' => $cell->key,
+            'pause_creative_window_seconds' => $defaults->seconds(),
         ])->refresh();
 
         return response()->json(['experience_id' => $experience->id], 201)->header('Cache-Control', 'no-store');
     }
 
-    public function stats(Request $request): JsonResponse
+    public function show(Request $request): JsonResponse
     {
         $data = $request->validate([
             'respondent_id' => ['required_without:experience_id', 'prohibits:experience_id', 'string', 'max:200'],

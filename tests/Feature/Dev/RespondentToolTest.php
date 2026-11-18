@@ -27,8 +27,8 @@ class RespondentToolTest extends TestCase
             ->assertViewHas('cells', fn (Collection $cells): bool => $cells->modelKeys() === [$cell->id])
             ->assertSee('value="love_is_blind"', false)
             ->assertSee('value="'.$cell->key.'"', false)
-            ->assertSee(route('api.media-experiences.store'))
-            ->assertSee(route('api.pause-creative-stats'));
+            ->assertSee(route('api.store-media-experience'))
+            ->assertSee(route('api.get-media-experience-data'));
 
         $this->assertDatabaseEmpty('media_experiences');
     }
@@ -40,7 +40,7 @@ class RespondentToolTest extends TestCase
             ->assertSee('before creating an experience')
             ->assertSee(route('dev.catalog.index'))
             ->assertSee(route('dev.test-cells.index'))
-            ->assertSee('Post-media experience API')
+            ->assertSee('Get Media Experience Data')
             ->assertSee('data-stats-form', false);
     }
 }

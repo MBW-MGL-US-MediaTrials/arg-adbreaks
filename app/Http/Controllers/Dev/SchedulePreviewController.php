@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
+use App\Support\ExperienceDefaultsCsv;
 use App\Support\PlaybackOptions;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,7 +17,7 @@ class SchedulePreviewController extends Controller
     /**
      * Plays a Content with its break pods and a test cell's pause Creative and pause prompt. Every choice is a query parameter, so a preview link reproduces it.
      */
-    public function index(Request $request, ResolveCreativeSchedule $resolveSchedule): View
+    public function index(Request $request, ResolveCreativeSchedule $resolveSchedule, ExperienceDefaultsCsv $defaults): View
     {
         $options = $request->validate([
             'content' => ['nullable', 'integer'],
@@ -26,6 +27,7 @@ class SchedulePreviewController extends Controller
             'pause_delay' => ['nullable', 'numeric', 'min:0', 'max:120'],
             'prompt' => ['nullable', 'boolean'],
             'prompt_at' => ['nullable', 'numeric', 'min:0', 'max:14400'],
+            'pause_creative_window_seconds' => ['nullable', 'integer', 'min:1', 'max:'.ExperienceDefaultsCsv::MaxSeconds],
         ]);
 
         $contents = MediaAsset::query()
@@ -41,6 +43,8 @@ class SchedulePreviewController extends Controller
         abort_if(isset($options['content']) && $selectedContent === null, 404);
         abort_if(isset($options['cell']) && $selectedCell === null, 404);
 
+        $defaultWindowSeconds = $defaults->seconds();
+
         return view('dev.schedule-preview.index', [
             'contents' => $contents,
             'cells' => $cells,
@@ -53,6 +57,9 @@ class SchedulePreviewController extends Controller
             'pausePromptEnabled' => (bool) ($options['prompt'] ?? true),
             'pausePromptAtSeconds' => (float) ($options['prompt_at'] ?? 10),
             'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
+            'defaultWindowSeconds' => $defaultWindowSeconds,
+            'windowOverrideSeconds' => $options['pause_creative_window_seconds'] ?? null,
+            'pauseCreativeWindowSeconds' => (int) ($options['pause_creative_window_seconds'] ?? $defaultWindowSeconds),
         ]);
     }
 }

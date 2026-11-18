@@ -8,6 +8,7 @@ use App\Models\CreativePod;
 use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
+use App\Support\ExperienceDefaultsCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -74,6 +75,25 @@ class SchedulePreviewTest extends TestCase
             ->assertOk()
             ->assertDontSee('data-skip-after', false)
             ->assertDontSee('data-pause-prompt-at', false);
+    }
+
+    public function test_preview_uses_the_saved_window_unless_overridden(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        $selection = ['content' => $content->id, 'cell' => $cell->id];
+
+        $this->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 60])
+            ->assertRedirect(route('dev.index').'#defaults');
+        $this->assertSame("pause_creative_window_seconds\n60\n", file_get_contents(app(ExperienceDefaultsCsv::class)->path()));
+        $this->from(route('dev.index'))->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 0])
+            ->assertSessionHasErrors('pause_creative_window_seconds');
+
+        $this->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 5]))
+            ->assertOk()->assertSee('data-pause-creative-window-seconds="5"', false);
+        $this->get(route('dev.schedule-preview.index', $selection))
+            ->assertOk()->assertSee('data-pause-creative-window-seconds="60"', false);
+        $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 14401]))
+            ->assertSessionHasErrors('pause_creative_window_seconds');
     }
 
     public function test_a_break_without_pods_warns_but_still_plays(): void

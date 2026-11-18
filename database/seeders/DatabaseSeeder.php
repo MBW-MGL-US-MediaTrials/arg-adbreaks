@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Support\ExperienceDefaultsCsv;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
+    public function run(ExperienceDefaultsCsv $defaults): void
     {
         $this->call([
             AdminUserSeeder::class,
@@ -22,9 +23,10 @@ class DatabaseSeeder extends Seeder
             CreativeBreakSeeder::class,
         ]);
 
-        DB::transaction(function (): void {
+        DB::transaction(function () use ($defaults): void {
             $this->callWith(CreativePodSeeder::class, ['restoreLineups' => true]);
             $this->call([CreativePodLineupSeeder::class, TestCellSeeder::class]);
+            $defaults->restore();
         });
     }
 }

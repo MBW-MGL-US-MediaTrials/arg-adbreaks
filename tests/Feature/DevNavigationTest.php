@@ -55,7 +55,7 @@ class DevNavigationTest extends TestCase
 
     public function test_navigation_links_shipped_tools_and_marks_the_current_one(): void
     {
-        Route::get('/dev/catalog', fn () => view('dev.index'))->name('dev.catalog.index');
+        Route::middleware('web')->get('/dev/catalog', fn () => view('dev.index', ['pauseCreativeWindowSeconds' => 600]))->name('dev.catalog.index');
         Route::getRoutes()->refreshNameLookups();
         config(['dev.tools' => [
             ['label' => 'Catalog', 'description' => 'Browse media.', 'route' => 'dev.catalog.index', 'issue' => 18],

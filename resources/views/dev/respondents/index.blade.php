@@ -3,9 +3,9 @@
     $buttonClass = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 disabled:cursor-not-allowed disabled:opacity-50';
     $jsonClass = 'max-h-72 overflow-auto whitespace-pre-wrap break-all rounded border border-graphite-700 bg-graphite-950 p-4 text-xs leading-relaxed text-graphite-100';
     $roundTrip = [
-        ['anchor' => 'pre-media-api', 'name' => 'Pre-media experience API', 'method' => 'POST', 'path' => route('api.media-experiences.store', absolute: false), 'summary' => 'Survey server sends the assignment before redirecting.'],
+        ['anchor' => 'pre-media-api', 'name' => 'Store Media Experience', 'method' => 'POST', 'path' => route('api.store-media-experience', absolute: false), 'summary' => 'Survey server sends the assignment before redirecting.'],
         ['anchor' => 'entry-redirect', 'name' => 'Entry redirect', 'method' => 'GET', 'path' => route('respondent.experience', absolute: false).'?uuid=…&state=…', 'summary' => 'Browser plays the experience, then returns to the survey with state unchanged.'],
-        ['anchor' => 'post-media-api', 'name' => 'Post-media experience API', 'method' => 'GET', 'path' => route('api.pause-creative-stats', absolute: false).'?respondent_id=…', 'summary' => 'Survey server reads what happened during the experience.'],
+        ['anchor' => 'post-media-api', 'name' => 'Get Media Experience Data', 'method' => 'GET', 'path' => route('api.get-media-experience-data', absolute: false).'?respondent_id=…', 'summary' => 'Survey server reads what happened during the experience.'],
     ];
     $fieldColumns = ['Field', 'Type', 'Required', 'Usage'];
     $responseColumns = ['Status', 'Body', 'Meaning'];
@@ -24,8 +24,8 @@
         ['experience_id', 'ULID', 'One of', 'Pins the one experience returned by the pre-media API.'],
     ];
     $postMediaResponses = [
-        ['200', 'pause_creative_appeared: boolean', 'Whether the pause Creative was shown at least once.'],
-        ['200', 'pause_creative_visible_seconds: number', 'Total seconds the pause Creative was visible. 0 before it appears.'],
+        ['200', 'pause_creative_appeared_in_time_window: boolean', 'Whether the pause Creative first appeared at or before the run’s window of active Content playback.'],
+        ['200', 'pause_creative_visible_seconds: number', 'Total seconds the pause Creative was visible, including after the window.'],
         ['404', '{"message"}', 'No experience exists for that ID.'],
         ['422', '{"message", "errors"}', 'Neither or both lookup parameters were sent.'],
     ];
@@ -59,17 +59,18 @@
         </ol>
 
         <section id="pre-media-api" aria-labelledby="pre-media-title" class="mt-10 scroll-mt-16">
-            <h2 id="pre-media-title" class="text-xl font-semibold">Pre-media experience API</h2>
-            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">POST</span> {{ route('api.media-experiences.store') }}</p>
+            <h2 id="pre-media-title" class="text-xl font-semibold">Store Media Experience</h2>
+            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">POST</span> {{ route('api.store-media-experience') }}</p>
             <p class="mt-2 max-w-[72ch] text-sm text-graphite-400">
                 Called by the survey's server before it redirects the respondent. It registers who the respondent is and what they are assigned to watch. Send JSON with <code class="font-mono">Content-Type: application/json</code> and <code class="font-mono">Accept: application/json</code>. The app plays what it is told; it does not randomize.
+                Each new run keeps the <a href="{{ route('dev.index') }}#defaults" class="text-playhead underline underline-offset-4">shared pause Creative window</a> in effect when it is stored.
             </p>
             <div class="mt-5 grid gap-6 xl:grid-cols-2">
                 @include('dev.respondents.reference-table', ['caption' => 'Request body (JSON)', 'columns' => $fieldColumns, 'rows' => $preMediaRequest])
                 @include('dev.respondents.reference-table', ['caption' => 'Responses', 'columns' => $responseColumns, 'rows' => $preMediaResponses])
             </div>
 
-            <form data-intake-form method="POST" action="{{ route('api.media-experiences.store') }}" data-entry-url="{{ route('respondent.experience') }}" class="mt-6 grid gap-px overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 lg:grid-cols-2">
+            <form data-intake-form method="POST" action="{{ route('api.store-media-experience') }}" data-entry-url="{{ route('respondent.experience') }}" class="mt-6 grid gap-px overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 lg:grid-cols-2">
                 <section aria-labelledby="create-respondent-title" class="min-w-0 bg-graphite-900 p-5">
                     <h3 id="create-respondent-title" class="text-lg font-medium">Send a test assignment</h3>
                     <p class="mt-1 text-sm text-graphite-400">Choose the assignment the survey would send. Laravel does not randomize it.</p>
@@ -139,8 +140,8 @@
         </section>
 
         <section id="post-media-api" aria-labelledby="post-media-title" class="mt-12 scroll-mt-16 border-t border-graphite-700 pt-8">
-            <h2 id="post-media-title" class="text-xl font-semibold">Post-media experience API</h2>
-            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">GET</span> {{ route('api.pause-creative-stats') }}?respondent_id=…</p>
+            <h2 id="post-media-title" class="text-xl font-semibold">Get Media Experience Data</h2>
+            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">GET</span> {{ route('api.get-media-experience-data') }}?respondent_id=…</p>
             <p class="mt-2 max-w-[72ch] text-sm text-graphite-400">
                 Called by the survey's server after the respondent returns. It reports what happened during the media experience. Send exactly one lookup parameter with <code class="font-mono">Accept: application/json</code>. Independent of the redirect: it can be called at any time and does not change anything.
             </p>
@@ -149,7 +150,7 @@
                 @include('dev.respondents.reference-table', ['caption' => 'Responses', 'columns' => $responseColumns, 'rows' => $postMediaResponses])
             </div>
 
-            <form data-stats-form method="GET" action="{{ route('api.pause-creative-stats') }}" class="mt-6 rounded-md border border-graphite-700 bg-graphite-900 p-5">
+            <form data-stats-form method="GET" action="{{ route('api.get-media-experience-data') }}" class="mt-6 rounded-md border border-graphite-700 bg-graphite-900 p-5">
                 <h3 class="text-lg font-medium">Query a respondent</h3>
                 <p class="mt-1 max-w-[72ch] text-sm text-graphite-400">
                     Filled in after a pre-media call on this page. Query again after playback to see the values the survey would receive.

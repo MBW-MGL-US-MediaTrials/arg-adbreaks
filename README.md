@@ -92,12 +92,12 @@ new run.
 The survey uses two separate server-to-server APIs, with the browser redirect
 between them:
 
-- **Pre-media experience API** (`POST /api/v1/media-experiences`): the survey
+- **Store Media Experience** (`POST /api/v1/store-media-experience`): the survey
   sends the respondent's assignment before redirecting.
-- **Post-media experience API** (`GET /api/v1/pause-creative-stats`): the survey
+- **Get Media Experience Data** (`GET /api/v1/get-media-experience-data`): the survey
   reads what happened during the experience after the respondent returns.
 
-1. Pre-media experience API: `POST /api/v1/media-experiences`, with JSON:
+1. Store Media Experience: `POST /api/v1/store-media-experience`, with JSON:
 
    ```json
    {
@@ -136,13 +136,13 @@ between them:
    form. Each experience returns only once. The URL must be HTTPS; production
    refuses to return without it.
 
-4. Post-media experience API:
-   `GET /api/v1/pause-creative-stats?respondent_id=synthetic-person-001`,
+4. Get Media Experience Data:
+   `GET /api/v1/get-media-experience-data?respondent_id=synthetic-person-001`,
    returning:
 
    ```json
    {
-     "pause_creative_appeared": true,
+     "pause_creative_appeared_in_time_window": true,
      "pause_creative_visible_seconds": 4.25
    }
    ```
@@ -151,6 +151,24 @@ between them:
    `list`. Before any appearance the values are `false` and `0`. Unknown IDs
    return `404`. The alternative `?experience_id=<ULID>` pins one run; supply
    exactly one lookup field.
+
+   The boolean is true if the first appearance was recorded at or before the
+   run's window of actual Content playback. Pauses, buffering, seeks, and
+   Creative breaks do not advance the window. Visible seconds still count
+   across the entire run, including appearances after the window. Older runs
+   without a recorded first-appearance time return `false`, even if they have
+   visible seconds.
+
+The **Experience defaults** section at `/dev` saves a shared window in whole
+seconds (initially 600). Each new respondent run keeps the value in effect when
+it is stored. The `/dev/preview` window field is an optional per-preview override:
+leave it blank to use the shared default. The preview reports the result without
+creating or modifying a respondent run. Saving a shared default also updates
+`database/seeders/data/110_experience_defaults.csv` for reproducible setup.
+
+Survey clients migrating from the previous contract must update both API paths
+and replace `pause_creative_appeared` with `pause_creative_appeared_in_time_window`.
+The browser entry and return routes are unchanged.
 
 The watch page uses the shared Nuevo player and test-cell schedule. It and
 **Preview Content + Test Cell combination** (`/dev/preview`) share the composed

@@ -74,10 +74,15 @@
                     <input id="preview-prompt-at" name="prompt_at" type="number" min="0" max="14400" step="0.5" value="{{ $pausePromptAtSeconds }}" aria-describedby="preview-prompt-at-help" class="{{ $selectClass }} w-24 tabular-nums">
                 </div>
             </fieldset>
+            <div class="flex flex-col gap-1.5">
+                <label for="preview-pause-window" class="text-sm font-medium text-graphite-100">Pause Creative window (s)</label>
+                <input id="preview-pause-window" name="pause_creative_window_seconds" type="number" min="1" max="{{ \App\Support\ExperienceDefaultsCsv::MaxSeconds }}" step="1" value="{{ $windowOverrideSeconds }}" placeholder="{{ $defaultWindowSeconds }}" aria-describedby="preview-pause-window-help" class="{{ $selectClass }} w-28 tabular-nums">
+            </div>
             <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950">Load preview</button>
             <div class="flex basis-full flex-col gap-0.5 text-xs text-graphite-400">
                 <p id="preview-pause-delay-help">Pause delay: how long the Content must stay paused before the pause Creative appears.</p>
                 <p id="preview-prompt-at-help">Prompt at: the Content time when the pause prompt starts showing. It stays up while the Content plays until the pause Creative has appeared.</p>
+                <p id="preview-pause-window-help">Leave the window blank to use the <a href="{{ route('dev.index') }}#defaults" class="text-playhead underline underline-offset-4">shared default</a> of {{ $defaultWindowSeconds }} s of Content playback.</p>
             </div>
         </form>
 
@@ -111,6 +116,7 @@
                 data-schedule-preview
                 data-continue-after-ms="{{ $continueAfterMs }}"
                 data-pause-delay="{{ $pauseDelaySeconds }}"
+                data-pause-creative-window-seconds="{{ $pauseCreativeWindowSeconds }}"
                 @if ($skipEnabled) data-skip-after="{{ $skipAfterSeconds }}" @endif
                 @if ($pausePromptEnabled) data-pause-prompt-at="{{ $pausePromptAtSeconds }}" @endif
                 @if ($selectedContent->duration_seconds) data-content-duration="{{ $selectedContent->duration_seconds }}" @endif
@@ -166,6 +172,9 @@
                         </p>
                         <p class="text-graphite-400">Skip button: <span class="text-graphite-100">{{ $skipEnabled ? "after {$skipAfterSeconds} s" : 'off' }}</span></p>
                         <p class="text-graphite-400">Pause prompt: <span class="text-graphite-100">{{ $pausePromptEnabled ? 'from '.Timecode::format(Timecode::fromSeconds($pausePromptAtSeconds)) : 'off' }}</span></p>
+                        <p class="basis-full text-graphite-400">Pause Creative within {{ $pauseCreativeWindowSeconds }} s of Content playback:
+                            <output data-pause-window-result class="font-medium text-graphite-100">Not yet shown</output>
+                        </p>
                     </div>
                 </section>
 
