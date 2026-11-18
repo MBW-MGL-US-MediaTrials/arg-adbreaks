@@ -20,5 +20,5 @@ arrive; swap the file in `assets/` and re-render.
 | `loreal-wordmark.png` | L'Oréal × His & Hers composite | Crop 1500×520 at 3100,3500, then 1000×250 at 300,70; luminance keyed |
 | `loreal-plate.png` | L'Oréal × His & Hers composite | Same first crop, then 1353×162 at 130,337 |
 | `lc-pizza-frame.png` | `Little_Caesars_15.mp4` | Frame 17 after 7.0 s (about 7.57 s), the only whole-pizza frame without the price or legal overlay; `eq=contrast=1.14:brightness=-0.015:saturation=1.06` |
-| `lc-price.png`, `lc-online.png` | `Little_Caesars_15.mp4` at 12.5 s | Crop 1450×275 at 365,705; `colorkey=0xCB3906:0.22:0.12`; split into the price lockup and the online-only badge |
+| `lc-offer.png` | `Little_Caesars_15.mp4` at 13.625 s | Crop 1440×264 at 388,722; `colorkey=0xCB3906:0.22:0.12`; use one settled frame to preserve the original spacing and the burst marks around “ONLINE ONLY” |
 | `lc-logo.png` | `Little_Caesars_15.mp4` at 14.5 s | Crop 640×490 at 640,270; `colorkey=0xF15B20:0.22:0.12` |
