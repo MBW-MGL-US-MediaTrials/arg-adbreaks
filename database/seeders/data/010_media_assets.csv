@@ -1,15 +1,15 @@
 vimeo_video_id,kind,content_id,title,thumbnail_file,vimeo_name,vimeo_folder_path,duration_seconds,frame_rate,vimeo_status,vimeo_modified_at,is_active,is_missing_from_vimeo
 1246723172,content,,bbb_sunflower_2160p_60fps_normal,1246723172.jpg,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,60.000,available,2026-11-13T21:07:43Z,1,0
-1247687546,content,love_is_blind,"Love is Blind SSN 11, Episode 1_with Ad Breaks",,"Love is Blind SSN 11, Episode 1_with Ad Breaks","Approved Content",3857.000,60.000,available,2026-11-17T17:15:27Z,1,0
-1247691385,content,ginny_and_georgia,"Ginny & Georgia SSN1, Episode 1_with Ad Breaks",,"Ginny & Georgia SSN1, Episode 1_with Ad Breaks","Approved Content",3355.000,60.000,available,2026-11-17T17:42:54Z,1,0
-1247721538,content,missing_you,"Missing You SSN 1, Episode 1_with Ad Breaks",,"Missing You SSN 1, Episode 1_with Ad Breaks","Approved Content",2659.000,60.000,available,2026-11-17T18:58:34Z,1,0
-1247732812,content,bridgerton,"Love blooms",,"Bridgerton SSN 1, Episode 1_with Ad Breaks","Approved Content",3284.000,60.000,available,2026-11-17T19:33:52Z,1,0
-1247738971,content,my_life_with_the_walter_boys,"My Life with the Walter Boys SSN1, Episode 1_with Ad Breaks",,"My Life with the Walter Boys SSN1, Episode 1_with Ad Breaks","Approved Content",2793.000,60.000,available,2026-11-17T20:11:14Z,1,0
-1247746157,content,the_ultimatum,"The Ultimatum SSN 4, Episode 1_with Ad Breaks",,"The Ultimatum SSN 4, Episode 1_with Ad Breaks","Approved Content",3269.000,60.000,available,2026-11-17T20:24:16Z,1,0
-1247754431,content,his_and_hers,"His & Hers SSN 1, Episode 1_with Ad Breaks",,"His & Hers SSN 1, Episode 1_with Ad Breaks","Approved Content",2568.000,60.000,available,2026-11-17T20:58:29Z,1,0
-1247762941,content,i_will_find_you,"I Will Find You SSN1, Episode 1_with Ad Breaks",,"I Will Find You SSN1, Episode 1_with Ad Breaks","Approved Content",2588.000,60.000,available,2026-11-17T21:07:38Z,1,0
-1247776280,content,fool_me_once,"Fool Me Once SSN 1, Episode 1_with Ad Breaks",,"Fool Me Once SSN 1, Episode 1_with Ad Breaks","Approved Content",3202.000,60.000,available,2026-11-17T22:19:40Z,1,0
-1247991524,content,virgin_river,"Virgin River SSN 1, Episode 1_with Ad Breaks",,"Virgin River SSN 1, Episode 1_with Ad Breaks","Approved Content",2811.000,60.000,available,2026-11-18T14:49:08Z,1,0
+1247687546,content,love_is_blind,"Enchanted to Meet You",,"Love is Blind SSN 11, Episode 1_with Ad Breaks","Approved Content",3857.000,60.000,available,2026-11-17T17:15:27Z,1,0
+1247691385,content,ginny_and_georgia,Pilot,,"Ginny & Georgia SSN1, Episode 1_with Ad Breaks","Approved Content",3355.000,60.000,available,2026-11-17T17:42:54Z,1,0
+1247721538,content,missing_you,"Every Breath You Take",,"Missing You SSN 1, Episode 1_with Ad Breaks","Approved Content",2659.000,60.000,available,2026-11-17T18:58:34Z,1,0
+1247732812,content,bridgerton,"Diamond of the First Water",,"Bridgerton SSN 1, Episode 1_with Ad Breaks","Approved Content",3284.000,60.000,available,2026-11-17T19:33:52Z,1,0
+1247738971,content,my_life_with_the_walter_boys,"Welcome to Colorado",,"My Life with the Walter Boys SSN1, Episode 1_with Ad Breaks","Approved Content",2793.000,60.000,available,2026-11-17T20:11:14Z,1,0
+1247746157,content,the_ultimatum,"The Split",,"The Ultimatum SSN 4, Episode 1_with Ad Breaks","Approved Content",3269.000,60.000,available,2026-11-17T20:24:16Z,1,0
+1247754431,content,his_and_hers,"Episode 1",,"His & Hers SSN 1, Episode 1_with Ad Breaks","Approved Content",2568.000,60.000,available,2026-11-17T20:58:29Z,1,0
+1247762941,content,i_will_find_you,"Episode 1",,"I Will Find You SSN1, Episode 1_with Ad Breaks","Approved Content",2588.000,60.000,available,2026-11-17T21:07:38Z,1,0
+1247776280,content,fool_me_once,"Episode 1",,"Fool Me Once SSN 1, Episode 1_with Ad Breaks","Approved Content",3202.000,60.000,available,2026-11-17T22:19:40Z,1,0
+1247991524,content,virgin_river,"Carry On",,"Virgin River SSN 1, Episode 1_with Ad Breaks","Approved Content",2811.000,60.000,available,2026-11-18T14:49:08Z,1,0
 1246746888,creative,,coffee_720,,coffee_720,"Approved Ads",93.000,24.000,available,2026-11-13T23:03:12Z,1,0
 1246746897,creative,,rssover,,rssover,"Approved Ads",25.000,25.000,available,2026-11-13T23:04:25Z,1,0
 1247738307,creative,,Filler_Airbnb_30,,Filler_Airbnb_30,"Approved Ads",30.000,23.976,available,2026-11-17T19:33:18Z,1,0
