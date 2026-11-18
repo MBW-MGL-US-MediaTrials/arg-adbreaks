@@ -69,7 +69,8 @@ Implemented: the ordered CSV import and save for the catalog
 (`010_media_assets.csv`, with validation that reports file and line), covered by
 tests for clean restoration, repeat seeding, and malformed rows.
 
-Not implemented yet: the refresh step inside seeding and the scheduled
-expiry-aware refresh. Until then, run a catalog sync (the `/dev/catalog` button
-or `php artisan media:sync`) after seeding to create playback links. Tests must
-cover the refresh step with faked Vimeo responses and refresh failure.
+## Implementation update
+
+Full seeding now refreshes Vimeo playback links as its last step, as specified
+above. See the [deployment setup](../../README.md#reproducible-study-setup)
+for the current playback renewal schedule.

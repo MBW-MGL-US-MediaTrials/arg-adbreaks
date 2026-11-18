@@ -26,7 +26,7 @@ class CatalogSyncController extends Controller
             return back()->with('status', 'A sync is already running. This page updates when it finishes.');
         }
 
-        SyncMediaCatalogJob::dispatch($run);
+        SyncMediaCatalogJob::dispatch($run)->onConnection('deferred');
 
         return back()->with('status', 'Sync started.');
     }

@@ -18,11 +18,6 @@ class SyncMediaCatalogJob implements ShouldQueue
      */
     public int $tries = 1;
 
-    /**
-     * Must stay below the queue connection's retry_after (config/queue.php) and MediaSyncRun::StaleAfterMinutes.
-     */
-    public int $timeout = 240;
-
     public function __construct(public MediaSyncRun $run) {}
 
     public function handle(SyncVimeoCatalog $syncVimeoCatalog): void

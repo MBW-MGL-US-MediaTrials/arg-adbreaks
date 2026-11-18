@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Seeders;
 
+use App\Models\MediaAsset;
 use App\Models\User;
 use App\Support\ExperienceDefaultsCsv;
+use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -23,14 +26,43 @@ class DatabaseSeederTest extends TestCase
     public function test_database_seeder_creates_the_admin_account_without_vimeo_access(): void
     {
         $this->configureAdmin();
+        config(['services.vimeo.access_token' => null]);
         Http::preventStrayRequests();
 
-        $this->seed();
+        $this->artisan('db:seed')->expectsOutput('Skipped Vimeo playback refresh: VIMEO_ACCESS_TOKEN is not set.')->assertSuccessful();
 
         $user = User::query()->where('username', 'setup-admin')->sole();
         $this->assertSame('setup-admin@example.test', $user->email);
         $this->assertTrue(Hash::check('bootstrap-password', $user->password));
         $this->assertDatabaseCount('media_assets', 0);
+    }
+
+    public function test_database_seeder_refreshes_only_seeded_assets_and_keeps_links_out_of_the_csv(): void
+    {
+        $this->configureAdmin();
+        config(['services.vimeo.access_token' => 'test-token']);
+        $catalog = app(MediaAssetCatalogCsv::class);
+        $asset = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200]);
+        $catalog->write();
+        $seedCsv = File::get($catalog->path());
+        $asset->delete();
+        MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.vimeo.com/videos?*' => Http::response(['data' => [[
+                'uri' => '/videos/200',
+                'play' => ['hls' => ['link' => 'https://player.vimeo.com/seeded.m3u8', 'link_expiration_time' => '2026-11-19T16:00:00Z']],
+            ]]]),
+        ]);
+
+        $this->artisan('db:seed')->expectsOutput('Refreshed playback links for 1 seeded Vimeo videos.')->assertSuccessful();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'uris=%2Fvideos%2F200&'));
+        $source = MediaAsset::query()->where('vimeo_video_id', 200)->sole()->sources()->sole();
+        $this->assertSame('https://player.vimeo.com/seeded.m3u8', $source->url);
+        $this->assertSame('2026-11-19 16:00:00', $source->expires_at->toDateTimeString());
+        $this->assertSame($seedCsv, File::get($catalog->path()));
     }
 
     public function test_reseeding_does_not_duplicate_the_admin_or_reset_its_password(): void
@@ -43,6 +75,27 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertDatabaseCount('users', 1);
         $this->assertTrue(Hash::check('bootstrap-password', User::query()->sole()->password));
+    }
+
+    public function test_vimeo_failure_is_reported_after_the_catalog_is_restored(): void
+    {
+        $this->configureAdmin();
+        config(['services.vimeo.access_token' => 'test-token']);
+        $asset = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200]);
+        app(MediaAssetCatalogCsv::class)->write();
+        $asset->delete();
+        Http::preventStrayRequests();
+        Http::fake(['api.vimeo.com/videos?*' => Http::response(['error' => 'Unauthorized'], 401)]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Vimeo API request failed: HTTP 401.');
+
+        try {
+            $this->seed();
+        } finally {
+            $this->assertDatabaseHas('media_assets', ['vimeo_video_id' => 200]);
+            $this->assertDatabaseEmpty('media_sources');
+        }
     }
 
     public function test_missing_bootstrap_password_fails_without_creating_a_user(): void

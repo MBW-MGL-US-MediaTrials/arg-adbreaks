@@ -71,9 +71,10 @@ its kind from its configured root, regardless of folder names.
 
 Folder URIs have the shape `/users/{user_id}/projects/{project_id}`. The scanner
 requests identity, name, duration, processing status, and modification time
-from folder items. It fetches each video's `play` field separately for HLS and
-progressive MP4 links. Pagination links are followed only when they remain on
-`api.vimeo.com`.
+from folder items. After discovery, it retrieves `play` for HLS and progressive
+MP4 links using `/videos?uris=...` in groups of up to 50. It matches results by
+video URI and fails the sync if a discovered video is omitted from a batch.
+Pagination links are followed only when they remain on `api.vimeo.com`.
 
 Use the Vimeo video ID as stable provider identity, never a title, filename,
 folder, slug, or delivery URL. Repeated imports should update rather than
@@ -92,18 +93,18 @@ than being treated as an empty folder.
 Missing assets are retained and flagged so they are not confused with entries
 currently present in Vimeo.
 
-The regular `DatabaseSeeder` stays offline: `MediaAssetSeeder` restores the
-committed catalog CSV
+`MediaAssetSeeder` restores the committed catalog CSV without Vimeo access
 ([decision 0005](decisions/0005-reproducible-study-setup.md)). Import from
-Vimeo with **Sync with Vimeo** on `/dev/catalog`, which queues the sync and
-shows its result, or with `php artisan media:sync`. Both rewrite the CSV. Keep
-expiring playback links out of committed data;
+Vimeo with **Sync with Vimeo** on `/dev/catalog`, which starts during HTTP
+request termination without a queue worker and shows its result, or with
+`php artisan media:sync`. Both rewrite the CSV. Keep expiring playback links
+out of committed data;
 [decision 0006](decisions/0006-ordered-csv-seeds-and-playback-refresh.md) has
 `migrate --seed` refresh them for seeded assets after restoring setup.
 
 ### Sources and lifetime
 
-The current scanner reads `play.hls.link` and `play.progressive`. It selects the
+The shared playback parser reads `play.hls.link` and `play.progressive`. It selects the
 progressive MP4 with the greatest numeric `height`, and stores that file's
 `rendition`. The source rows store `application/x-mpegURL` for HLS and
 `video/mp4` for progressive MP4.
@@ -113,7 +114,12 @@ the default when HLS is absent.
 Highest resolution is not necessarily the right default: evaluate startup
 time, bandwidth, and adaptive streaming. The selected fields follow Vimeo's
 [current video file links documentation](https://developer.vimeo.com/api/files/video-links).
-Playback links can expire; rerun `php artisan media:sync` to refresh them.
+Playback links can expire. Each source stores the corresponding
+`link_expiration_time` when Vimeo supplies it. Invoke
+`php artisan media:refresh-playback --scheduled` directly once per hour. It
+renews links on a 12-hour cadence after success and retries hourly after
+failure, without rescanning Vimeo folders or changing the seed CSV. See the
+[deployment setup](../README.md#reproducible-study-setup).
 
 The source separately retrieved `play.dash.link` for Chromecast and treated it
 as expiring after 24 hours. That is a source-project assumption, not a guarantee

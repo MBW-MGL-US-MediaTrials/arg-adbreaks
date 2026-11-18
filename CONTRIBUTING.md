@@ -43,8 +43,18 @@
   or run destructive Git commands without explicit approval.
 - Prefer the `gh` CLI for GitHub operations. Keep PRs focused and describe the
   purpose, scope, validation results, and remaining limitations.
-- Reference relevant issues and document intentional behavior changes,
-  migrations, configuration requirements, and manual browser checks.
+- In the PR body, use one `Closes #123` line per issue fully resolved by a
+  PR targeting `main`. GitHub closes those issues on merge, not when the PR
+  opens. Use `Refs #123` for partial work, epics, and PRs targeting a different
+  branch; put the closing keyword on the eventual PR to `main`.
+- Before merging, review each referenced issue against its acceptance criteria.
+  Leave unfinished issues open, comment with the PR link and remaining work,
+  and apply an appropriate existing label (for example `question` if a decision
+  is needed) or update the project status. Link a follow-up issue if there is
+  separate work to track. Check the linked issues after merge; do not mark
+  unfinished work Done.
+- Document intentional behavior changes, migrations, configuration
+  requirements, and manual browser checks.
 - Request review and resolve feedback with focused follow-up commits. Merge
   only after required checks and approvals pass; do not bypass protection rules.
 - Report exactly what was committed, pushed, or merged. Do not describe a local

@@ -248,13 +248,11 @@ does not exist. Re-seeding never resets an existing account's password. Missing
 bootstrap credentials fail explicitly; no password is built into the codebase.
 Use a strong, unique password outside local development.
 
-Plain `php artisan migrate` does not run seeders. Deployment must explicitly use
-`migrate --seed` or `db:seed`. The default seeder never calls Vimeo: it
-restores the committed catalog CSV. Importing from Vimeo is the **Sync with
-Vimeo** button on `/dev/catalog` (a queued job, so `composer run dev` must be
-running) or `php artisan media:sync`. See
-[Reproducible study setup](#reproducible-study-setup) for the planned
-playback-link refresh during seeding.
+Plain `php artisan migrate` does not run seeders. Use `migrate --seed` or
+`db:seed` to restore the committed study setup and refresh its playback links.
+To discover new videos, use **Sync with Vimeo** on `/dev/catalog` or run
+`php artisan media:sync`. The button starts the sync during HTTP request
+termination without a separate queue worker.
 
 ### Reproducible study setup
 
@@ -341,13 +339,33 @@ blocking playback, when a Content's break count differs from most study
 Content, when the lineup has pods for a break the Content does not have, and
 when a break has no pods in the lineup.
 
-Planned provisioning is a single command: `php artisan migrate --seed` restores
-the CSV setup, then refreshes playback links for the seeded assets, recording
-each link's expiry. Without a Vimeo token the refresh is skipped with a warning.
-A scheduled job will renew links before they expire. Schema migration files
-never call Vimeo. Until this is built, restored assets have no playback links:
-select **Sync with Vimeo** on `/dev/catalog` (or run `php artisan media:sync`)
-after seeding.
+`php artisan migrate --seed` restores the CSV setup, then refreshes playback
+links for seeded assets and stores their Vimeo-supplied expiries in the
+database. Without a Vimeo token the refresh is skipped with a warning. A Vimeo
+failure is reported and does not undo the restored setup. Schema migration
+files never call Vimeo.
+
+In production, configure `VIMEO_ACCESS_TOKEN` and have one scheduler invoke
+`php artisan media:refresh-playback --scheduled` hourly as the app user. For
+example, in the app user's crontab (substitute the actual paths):
+
+```cron
+0 * * * * cd /path/to/app && /path/to/php artisan media:refresh-playback --scheduled
+```
+
+No every-minute Laravel scheduler or queue worker is required. After success,
+the next 11 hourly invocations skip renewal without calling Vimeo. A failure
+returns a nonzero exit status and leaves renewal due for the next hour; monitor
+command failures. Use a persistent cache store (for example, `database`) to
+preserve the cadence across invocations.
+
+Scheduled runs renew missing links and look 14 hours ahead (the 12-hour
+interval plus two hours of buffer). After upgrading an existing deployment,
+run `php artisan media:refresh-playback` once after migrations to check the
+setup and renew links due within two hours. Both modes also check links without
+a provider expiry if they were last refreshed six or more hours ago. Neither
+mode discovers videos or rewrites seed CSVs. Playback requests do not call
+the Vimeo API.
 
 ## Laravel Boost
 

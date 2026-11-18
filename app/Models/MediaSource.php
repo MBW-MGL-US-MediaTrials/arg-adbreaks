@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'source_key',
     'url',
+    'expires_at',
     'mime_type',
     'resolution',
     'is_default',
@@ -31,6 +32,7 @@ class MediaSource extends Model
     {
         return [
             'is_default' => 'boolean',
+            'expires_at' => 'immutable_datetime',
             'sort_order' => 'integer',
         ];
     }

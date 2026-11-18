@@ -43,14 +43,15 @@ class SyncMediaCommandTest extends TestCase
                 ],
                 'paging' => ['next' => null],
             ]),
-            'api.vimeo.com/videos/100*' => Http::response([
+            'api.vimeo.com/videos?*' => Http::response(['data' => [[
+                'uri' => '/videos/100',
                 'play' => [
                     'hls' => ['link' => 'https://player.vimeo.com/episode.m3u8'],
                     'progressive' => [
                         ['height' => 1080, 'rendition' => '1080p', 'link' => 'https://player.vimeo.com/episode.mp4'],
                     ],
                 ],
-            ]),
+            ]]]),
             'api.vimeo.com/users/1/projects/300?*' => Http::response([
                 'uri' => '/users/1/projects/300',
                 'name' => 'Creative',

@@ -26,7 +26,19 @@ class CatalogSyncTest extends TestCase
 
         $run = MediaSyncRun::query()->sole();
         $this->assertSame(MediaSyncRunStatus::Queued, $run->status);
-        Queue::assertPushed(SyncMediaCatalogJob::class, fn (SyncMediaCatalogJob $job): bool => $job->run->is($run));
+        Queue::assertPushed(SyncMediaCatalogJob::class, fn (SyncMediaCatalogJob $job): bool => $job->run->is($run) && $job->connection === 'deferred');
+    }
+
+    public function test_sync_runs_without_a_worker_even_with_database_queue_configured(): void
+    {
+        config(['queue.default' => 'database', 'services.vimeo.access_token' => null]);
+
+        $this->post(route('dev.catalog.sync-runs.store'))->assertRedirect();
+
+        $run = MediaSyncRun::query()->sole();
+        $this->assertSame(MediaSyncRunStatus::Failed, $run->status);
+        $this->assertStringContainsString('VIMEO_', $run->error_message);
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_a_second_sync_is_refused_while_one_is_in_progress(): void

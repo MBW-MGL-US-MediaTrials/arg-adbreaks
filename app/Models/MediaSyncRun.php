@@ -22,8 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 class MediaSyncRun extends Model
 {
     /**
-     * A queued or running sync older than this is treated as abandoned (for example, a worker that was killed),
-     * so it no longer blocks a new sync. Must exceed the job timeout.
+     * A queued or running sync older than this is treated as abandoned (for example, if the web process was killed).
      */
     public const int StaleAfterMinutes = 10;
 
