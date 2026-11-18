@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pause Creative artwork</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,600..900,0..100,0..1;1,9..144,600..900,0..100,0..1&family=Montserrat:wght@500;600&display=block" rel="stylesheet">
+<style>
+    /*
+     * One 921x768 (6:5) artboard per pause Creative. The artwork sits at full height on the right of the composed
+     * 16:9 frame and its left ~20% fades into the fill colour, so every composition centres on x = 55%.
+     */
+    * { box-sizing: border-box; margin: 0; }
+    html, body { background: #000; }
+    .artboard { position: relative; width: 921px; height: 768px; overflow: hidden; display: none; }
+    .artboard:target, body.all .artboard { display: block; }
+    .artboard img { position: absolute; display: block; }
+    .centre { left: 55%; translate: -50% 0; }
+
+    /* Ulta Beauty standard: signature orange, darkened toward the edges for the dark pause environment. */
+    #ulta-standard {
+        background:
+            radial-gradient(ellipse 46% 40% at 55% 56%, rgb(255 178 112 / 0.55), transparent 70%),
+            radial-gradient(ellipse 85% 80% at 55% 52%, #f37830 0%, #e2651f 34%, #b9470f 66%, #7d2a06 100%);
+    }
+    #ulta-standard .floor {
+        position: absolute; left: 55%; top: 596px; width: 470px; height: 44px; translate: -50% 0;
+        background: radial-gradient(closest-side, rgb(74 22 0 / 0.55), transparent);
+        filter: blur(6px);
+    }
+    #ulta-standard .headline {
+        position: absolute; top: 92px; left: 55%; translate: -50% 0; white-space: nowrap;
+        font-family: Fraunces, serif; font-size: 44px; word-spacing: 0.04em; color: var(--ulta-headline, #fff); line-height: 1;
+        font-variation-settings: "SOFT" 50, "WONK" 1; text-shadow: 0 2px 14px rgb(90 25 0 / 0.35);
+    }
+    #ulta-standard .headline .small { font-style: italic; font-weight: 800; font-size: 40px; font-variation-settings: "opsz" 72, "SOFT" 50, "WONK" 1; }
+    #ulta-standard .headline .large { font-weight: 900; font-size: 64px; font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0; letter-spacing: -0.01em; }
+    #ulta-standard .bag { top: 196px; width: 412px; }
+    #ulta-standard .logo { top: 660px; width: 156px; filter: brightness(0) invert(1); }
+
+    /* L'Oréal Paris standard: black and white core colours, the Fusion lockup without the show. */
+    #loreal-standard {
+        background:
+            radial-gradient(ellipse 34% 38% at 55% 50%, rgb(255 255 255 / 0.20), rgb(255 255 255 / 0.06) 55%, transparent 80%),
+            radial-gradient(ellipse 90% 85% at 55% 50%, #18213a 0%, #0d1529 45%, #091125 75%, #05091a 100%);
+    }
+    #loreal-standard .contact {
+        position: absolute; top: 500px; width: 380px; height: 34px; border-radius: 50%;
+        background: rgb(0 0 0 / 0.6); filter: blur(14px);
+    }
+    #loreal-standard .headline {
+        position: absolute; top: 92px; left: 55%; translate: -50% 0; width: 640px; text-align: center;
+        font-family: Montserrat, sans-serif; font-weight: 500; font-size: 33px; line-height: 1.22;
+        letter-spacing: 0.13em; text-transform: uppercase; color: #fff;
+    }
+    #loreal-standard .jar { top: 222px; width: 356px; filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.55)); }
+    #loreal-standard .wordmark { top: 586px; width: 268px; }
+    #loreal-standard .plate { top: 664px; width: 300px; }
+
+    /* Little Caesars control: the commercial's own pizza frame, headline lockup and end-card logo. */
+    #littlecaesars-control { background: radial-gradient(ellipse 80% 75% at 55% 42%, #b42b02 0%, #a82400 50%, #7e1a00 100%); }
+    #littlecaesars-control .scene {
+        top: 24px; width: 720px;
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%), linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
+        mask-composite: intersect;
+    }
+    #littlecaesars-control .lockup { top: 446px; }
+    #littlecaesars-control .lockup .price { width: 440px; }
+    #littlecaesars-control .logo { top: 572px; width: 210px; }
+    .lockup { position: absolute; display: flex; align-items: flex-end; gap: 14px; }
+    .lockup img { position: static; display: block; }
+    .lockup .online { width: 64px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+    <section class="artboard" id="ulta-standard">
+        <div class="headline"><span class="small">The</span> <span class="large">magic</span> <span class="small">starts with</span> <span class="large">you.</span></div>
+        <div class="floor"></div>
+        <img class="bag centre" src="assets/ulta-bag.png" alt="">
+        <img class="logo centre" src="assets/ulta-logo.png" alt="">
+    </section>
+
+    <section class="artboard" id="loreal-standard">
+        <div class="contact centre"></div>
+        <div class="headline">Get the skin of<br>your dreams.</div>
+        <img class="jar centre" src="assets/loreal-jar.png" alt="">
+        <img class="wordmark centre" src="assets/loreal-wordmark.png" alt="">
+        <img class="plate centre" src="assets/loreal-plate.png" alt="">
+    </section>
+
+    <section class="artboard" id="littlecaesars-control">
+        <img class="scene centre" src="assets/lc-pizza-frame.png" alt="">
+        <div class="lockup centre"><img class="price" src="assets/lc-price.png" alt=""><img class="online" src="assets/lc-online.png" alt=""></div>
+        <img class="logo centre" src="assets/lc-logo.png" alt="">
+    </section>
+</body>
+</html>
