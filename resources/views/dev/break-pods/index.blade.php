@@ -110,7 +110,7 @@
                     </div>
                 @endif
 
-                @if ($breakCount === 0)
+                @if ($breakCount === 0 && $orphaned->isEmpty())
                     <p class="px-4 py-6 text-graphite-400">
                         This Content has no breaks yet.
                         <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedAsset->id]) }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Mark its breaks</a>, then return here.
