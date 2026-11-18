@@ -3,31 +3,30 @@
     $buttonClass = 'min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 disabled:cursor-not-allowed disabled:opacity-50';
     $jsonClass = 'max-h-72 overflow-auto whitespace-pre-wrap break-all rounded border border-graphite-700 bg-graphite-950 p-4 text-xs leading-relaxed text-graphite-100';
     $roundTrip = [
-        ['anchor' => 'pre-media-api', 'name' => 'Store Media Experience', 'method' => 'POST', 'path' => route('api.store-media-experience', absolute: false), 'summary' => 'Survey server sends the assignment before redirecting.'],
+        ['anchor' => 'pre-media-api', 'name' => 'Store Media Experience Parameters', 'method' => 'POST', 'path' => route('api.store-media-experience-parameters', absolute: false), 'summary' => 'Survey server sends the assignment before redirecting.'],
         ['anchor' => 'entry-redirect', 'name' => 'Entry redirect', 'method' => 'GET', 'path' => route('respondent.experience', absolute: false).'?uuid=…&state=…', 'summary' => 'Browser plays the experience, then returns to the survey with state unchanged.'],
-        ['anchor' => 'post-media-api', 'name' => 'Get Media Experience Data', 'method' => 'GET', 'path' => route('api.get-media-experience-data', absolute: false).'?respondent_id=…', 'summary' => 'Survey server reads what happened during the experience.'],
+        ['anchor' => 'post-media-api', 'name' => 'Get Media Experience Results', 'method' => 'GET', 'path' => route('api.get-media-experience-results', absolute: false).'?respondent_id=…', 'summary' => 'Survey server reads what happened during the experience.'],
     ];
     $fieldColumns = ['Field', 'Type', 'Required', 'Usage'];
     $responseColumns = ['Status', 'Body', 'Meaning'];
     $preMediaRequest = [
         ['respondent_id', 'string, max 200', 'Yes', 'The survey\'s ID for the person. The entry link sends the same value as uuid, and the post-media API is queried with it.'],
         ['content_id', 'string', 'Yes', 'Approved Content ID, such as love_is_blind, mapped to active Content in the catalog.'],
-        ['test_cell', 'string', 'Yes', 'Test-cell key. Selects the Creative breaks, pods and pause Creative.'],
+        ['test_cell_id', 'string, max 100', 'Yes', 'Configured Test Cell ID. Selects the Creative pods and pause Creative.'],
         ['list', 'string, max 200', 'No', 'Sample list label stored with the experience. Omit or send null when unused.'],
     ];
     $preMediaResponses = [
-        ['201', '{"experience_id": "<ULID>"}', 'Experience created. Redirect the respondent to the entry link.'],
+        ['201', '{"respondent_id": "<submitted ID>"}', 'Assignment stored. Redirect the respondent to the entry link.'],
         ['422', '{"message", "errors"}', 'Rejected: missing field, unknown test cell, unmapped Content, or a schedule that cannot play.'],
     ];
     $postMediaRequest = [
-        ['respondent_id', 'string, max 200', 'One of', 'Returns the newest experience for this respondent, regardless of list.'],
-        ['experience_id', 'ULID', 'One of', 'Pins the one experience returned by the pre-media API.'],
+        ['respondent_id', 'string, max 200', 'Yes', 'Returns results from the newest experience for this respondent, regardless of list.'],
     ];
     $postMediaResponses = [
         ['200', 'pause_creative_appeared_in_time_window: boolean', 'Whether the pause Creative first appeared at or before the run’s window of active Content playback.'],
         ['200', 'pause_creative_visible_seconds: number', 'Total seconds the pause Creative was visible, including after the window.'],
         ['404', '{"message"}', 'No experience exists for that ID.'],
-        ['422', '{"message", "errors"}', 'Neither or both lookup parameters were sent.'],
+        ['422', '{"message", "errors"}', 'The respondent ID is missing or invalid, or an internal experience ID was sent.'],
     ];
 @endphp
 
@@ -59,8 +58,8 @@
         </ol>
 
         <section id="pre-media-api" aria-labelledby="pre-media-title" class="mt-10 scroll-mt-16">
-            <h2 id="pre-media-title" class="text-xl font-semibold">Store Media Experience</h2>
-            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">POST</span> {{ route('api.store-media-experience') }}</p>
+            <h2 id="pre-media-title" class="text-xl font-semibold">Store Media Experience Parameters</h2>
+            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">POST</span> {{ route('api.store-media-experience-parameters') }}</p>
             <p class="mt-2 max-w-[72ch] text-sm text-graphite-400">
                 Called by the survey's server before it redirects the respondent. It registers who the respondent is and what they are assigned to watch. Send JSON with <code class="font-mono">Content-Type: application/json</code> and <code class="font-mono">Accept: application/json</code>. The app plays what it is told; it does not randomize.
                 Each new run keeps the <a href="{{ route('dev.index') }}#defaults" class="text-playhead underline underline-offset-4">shared playback defaults</a> in effect when it is stored.
@@ -70,7 +69,33 @@
                 @include('dev.respondents.reference-table', ['caption' => 'Responses', 'columns' => $responseColumns, 'rows' => $preMediaResponses])
             </div>
 
-            <form data-intake-form method="POST" action="{{ route('api.store-media-experience') }}" data-entry-url="{{ route('respondent.experience') }}" class="mt-6 grid gap-px overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 lg:grid-cols-2">
+            <details class="mt-5 rounded-md border border-graphite-700 bg-graphite-900 p-4">
+                <summary class="cursor-pointer font-medium">Allowed Content and Test Cell IDs</summary>
+                <div class="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+                    <div class="flex flex-col gap-2">
+                        <h3 class="font-mono font-medium">content_id</h3>
+                        <p class="text-graphite-400">Approved strings. An ID must also map to active Content with a playable schedule.</p>
+                        <ul class="flex flex-wrap gap-x-4 gap-y-1">
+                            @foreach ($approvedContentIds as $id)
+                                <li><code>{{ $id->value }}</code></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <h3 class="font-mono font-medium">test_cell_id</h3>
+                        <p class="text-graphite-400">Stable strings from the <a href="{{ route('dev.test-cells.index') }}" class="text-playhead underline underline-offset-4">configured test cells</a>, not local database IDs.</p>
+                        <ul class="flex flex-col gap-1">
+                            @forelse ($cells as $cell)
+                                <li class="break-words"><code>{{ $cell->key }}</code> <span class="text-graphite-400">· {{ $cell->label }}</span></li>
+                            @empty
+                                <li>No test cells configured.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                </div>
+            </details>
+
+            <form data-intake-form method="POST" action="{{ route('api.store-media-experience-parameters') }}" data-entry-url="{{ route('respondent.experience') }}" class="mt-6 grid gap-px overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 lg:grid-cols-2">
                 <section aria-labelledby="create-respondent-title" class="min-w-0 bg-graphite-900 p-5">
                     <h3 id="create-respondent-title" class="text-lg font-medium">Send a test assignment</h3>
                     <p class="mt-1 text-sm text-graphite-400">Choose the assignment the survey would send. Laravel does not randomize it.</p>
@@ -98,7 +123,7 @@
                             <p id="respondent-state-help" class="text-xs text-graphite-400">Not part of the pre-media API call. The entry link carries it, and the return sends it back unchanged.</p>
                         </div>
                         <div class="flex flex-col gap-1.5">
-                            <label for="respondent-content" class="text-sm font-medium">Content</label>
+                            <label for="respondent-content" class="text-sm font-medium">Content ID</label>
                             <select id="respondent-content" name="content_id" required aria-describedby="respondent-content-help" class="{{ $inputClass }}">
                                 <option value="">Choose Content</option>
                                 @foreach ($contents as $content)
@@ -108,9 +133,9 @@
                             <p id="respondent-content-help" class="text-xs text-graphite-400">Lists active Content with an approved Content ID. Map IDs in the Content catalog.</p>
                         </div>
                         <div class="flex flex-col gap-1.5">
-                            <label for="respondent-cell" class="text-sm font-medium">Test cell</label>
-                            <select id="respondent-cell" name="test_cell" required class="{{ $inputClass }}">
-                                <option value="">Choose a test cell</option>
+                            <label for="respondent-cell" class="text-sm font-medium">Test Cell ID</label>
+                            <select id="respondent-cell" name="test_cell_id" required class="{{ $inputClass }}">
+                                <option value="">Choose a Test Cell ID</option>
                                 @foreach ($cells as $cell)
                                     <option value="{{ $cell->key }}">{{ $cell->key }} · {{ $cell->label }}</option>
                                 @endforeach
@@ -140,32 +165,25 @@
         </section>
 
         <section id="post-media-api" aria-labelledby="post-media-title" class="mt-12 scroll-mt-16 border-t border-graphite-700 pt-8">
-            <h2 id="post-media-title" class="text-xl font-semibold">Get Media Experience Data</h2>
-            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">GET</span> {{ route('api.get-media-experience-data') }}?respondent_id=…</p>
+            <h2 id="post-media-title" class="text-xl font-semibold">Get Media Experience Results</h2>
+            <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">GET</span> {{ route('api.get-media-experience-results') }}?respondent_id=…</p>
             <p class="mt-2 max-w-[72ch] text-sm text-graphite-400">
-                Called by the survey's server after the respondent returns. It reports what happened during the media experience. Send exactly one lookup parameter with <code class="font-mono">Accept: application/json</code>. Independent of the redirect: it can be called at any time and does not change anything.
+                After the respondent returns, the survey sends only <code>respondent_id</code> with <code>Accept: application/json</code>. Laravel selects the latest experience internally and returns its tracked results. This call does not change the experience.
             </p>
             <div class="mt-5 grid gap-6 xl:grid-cols-2">
-                @include('dev.respondents.reference-table', ['caption' => 'Query parameters (send exactly one)', 'columns' => $fieldColumns, 'rows' => $postMediaRequest])
+                @include('dev.respondents.reference-table', ['caption' => 'Query parameter', 'columns' => $fieldColumns, 'rows' => $postMediaRequest])
                 @include('dev.respondents.reference-table', ['caption' => 'Responses', 'columns' => $responseColumns, 'rows' => $postMediaResponses])
             </div>
 
-            <form data-stats-form method="GET" action="{{ route('api.get-media-experience-data') }}" class="mt-6 rounded-md border border-graphite-700 bg-graphite-900 p-5">
+            <form data-stats-form method="GET" action="{{ route('api.get-media-experience-results') }}" class="mt-6 rounded-md border border-graphite-700 bg-graphite-900 p-5">
                 <h3 class="text-lg font-medium">Query a respondent</h3>
                 <p class="mt-1 max-w-[72ch] text-sm text-graphite-400">
                     Filled in after a pre-media call on this page. Query again after playback to see the values the survey would receive.
                 </p>
                 <div class="mt-4 flex flex-wrap items-end gap-4">
-                    <div class="flex min-w-44 flex-col gap-1.5">
-                        <label for="stats-field" class="text-sm font-medium">Look up by</label>
-                        <select id="stats-field" name="field" class="{{ $inputClass }}">
-                            <option value="respondent_id">Respondent ID</option>
-                            <option value="experience_id">Experience ID</option>
-                        </select>
-                    </div>
                     <div class="flex min-w-64 max-w-xl flex-1 flex-col gap-1.5">
-                        <label for="stats-value" class="text-sm font-medium">Lookup value</label>
-                        <input id="stats-value" name="value" required maxlength="200" autocomplete="off" class="{{ $inputClass }}">
+                        <label for="stats-value" class="text-sm font-medium">Respondent ID</label>
+                        <input id="stats-value" name="respondent_id" required maxlength="200" autocomplete="off" class="{{ $inputClass }}">
                     </div>
                     <button data-submit type="submit" class="{{ $buttonClass }}">Send query</button>
                 </div>

@@ -66,7 +66,8 @@ changing the asset base. A deployed build does not need a running Vite server.
 Run `php artisan migrate` to add the runtime experience/event tables. No survey
 package or authentication dependency is required. The round trip is described in
 [DEC-20261118T142919Z-basalt-walkway](docs/decisions/DEC-20261118T142919Z-basalt-walkway.md):
-one person is a `respondent_id`; each of their runs is an `experience_id`.
+One person is identified by `respondent_id`; each run has a separate ULID that
+stays internal to Laravel.
 
 **Local proof of concept only:** both survey APIs are unauthenticated by owner
 decision. Hiding survey calls from participants does not secure an endpoint.
@@ -83,7 +84,8 @@ Continue there, or let it return automatically when `SURVEY_AUTO_REDIRECT=true`,
 to come back to the tool with the state. When `SURVEY_RETURN_URL`
 is empty outside production, the return lands back on `/dev/api-testing`, which
 then shows the returned state and fills in the post-media query. Query by
-respondent ID or pin the created experience. Each API section lists its
+respondent ID only. The allowed IDs callout shows approved Content IDs and
+configured Test Cell IDs. Each API section lists its
 endpoint, fields, usage notes and response codes. Empty setup, rejected
 assignments and network/non-JSON errors are displayed rather than simulated.
 The pre-media call is never automatically retried, because each successful POST creates a
@@ -92,23 +94,24 @@ new run.
 The survey uses two separate server-to-server APIs, with the browser redirect
 between them:
 
-- **Store Media Experience** (`POST /api/v1/store-media-experience`): the survey
+- **Store Media Experience Parameters** (`POST /api/v1/store-media-experience-parameters`): the survey
   sends the respondent's assignment before redirecting.
-- **Get Media Experience Data** (`GET /api/v1/get-media-experience-data`): the survey
+- **Get Media Experience Results** (`GET /api/v1/get-media-experience-results`): the survey
   reads what happened during the experience after the respondent returns.
 
-1. Store Media Experience: `POST /api/v1/store-media-experience`, with JSON:
+1. Store Media Experience Parameters: `POST /api/v1/store-media-experience-parameters`, with JSON:
 
    ```json
    {
      "respondent_id": "synthetic-person-001",
      "list": "panel-a",
-     "test_cell": "test1",
+     "test_cell_id": "test1",
      "content_id": "love_is_blind"
    }
    ```
 
-   `list` is optional. `test_cell` is the stable setup key. `content_id` must be
+   `list` is optional. `test_cell_id` is the stable configured string (`key` in
+   `100_test_cells.csv`), not the Test Cell table's numeric primary key. `content_id` must be
    one of the research team's approved Content IDs (`App\ApprovedContent`):
    `love_is_blind`, `the_ultimatum`, `his_and_hers`, `missing_you`, `bridgerton`,
    `ginny_and_georgia`, `my_life_with_the_walter_boys`, `virgin_river`,
@@ -118,7 +121,7 @@ between them:
    mapped and active, and the combination must be playable. Unknown, unmapped or
    invalid assignments return `422`, with no experience created.
 
-   Returns `201` with exactly `experience_id` (the new ULID). **Every POST
+   Returns `201` with only `respondent_id` to confirm the assignment. **Every POST
    creates a new experience**, including repeated payloads; do not
    automatically retry this call unless a new run is intended. Laravel stores the
    survey's assignment without randomizing.
@@ -136,8 +139,8 @@ between them:
    form. Each experience returns only once. The URL must be HTTPS; production
    refuses to return without it.
 
-4. Get Media Experience Data:
-   `GET /api/v1/get-media-experience-data?respondent_id=synthetic-person-001`,
+4. Get Media Experience Results:
+   `GET /api/v1/get-media-experience-results?respondent_id=synthetic-person-001`,
    returning:
 
    ```json
@@ -149,8 +152,7 @@ between them:
 
    `respondent_id` selects that respondent's newest experience, regardless of
    `list`. Before any appearance the values are `false` and `0`. Unknown IDs
-   return `404`. The alternative `?experience_id=<ULID>` pins one run; supply
-   exactly one lookup field.
+   return `404`. The survey never sends or receives the internal run ULID.
 
    The boolean is true if the first appearance was recorded at or before the
    run's window of actual Content playback. Pauses, buffering, seeks, and
@@ -168,8 +170,10 @@ reports the window result without creating or modifying a respondent run.
 Saving shared defaults also updates
 `database/seeders/data/110_experience_defaults.csv` for reproducible setup.
 
-Survey clients migrating from the previous contract must update both API paths
-and replace `pause_creative_appeared` with `pause_creative_appeared_in_time_window`.
+Survey clients migrating from the previous contract must update both API paths,
+send `test_cell_id` instead of `test_cell`, and use `respondent_id` for results.
+The results field is `pause_creative_appeared_in_time_window`, not
+`pause_creative_appeared`.
 The browser entry and return routes are unchanged.
 
 The watch page uses the shared Nuevo player and test-cell schedule. It and

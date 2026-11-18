@@ -27,7 +27,8 @@ class StoreMediaExperienceRequest extends FormRequest
         return [
             'respondent_id' => ['required', 'string', 'max:200'],
             'list' => ['nullable', 'string', 'max:200'],
-            'test_cell' => ['required', 'string', 'max:100', 'exists:test_cells,key'],
+            'test_cell_id' => ['required', 'string', 'max:100', 'exists:test_cells,key'],
+            'experience_id' => ['missing'],
             'content_id' => ['required', 'string', Rule::enum(ApprovedContent::class)],
         ];
     }
@@ -39,6 +40,7 @@ class StoreMediaExperienceRequest extends FormRequest
     {
         return [
             'content_id.enum' => 'Choose a content_id from the approved Content list.',
+            'test_cell_id.exists' => 'Choose a test_cell_id from the configured Test Cell IDs.',
         ];
     }
 }

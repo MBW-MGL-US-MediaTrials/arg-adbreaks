@@ -26,11 +26,14 @@ class MediaExperienceController extends Controller
             throw ValidationException::withMessages(['content_id' => "{$data['content_id']} is approved but not yet mapped to an active Vimeo Content video."]);
         }
 
-        $cell = TestCell::query()->where('key', $data['test_cell'])->firstOrFail();
+        $cell = TestCell::query()->where('key', $data['test_cell_id'])->first();
+        if ($cell === null) {
+            throw ValidationException::withMessages(['test_cell_id' => 'Choose a test_cell_id from the configured Test Cell IDs.']);
+        }
         $schedule = $resolveSchedule->handle($content, $cell);
 
         if (! $schedule->isPlayable()) {
-            throw ValidationException::withMessages(['test_cell' => $schedule->problems]);
+            throw ValidationException::withMessages(['test_cell_id' => $schedule->problems]);
         }
 
         $experience = MediaExperience::query()->create([
@@ -39,21 +42,20 @@ class MediaExperienceController extends Controller
             'content_vimeo_id' => (string) $content->vimeo_video_id,
             'test_cell_key' => $cell->key,
             ...$defaults->values(),
-        ])->refresh();
+        ]);
 
-        return response()->json(['experience_id' => $experience->id], 201)->header('Cache-Control', 'no-store');
+        return response()->json(['respondent_id' => $experience->refresh()->respondent_id], 201)->header('Cache-Control', 'no-store');
     }
 
     public function show(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'respondent_id' => ['required_without:experience_id', 'prohibits:experience_id', 'string', 'max:200'],
-            'experience_id' => ['required_without:respondent_id', 'prohibits:respondent_id', 'ulid'],
+            'respondent_id' => ['required', 'string', 'max:200'],
+            'experience_id' => ['missing'],
         ]);
 
-        $experience = isset($data['respondent_id'])
-            ? MediaExperience::query()->where('respondent_id', $data['respondent_id'])->orderByDesc('id')->firstOrFail()
-            : MediaExperience::query()->findOrFail($data['experience_id']);
+        $experience = MediaExperience::query()->where('respondent_id', $data['respondent_id'])->orderByDesc('id')->first();
+        abort_if($experience === null, 404, 'No media experience was found for this respondent ID.');
 
         return response()->json($experience->pauseCreativeStats())->header('Cache-Control', 'no-store');
     }

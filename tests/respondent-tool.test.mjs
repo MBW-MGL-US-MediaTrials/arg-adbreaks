@@ -27,14 +27,14 @@ function fixture({ returnedState, storage = new Map() } = {}) {
         respondent_id: element({ value: 'synthetic+one&panel=b' }),
         state: element({ value: 'synthetic state&x' }),
         list: element(),
-        test_cell: element({ value: 'test1' }),
+        test_cell_id: element({ value: 'test1' }),
         content_id: element({ value: 'love_is_blind' }),
     };
-    const lookup = { field: element({ value: 'respondent_id' }), value: element() };
-    const intake = form('https://app.test/api/v1/store-media-experience', fields, [...shared, '[data-payload-preview]', '[data-entry-link]'], {
+    const lookup = element();
+    const intake = form('https://app.test/api/v1/store-media-experience-parameters', fields, [...shared, '[data-payload-preview]', '[data-entry-link]'], {
         entryUrl: 'https://app.test/experience',
     });
-    const stats = form('https://app.test/api/v1/get-media-experience-data', lookup, shared);
+    const stats = form('https://app.test/api/v1/get-media-experience-results', { respondent_id: lookup }, shared);
     const pending = [];
     const sessionStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
     const browser = element({ setTimeout: (callback) => pending.push(callback), sessionStorage });
@@ -48,35 +48,35 @@ function fixture({ returnedState, storage = new Map() } = {}) {
 
 const submit = (form) => form.listeners.get('submit')({ preventDefault() {} });
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
-const created = { experience_id: '01ARZ3NDEKTSV4RRFFQ69G5FAV' };
+const created = { respondent_id: 'synthetic+one&panel=b' };
 
 test('the payload preview catches form values restored after the history pageshow event', () => {
     const { intake, fields, browser, pending } = fixture();
     browser.listeners.get('pageshow')();
     fields.content_id.value = 'bridgerton';
-    fields.test_cell.value = 'restored-cell';
+    fields.test_cell_id.value = 'restored-cell';
     pending.shift()();
 
     const preview = JSON.parse(intake.querySelector('[data-payload-preview]').textContent);
     assert.equal(preview.content_id, 'bridgerton');
-    assert.equal(preview.test_cell, 'restored-cell');
+    assert.equal(preview.test_cell_id, 'restored-cell');
 });
 
-test('the tool sends the survey payload, builds the survey entry link, and queries stats by respondent or exact experience', async (t) => {
+test('the tool sends the assignment, builds the entry link, and queries results by respondent ID only', async (t) => {
     const calls = [];
     const statsResponse = { pause_creative_appeared_in_time_window: true, pause_creative_visible_seconds: 4.25 };
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         calls.push({ url, options });
         return options.method === 'POST' ? json(created, 201) : json(statsResponse);
     });
-    const { intake, stats, fields, lookup, entry } = fixture();
+    const { intake, stats, fields, entry } = fixture();
     assert.equal('list' in JSON.parse(intake.querySelector('[data-payload-preview]').textContent), false);
     fields.list.value = 'synthetic-panel';
     intake.listeners.get('input')();
 
     await submit(intake);
 
-    const expected = { respondent_id: 'synthetic+one&panel=b', list: 'synthetic-panel', test_cell: 'test1', content_id: 'love_is_blind' };
+    const expected = { respondent_id: 'synthetic+one&panel=b', list: 'synthetic-panel', test_cell_id: 'test1', content_id: 'love_is_blind' };
     assert.equal(calls[0].url, intake.action);
     assert.deepEqual(JSON.parse(calls[0].options.body), expected);
     assert.equal(calls[0].options.headers['Content-Type'], 'application/json');
@@ -91,10 +91,6 @@ test('the tool sends the survey payload, builds the survey entry link, and queri
     await submit(stats);
     assert.deepEqual([...new URL(calls[1].url).searchParams], [['respondent_id', expected.respondent_id]]);
     assert.deepEqual(JSON.parse(stats.querySelector('[data-response-json]').textContent), statsResponse);
-    lookup.field.value = 'experience_id';
-    lookup.field.listeners.get('change')();
-    await submit(stats);
-    assert.deepEqual([...new URL(calls[2].url).searchParams], [['experience_id', created.experience_id]]);
 });
 
 test('returning with the state of an experience sent from this tab prefills the stats lookup', async (t) => {
@@ -103,15 +99,12 @@ test('returning with the state of an experience sent from this tab prefills the 
     await submit(intake);
 
     const returned = fixture({ returnedState: 'synthetic state&x', storage });
-    assert.equal(returned.lookup.value.value, 'synthetic+one&panel=b');
-    returned.lookup.field.value = 'experience_id';
-    returned.lookup.field.listeners.get('change')();
-    assert.equal(returned.lookup.value.value, created.experience_id);
-    assert.equal(fixture({ returnedState: 'unknown-state', storage }).lookup.value.value, '');
+    assert.equal(returned.lookup.value, created.respondent_id);
+    assert.equal(fixture({ returnedState: 'unknown-state', storage }).lookup.value, '');
 });
 
 test('an optional blank list stays omitted and HTTP validation errors hide stale entry links', async (t) => {
-    const error = { message: 'The test cell is invalid.', errors: { test_cell: ['Choose a playable test cell.'] } };
+    const error = { message: 'The test cell is invalid.', errors: { test_cell_id: ['Choose a playable test cell.'] } };
     const fetch = t.mock.method(globalThis, 'fetch', async () => json(error, 422));
     const { intake, entry } = fixture();
     entry.href = 'https://app.test/experience?uuid=old';

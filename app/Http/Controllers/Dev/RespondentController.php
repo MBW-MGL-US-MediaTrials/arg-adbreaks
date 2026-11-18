@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dev;
 
+use App\ApprovedContent;
 use App\Http\Controllers\Controller;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
@@ -20,6 +21,7 @@ class RespondentController extends Controller
         $returnedState = $request->query('state');
 
         return view('dev.respondents.index', [
+            'approvedContentIds' => ApprovedContent::cases(),
             'contents' => MediaAsset::query()
                 ->where('kind', MediaAssetKind::Content)
                 ->where('is_active', true)
