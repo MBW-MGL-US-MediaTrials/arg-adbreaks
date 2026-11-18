@@ -63,7 +63,7 @@
             <p class="mt-1 break-all font-mono text-sm"><span class="font-semibold text-playhead">POST</span> {{ route('api.store-media-experience') }}</p>
             <p class="mt-2 max-w-[72ch] text-sm text-graphite-400">
                 Called by the survey's server before it redirects the respondent. It registers who the respondent is and what they are assigned to watch. Send JSON with <code class="font-mono">Content-Type: application/json</code> and <code class="font-mono">Accept: application/json</code>. The app plays what it is told; it does not randomize.
-                Each new run keeps the <a href="{{ route('dev.index') }}#defaults" class="text-playhead underline underline-offset-4">shared pause Creative window</a> in effect when it is stored.
+                Each new run keeps the <a href="{{ route('dev.index') }}#defaults" class="text-playhead underline underline-offset-4">shared playback defaults</a> in effect when it is stored.
             </p>
             <div class="mt-5 grid gap-6 xl:grid-cols-2">
                 @include('dev.respondents.reference-table', ['caption' => 'Request body (JSON)', 'columns' => $fieldColumns, 'rows' => $preMediaRequest])

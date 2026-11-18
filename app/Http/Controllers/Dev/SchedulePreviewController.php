@@ -22,12 +22,7 @@ class SchedulePreviewController extends Controller
         $options = $request->validate([
             'content' => ['nullable', 'integer'],
             'cell' => ['nullable', 'integer'],
-            'skip' => ['nullable', 'boolean'],
-            'skip_after' => ['nullable', 'integer', 'min:0', 'max:60'],
-            'pause_delay' => ['nullable', 'numeric', 'min:0', 'max:120'],
-            'prompt' => ['nullable', 'boolean'],
-            'prompt_at' => ['nullable', 'numeric', 'min:0', 'max:14400'],
-            'pause_creative_window_seconds' => ['nullable', 'integer', 'min:1', 'max:'.ExperienceDefaultsCsv::MaxSeconds],
+            ...PlaybackOptions::rules('nullable'),
         ]);
 
         $contents = MediaAsset::query()
@@ -43,7 +38,12 @@ class SchedulePreviewController extends Controller
         abort_if(isset($options['content']) && $selectedContent === null, 404);
         abort_if(isset($options['cell']) && $selectedCell === null, 404);
 
-        $defaultWindowSeconds = $defaults->seconds();
+        $defaults = $defaults->values();
+        $overrides = PlaybackOptions::normalize(array_filter(
+            array_intersect_key($options, $defaults),
+            fn (mixed $value): bool => $value !== null,
+        ));
+        $effective = array_replace($defaults, $overrides);
 
         return view('dev.schedule-preview.index', [
             'contents' => $contents,
@@ -51,15 +51,15 @@ class SchedulePreviewController extends Controller
             'selectedContent' => $selectedContent,
             'selectedCell' => $selectedCell,
             'schedule' => $selectedContent && $selectedCell ? $resolveSchedule->handle($selectedContent, $selectedCell) : null,
-            'skipEnabled' => (bool) ($options['skip'] ?? true),
-            'skipAfterSeconds' => (int) ($options['skip_after'] ?? 1),
-            'pauseDelaySeconds' => (float) ($options['pause_delay'] ?? 3),
-            'pausePromptEnabled' => (bool) ($options['prompt'] ?? true),
-            'pausePromptAtSeconds' => (float) ($options['prompt_at'] ?? 10),
+            'skipEnabled' => (bool) $effective['skip'],
+            'skipAfterSeconds' => $effective['skip_after'],
+            'pauseDelaySeconds' => $effective['pause_delay'],
+            'pausePromptEnabled' => (bool) $effective['prompt'],
+            'pausePromptAtSeconds' => $effective['prompt_at'],
             'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
-            'defaultWindowSeconds' => $defaultWindowSeconds,
-            'windowOverrideSeconds' => $options['pause_creative_window_seconds'] ?? null,
-            'pauseCreativeWindowSeconds' => (int) ($options['pause_creative_window_seconds'] ?? $defaultWindowSeconds),
+            'defaults' => $defaults,
+            'overrides' => $overrides,
+            'pauseCreativeWindowSeconds' => $effective['pause_creative_window_seconds'],
         ]);
     }
 }

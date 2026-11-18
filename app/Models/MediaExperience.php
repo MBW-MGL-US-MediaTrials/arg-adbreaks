@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['respondent_id', 'list', 'content_vimeo_id', 'test_cell_key', 'state', 'pause_creative_window_seconds'])]
+#[Fillable(['respondent_id', 'list', 'content_vimeo_id', 'test_cell_key', 'state', 'pause_creative_window_seconds', 'skip', 'skip_after', 'pause_delay', 'prompt', 'prompt_at'])]
 #[Hidden(['state'])]
 class MediaExperience extends Model
 {
@@ -60,6 +60,11 @@ class MediaExperience extends Model
             'pause_creative_visible_ms' => 'integer',
             'pause_creative_appeared' => 'boolean',
             'pause_creative_window_seconds' => 'integer',
+            'skip' => 'boolean',
+            'skip_after' => 'integer',
+            'pause_delay' => 'float',
+            'prompt' => 'boolean',
+            'prompt_at' => 'float',
             'first_pause_creative_content_ms' => 'integer',
             'completed_at' => 'datetime',
             'returned_at' => 'datetime',

@@ -38,7 +38,7 @@ class MediaExperienceController extends Controller
             'list' => $data['list'] ?? null,
             'content_vimeo_id' => (string) $content->vimeo_video_id,
             'test_cell_key' => $cell->key,
-            'pause_creative_window_seconds' => $defaults->seconds(),
+            ...$defaults->values(),
         ])->refresh();
 
         return response()->json(['experience_id' => $experience->id], 201)->header('Cache-Control', 'no-store');

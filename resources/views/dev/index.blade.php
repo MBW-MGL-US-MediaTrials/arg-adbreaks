@@ -13,20 +13,16 @@
         <h2 id="defaults-title" class="text-lg font-medium">Experience defaults</h2>
         <p id="default-window-help" class="mt-1 max-w-[72ch] text-sm text-graphite-400">
             The pause Creative window counts active Content playback, not pauses, buffering or Creative breaks.
-            Changes apply to new respondent experiences. A <a href="{{ route('dev.schedule-preview.index') }}" class="text-playhead underline underline-offset-4">preview</a> can override this value without changing the default.
+            Changes apply to new respondent experiences. A <a href="{{ route('dev.schedule-preview.index') }}" class="text-playhead underline underline-offset-4">preview</a> can override any setting without changing the shared defaults.
         </p>
-        <form method="POST" action="{{ route('dev.experience-defaults.update') }}" class="mt-4 flex flex-wrap items-end gap-3">
+        <form method="POST" action="{{ route('dev.experience-defaults.update') }}" class="mt-4 flex max-w-3xl flex-col items-start gap-4">
             @csrf
             @method('PATCH')
-            <div class="flex flex-col gap-1.5">
-                <label for="default-window" class="text-sm font-medium">Pause Creative window (seconds)</label>
-                <input id="default-window" name="pause_creative_window_seconds" type="number" min="1" max="{{ \App\Support\ExperienceDefaultsCsv::MaxSeconds }}" step="1" value="{{ old('pause_creative_window_seconds', $pauseCreativeWindowSeconds) }}" required aria-describedby="default-window-help" class="min-h-10 w-32 rounded border border-graphite-700 bg-graphite-950 px-3 tabular-nums focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40">
+            <div class="w-full">
+                <x-dev.playback-options :options="$options" />
             </div>
             <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 hover:bg-graphite-50">Save defaults</button>
         </form>
-        @error('pause_creative_window_seconds')
-            <p class="mt-2 text-sm text-caution" role="alert">{{ $message }}</p>
-        @enderror
         @if (session('status'))
             <p class="mt-2 text-sm text-graphite-100" role="status">{{ session('status') }}</p>
         @endif

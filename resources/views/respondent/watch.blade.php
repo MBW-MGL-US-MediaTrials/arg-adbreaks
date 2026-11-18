@@ -10,6 +10,9 @@
         <div data-respondent-playback data-page-id="{{ $experience->active_page_id }}"
             data-events-url="{{ route('respondent.events') }}"
             data-continue-after-ms="{{ $continueAfterMs }}" data-auto-redirect="{{ $autoRedirect ? 'true' : 'false' }}" data-watched-ms="{{ $experience->content_watched_ms }}"
+            data-skip-after="{{ $experience->skip ? $experience->skip_after : '' }}"
+            data-pause-delay="{{ $experience->pause_delay }}"
+            data-pause-prompt-at="{{ $experience->prompt ? $experience->prompt_at : '' }}"
             class="flex flex-col gap-5">
             <script type="application/json" data-creative-schedule>@json($schedule->toPlayerConfig())</script>
             <div data-nuevo-player class="bg-black">

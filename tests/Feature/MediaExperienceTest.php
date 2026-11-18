@@ -258,7 +258,7 @@ class MediaExperienceTest extends TestCase
 
     public function test_the_window_uses_cumulative_content_playback_across_pages_and_is_inclusive(): void
     {
-        $this->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 2])
+        $this->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 2, 'skip' => 0, 'pause_delay' => 4.5, 'prompt_at' => 0])
             ->assertRedirect(route('dev.index').'#defaults');
         [, $cell] = $this->playableAssignment();
         $id = $this->postJson('/api/v1/store-media-experience', [
@@ -271,8 +271,11 @@ class MediaExperienceTest extends TestCase
             'events' => [$this->event(1, 15000, 1000, 0)],
         ])->assertOk();
 
-        app(ExperienceDefaultsCsv::class)->save(1);
-        $this->get(route('respondent.experience'))->assertOk();
+        app(ExperienceDefaultsCsv::class)->save(['pause_creative_window_seconds' => 1, 'skip' => 1, 'pause_delay' => 3, 'prompt_at' => 10]);
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-skip-after=""', false)
+            ->assertSee('data-pause-delay="4.5"', false)
+            ->assertSee('data-pause-prompt-at="0"', false);
         $this->postJson(route('respondent.events'), [
             'page_id' => MediaExperience::findOrFail($id)->active_page_id,
             'events' => [$this->event(1, 15000, 1000, 1500)],

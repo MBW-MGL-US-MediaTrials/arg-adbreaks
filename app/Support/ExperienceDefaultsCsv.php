@@ -4,15 +4,12 @@ namespace App\Support;
 
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
-/** @extends SeedCsv<array{seconds: int}> */
+/** @extends SeedCsv<array<string, int|float>> */
 class ExperienceDefaultsCsv extends SeedCsv
 {
-    public const int DefaultSeconds = 600;
-
-    public const int MaxSeconds = 14400;
-
     public function fileName(): string
     {
         return '110_experience_defaults.csv';
@@ -20,19 +17,24 @@ class ExperienceDefaultsCsv extends SeedCsv
 
     public function columns(): array
     {
-        return ['pause_creative_window_seconds'];
+        return array_keys(PlaybackOptions::Defaults);
     }
 
-    public function seconds(): int
+    /** @return array<string, int|float> */
+    public function values(): array
     {
-        return (int) (DB::table('experience_defaults')->where('id', 1)->value('pause_creative_window_seconds') ?? self::DefaultSeconds);
+        $row = DB::table('experience_defaults')->where('id', 1)->first($this->columns());
+
+        return PlaybackOptions::normalize($row ? (array) $row : PlaybackOptions::Defaults);
     }
 
-    public function save(int $seconds): void
+    /** @param array<string, mixed> $options */
+    public function save(array $options): void
     {
-        SeedFiles::transaction([$this->path()], function () use ($seconds): void {
-            $this->persist($seconds);
-            $this->writeRows([[$seconds]]);
+        SeedFiles::transaction([$this->path()], function () use ($options): void {
+            $values = array_replace($this->values(), PlaybackOptions::normalize($options));
+            $this->persist($values);
+            $this->writeRows([array_values($values)]);
         });
     }
 
@@ -47,32 +49,31 @@ class ExperienceDefaultsCsv extends SeedCsv
                 $fail('expected exactly one defaults row.');
             }
 
-            $seconds = filter_var($row['pause_creative_window_seconds'], FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1, 'max_range' => self::MaxSeconds],
-            ]);
-            if ($seconds === false) {
-                $fail('pause_creative_window_seconds must be a whole number between 1 and '.self::MaxSeconds.'.');
+            $validator = Validator::make($row, PlaybackOptions::rules('required'));
+            if ($validator->fails()) {
+                $fail($validator->errors()->first());
             }
 
-            return ['seconds' => $seconds];
+            return PlaybackOptions::normalize($row);
         });
         if ($rows === []) {
             throw new RuntimeException($this->fileName().' line 2: expected a defaults row.');
         }
 
-        $this->persist($rows[0]['seconds']);
+        $this->persist($rows[0]);
     }
 
-    private function persist(int $seconds): void
+    /** @param array<string, int|float> $values */
+    private function persist(array $values): void
     {
         DB::table('experience_defaults')->upsert(
-            ['id' => 1, 'pause_creative_window_seconds' => $seconds],
+            ['id' => 1, ...$values],
             ['id'],
-            ['pause_creative_window_seconds'],
+            $this->columns(),
         );
 
-        if ($this->seconds() !== $seconds) {
-            throw new RuntimeException('The saved pause Creative window did not match the requested value.');
+        if ($this->values() !== $values) {
+            throw new RuntimeException('The saved experience defaults did not match the requested values.');
         }
     }
 }

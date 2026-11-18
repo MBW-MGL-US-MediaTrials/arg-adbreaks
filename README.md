@@ -159,11 +159,13 @@ between them:
    without a recorded first-appearance time return `false`, even if they have
    visible seconds.
 
-The **Experience defaults** section at `/dev` saves a shared window in whole
-seconds (initially 600). Each new respondent run keeps the value in effect when
-it is stored. The `/dev/preview` window field is an optional per-preview override:
-leave it blank to use the shared default. The preview reports the result without
-creating or modifying a respondent run. Saving a shared default also updates
+The **Experience defaults** section at `/dev` saves the skip button and delay,
+pause delay, pause prompt and its start time, and the pause Creative window
+(initially 600 seconds). Each new respondent run keeps the settings in effect
+when it is stored. On `/dev/preview`, blank number fields and **Default** choices
+inherit the shared values; changing them affects only that preview. The preview
+reports the window result without creating or modifying a respondent run.
+Saving shared defaults also updates
 `database/seeders/data/110_experience_defaults.csv` for reproducible setup.
 
 Survey clients migrating from the previous contract must update both API paths

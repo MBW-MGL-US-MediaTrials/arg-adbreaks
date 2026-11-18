@@ -176,9 +176,9 @@ export function initializeRespondentPlayback(root, player) {
     });
 
     const schedulePlayback = playCreativeSchedule(root, player, {
-        skipAfterSeconds: 1,
-        pauseDelaySeconds: 3,
-        pausePromptAtSeconds: 10,
+        skipAfterSeconds: root.dataset.skipAfter === '' ? null : Number(root.dataset.skipAfter),
+        pauseDelaySeconds: Number(root.dataset.pauseDelay),
+        pausePromptAtSeconds: root.dataset.pausePromptAt === '' ? null : Number(root.dataset.pausePromptAt),
         onEvent: (event, id) => {
             if (!CREATIVE_EVENTS[event] || finishing) {
                 return;
