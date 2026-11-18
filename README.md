@@ -63,16 +63,15 @@ Creative's visual target is in
 [`docs/reference/pause-creative/`](docs/reference/pause-creative/).
 For visual QA, the Dev **Pause Creatives** tab previews the playback fill and
 fade without the Content box. Click a preview to open the original image.
-The Laravel Vite plugin registers both image trees through its `assets`
-option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
-URLs or an image-serving controller.
 
-Keep `composer run dev` running while authoring images. Without the Vite
-development server, new uploads require `npm run build` before viewing them.
-Production deployment must build after any new or replaced source image so the
-Vite manifest contains the current fingerprinted file. Uploads do not start a
-build automatically. Commit the image and the updated seed CSV together; build
-outputs remain ignored. See [decision 0010](docs/decisions/0010-composed-pause-creative-and-vite-images.md).
+The Laravel Vite plugin registers both image trees through its `assets`
+option. The app prefers Vite URLs. If a new image isn't in the build yet,
+Laravel serves it directly from the source image directory. Uploads don't
+start a build. On a server using built assets, replacing an image that's
+already in the manifest under the same filename still requires a rebuild to
+show the replacement. Build as usual for deployments so images get
+fingerprinted URLs. Commit the image and updated seed CSV together; build
+outputs remain ignored. See [the image fallback decision](docs/decisions/DEC-20261118T201044Z-basalt-pavilion.md).
 
 For a server deployment under a subdirectory, set both URL values in `.env`
 before building:

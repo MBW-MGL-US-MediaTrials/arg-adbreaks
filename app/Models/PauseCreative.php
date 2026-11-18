@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\StudyImage;
 use Database\Factories\PauseCreativeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Vite;
 
 /**
  * A static image shown when a participant pauses the Content (decision 0001). The image file is committed seed data.
@@ -31,7 +31,7 @@ class PauseCreative extends Model
 
     public function imageUrl(): string
     {
-        return Vite::asset('resources/images/pause-creatives/'.$this->image_file);
+        return StudyImage::url(StudyImage::PauseCreatives, $this->image_file);
     }
 
     /**
