@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\ApprovedContent;
 use App\MediaAssetKind;
 use App\Models\MediaAsset;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,7 @@ use Throwable;
  * The committed snapshot of the approved catalog: Vimeo identity, metadata and app-owned fields.
  * Playback links are runtime data and never written here (decision 0006).
  *
- * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
+ * @extends SeedCsv<array{vimeo_video_id: int, kind: MediaAssetKind, content_id: ApprovedContent|null, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
  */
 class MediaAssetCatalogCsv extends SeedCsv
 {
@@ -26,6 +27,7 @@ class MediaAssetCatalogCsv extends SeedCsv
     public const array Columns = [
         'vimeo_video_id',
         'kind',
+        'content_id',
         'title',
         'thumbnail_file',
         'vimeo_name',
@@ -66,6 +68,7 @@ class MediaAssetCatalogCsv extends SeedCsv
                 ->map(fn (MediaAsset $asset): array => [
                     $asset->vimeo_video_id,
                     $asset->kind->value,
+                    $asset->content_id?->value,
                     $asset->title,
                     $asset->thumbnail_file,
                     $asset->vimeo_name,
@@ -81,19 +84,30 @@ class MediaAssetCatalogCsv extends SeedCsv
     }
 
     /**
-     * @return list<array{vimeo_video_id: int, kind: MediaAssetKind, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
+     * @return list<array{vimeo_video_id: int, kind: MediaAssetKind, content_id: ApprovedContent|null, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}>
      *
      * @throws RuntimeException
      */
     public function read(): array
     {
         $seen = [];
+        $contentIdLines = [];
 
-        return $this->readRows(function (array $row, int $line, Closure $fail) use (&$seen): array {
+        return $this->readRows(function (array $row, int $line, Closure $fail) use (&$seen, &$contentIdLines): array {
             $row = $this->row($row, $fail);
 
             if (isset($seen[$row['vimeo_video_id']])) {
                 $fail("Vimeo video {$row['vimeo_video_id']} is already listed on line {$seen[$row['vimeo_video_id']]}.");
+            }
+
+            if ($row['content_id'] !== null) {
+                $contentId = $row['content_id']->value;
+
+                if (isset($contentIdLines[$contentId])) {
+                    $fail("content_id {$contentId} is already mapped on line {$contentIdLines[$contentId]}.");
+                }
+
+                $contentIdLines[$contentId] = $line;
             }
 
             if ($row['thumbnail_file'] !== null && ! is_file($this->thumbnailPath($row['thumbnail_file']))) {
@@ -109,7 +123,7 @@ class MediaAssetCatalogCsv extends SeedCsv
     /**
      * @param  array<string, string>  $row
      * @param  Closure(string): never  $fail
-     * @return array{vimeo_video_id: int, kind: MediaAssetKind, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
+     * @return array{vimeo_video_id: int, kind: MediaAssetKind, content_id: ApprovedContent|null, title: string, thumbnail_file: string|null, vimeo_name: string, vimeo_folder_path: string, duration_seconds: string|null, frame_rate: string|null, vimeo_status: string, vimeo_modified_at: CarbonImmutable|null, is_active: bool, is_missing_from_vimeo: bool}
      */
     private function row(array $row, Closure $fail): array
     {
@@ -119,6 +133,17 @@ class MediaAssetCatalogCsv extends SeedCsv
 
         $kind = MediaAssetKind::tryFrom($row['kind'])
             ?? $fail('kind must be one of: '.implode(', ', array_column(MediaAssetKind::cases(), 'value')).'.');
+
+        $contentId = null;
+
+        if ($row['content_id'] !== '') {
+            if ($kind !== MediaAssetKind::Content) {
+                $fail('content_id must be empty for Creative.');
+            }
+
+            $contentId = ApprovedContent::tryFrom($row['content_id'])
+                ?? $fail("content_id {$row['content_id']} is not on the approved Content list.");
+        }
 
         foreach (['title', 'vimeo_name', 'vimeo_folder_path', 'vimeo_status'] as $column) {
             if (trim($row[$column]) === '') {
@@ -166,6 +191,7 @@ class MediaAssetCatalogCsv extends SeedCsv
         return [
             'vimeo_video_id' => (int) $row['vimeo_video_id'],
             'kind' => $kind,
+            'content_id' => $contentId,
             'title' => $row['title'],
             'thumbnail_file' => $row['thumbnail_file'] === '' ? null : $row['thumbnail_file'],
             'vimeo_name' => $row['vimeo_name'],
