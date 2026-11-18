@@ -3,6 +3,7 @@
 namespace Tests\Feature\Dev;
 
 use App\Actions\ReplaceCreativeBreaks;
+use App\ApprovedContent;
 use App\Models\CreativeBreak;
 use App\Models\MediaAsset;
 use App\Support\CreativeBreakCsv;
@@ -41,6 +42,19 @@ class CreativeBreaksTest extends TestCase
             ->assertSee('value="hls" selected', false)
             ->assertSee('<source src="https://media.example.test/bunny.m3u8" type="application/x-mpegURL">', false)
             ->assertDontSee('Brand Creative');
+    }
+
+    public function test_picker_distinguishes_duplicate_titles_by_content_id_or_vimeo_id(): void
+    {
+        MediaAsset::factory()->content()->create(['title' => 'Episode 1', 'content_id' => ApprovedContent::VirginRiver]);
+        MediaAsset::factory()->content()->create(['title' => 'Episode 1', 'content_id' => ApprovedContent::FoolMeOnce]);
+        MediaAsset::factory()->content()->create(['title' => 'Episode 1', 'content_id' => null, 'vimeo_video_id' => 123456789]);
+
+        $this->get(route('dev.creative-breaks.index'))
+            ->assertOk()
+            ->assertSeeText('Episode 1 · virgin_river (0 breaks)')
+            ->assertSeeText('Episode 1 · fool_me_once (0 breaks)')
+            ->assertSeeText('Episode 1 · Vimeo 123456789 (0 breaks)');
     }
 
     public function test_page_can_select_an_alternate_source_for_the_content(): void
@@ -111,11 +125,11 @@ class CreativeBreaksTest extends TestCase
 
     public function test_page_reports_when_selected_content_has_no_playback_source(): void
     {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Unlinked Content']);
+        $content = MediaAsset::factory()->content()->create(['title' => 'Unlinked Content', 'content_id' => ApprovedContent::Bridgerton]);
 
         $this->get(route('dev.creative-breaks.index', ['asset' => $content->id]))
             ->assertOk()
-            ->assertSee('No playback source is available for Unlinked Content.')
+            ->assertSeeText('No playback source is available for Unlinked Content · bridgerton.')
             ->assertDontSee('id="content-player"', false);
     }
 

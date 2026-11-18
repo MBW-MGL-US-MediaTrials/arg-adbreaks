@@ -274,7 +274,10 @@ failures.
 The data model is recorded in
 [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
 break positions are marked on `/dev/creative-breaks` and stored in
-`020_creative_breaks.csv`. Reusable Creative pods are built on
+`020_creative_breaks.csv`. The Content picker shows the title and Content ID
+(or the Vimeo ID if unmapped) so repeated titles can be told apart. The Content
+catalog sorts by Content ID by default, with unmapped entries last.
+Reusable Creative pods are built on
 `/dev/creative-pods` and stored in `060_creative_pods.csv` and
 `070_creative_pod_creatives.csv`
 ([DEC-20261117T214511Z-cork-doorway](decisions/DEC-20261117T214511Z-cork-doorway.md)).
