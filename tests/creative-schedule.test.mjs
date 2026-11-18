@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initializePauseCreative, initializePausePrompt } from '../resources/js/creative-schedule.js';
+import { initializePauseCreative, initializePausePrompt, keepEarlyPlayThroughPreroll } from '../resources/js/creative-schedule.js';
 
 function pauseFixture(t, { play, mediaError = null } = {}) {
     const listeners = new Map();
@@ -157,4 +157,52 @@ test('terminal stop prevents queued player events from reopening the pause promp
 
     assert.equal(prompt.hidden, true);
     assert.deepEqual(events, ['shown']);
+});
+
+function prerollSwapFixture() {
+    const listeners = new Map();
+    const player = {
+        source: 'content.m3u8',
+        plays: 0,
+        currentSrc() {
+            return this.source;
+        },
+        play() {
+            this.plays++;
+            return Promise.resolve();
+        },
+        on: (event, callback) => listeners.set(event, callback),
+        off: (event, callback) => listeners.get(event) === callback && listeners.delete(event),
+    };
+    const emit = (event) => listeners.get(event)?.();
+
+    return { player, emit };
+}
+
+test('Play pressed before vroll swaps in the preroll starts the preroll Creative once it loads', () => {
+    const { player, emit } = prerollSwapFixture();
+    keepEarlyPlayThroughPreroll(player, 'preroll.m3u8');
+
+    emit('play');
+    emit('loadstart');
+    assert.equal(player.plays, 0, 'a Content load is not the preroll swap');
+
+    player.source = 'preroll.m3u8';
+    emit('loadstart');
+    assert.equal(player.plays, 1);
+
+    emit('loadstart');
+    assert.equal(player.plays, 1, 'the guard ends after the preroll swap');
+});
+
+test('the preroll swap does not start playback the viewer has not asked for', () => {
+    const { player, emit } = prerollSwapFixture();
+    keepEarlyPlayThroughPreroll(player, 'preroll.m3u8');
+
+    player.source = 'preroll.m3u8';
+    emit('loadstart');
+    emit('play');
+    emit('loadstart');
+
+    assert.equal(player.plays, 0);
 });

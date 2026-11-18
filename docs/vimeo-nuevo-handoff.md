@@ -191,6 +191,15 @@ The docs list `href` as required, but the app omits it and `title`. Without
 "Skip Ad in %%TIME%%" pass through `player.localize`, so the app replaces them
 with `videojs.addLanguage`.
 
+A preroll (a break at offset 0) is loaded by vroll on the Content's first
+`loadeddata`, through `player.src()`. In Nuevo 15.7.0 (read from the
+minified `plugins/vroll.js`, so not a documented API), that swap aborts any
+playback the viewer already started, and vroll calls `play()` again only
+for `preload="none"` or a mobile user agent. On desktop an early Play was
+therefore dropped and the player stayed paused at 0.
+`keepEarlyPlayThroughPreroll` in `resources/js/creative-schedule.js` starts
+the preroll when Play came before the swap.
+
 The source license endpoint safely serialized JavaScript defining
 `window.licenseKey`, set a JavaScript content type, disabled caching, and failed
 on missing configuration. The browser-visible player license is distinct from

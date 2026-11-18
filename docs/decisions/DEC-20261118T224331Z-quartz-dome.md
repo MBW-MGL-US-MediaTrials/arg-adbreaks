@@ -61,6 +61,11 @@ Video.js as `sources`. Otherwise Video.js keeps the browser's in-progress
 native load and never consults VHS. Safari and iOS keep native HLS and
 their `<source>` markup. The Nuevo vendor files are unchanged.
 
+Because VHS loads faster, an early Play now reliably reaches vroll's preroll
+swap, which drops it. The shared schedule player
+(`resources/js/creative-schedule.js`) therefore starts the preroll Creative
+itself when Play came before the swap.
+
 Progressive MP4 stays available as a source in the development tools, with
 its seek weakness documented. Choosing renditions by device pixel ratio
 (`useDevicePixelRatio`) is deferred until sharpness is checked on real
@@ -76,13 +81,28 @@ screens.
   rendition-playlist fetch.
 - In the schedule preview, preroll and mid-roll Creative pods played through
   VHS and Content resumed afterwards, the same as before the change.
-- Nuevo's vroll plugin loses the preroll if playback starts before vroll has
-  swapped in the preroll Creative, about 1 s after load. This also happens
-  without this change. Because VHS delivers metadata about 200 ms sooner, a
-  very early play is slightly more likely to hit it. This needs its own fix.
-- Not yet verified: Safari, iOS, Firefox, a headed Edge or Chrome session,
-  and the participant watch page end to end. The owner should confirm
-  smoothness in Edge on the Creative breaks page.
+- Nuevo's vroll plugin swaps in the preroll Creative on the Content's first
+  `loadeddata`, which aborts playback already started, and on desktop it
+  does not call `play()` again. With this change, VHS delivers metadata
+  about 200 ms sooner, so Play pressed as soon as metadata loaded left the
+  schedule preview paused at 0 in 4 of 4 runs, against 0 of 4 before the
+  change. Calling `play()` on the first `loadedmetadata` already failed in
+  3 of 3 runs before the change, so the race predates it, but the change
+  made it much easier to hit. The participant page failed the same way
+  (3 of 3). The shared schedule player now starts the preroll when Play
+  came before the swap (`keepEarlyPlayThroughPreroll`). With that in
+  place, early Play started the preroll in every run: 4 of 4 on the
+  schedule preview, 10 of 10 with play on first metadata, and 4 of 4
+  desktop and 2 of 2 phone user agent runs on the participant page. A
+  pressed-early preroll pod played both Creatives and Content resumed.
+- In headed (visible) Edge 157, a real click on Play before metadata loaded
+  started the preroll with sound in 3 of 3 schedule-preview and 3 of 3
+  participant-page runs, with no dropped frames. On the Creative breaks
+  page, 20 s of playback had no stalls, three seeks took 0.4–1.1 s, and
+  quality held at 540p with 33–39 s buffered ahead (2 runs).
+- Not yet verified: Safari, iOS, Firefox, Chrome, and the owner's own
+  network and screen. The owner should confirm smoothness in Edge on the
+  Creative breaks page.
 - The Creative breaks tool still reloads the page after each mark, edit or
   delete, which restarts the stream. That is handled separately.
 

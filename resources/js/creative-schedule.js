@@ -23,6 +23,39 @@ export function vrollCreatives(breaks, { skipAfterSeconds = null } = {}) {
 }
 
 /**
+ * Nuevo's vroll swaps the preroll Creative in with `player.src()` once the Content first loads. That aborts playback the
+ * viewer already started, and on desktop vroll waits for a second Play. If Play came before the swap, this starts the
+ * preroll Creative as soon as it begins loading, as vroll itself does on phones.
+ */
+export function keepEarlyPlayThroughPreroll(player, prerollSrc) {
+    let playRequested = false;
+    const onPlay = () => {
+        playRequested = true;
+    };
+    const onLoadStart = () => {
+        if (player.currentSrc() !== prerollSrc) {
+            return;
+        }
+
+        stop();
+
+        if (playRequested) {
+            // Video.js reports media errors through its own error event, and vroll handles a failed Creative.
+            Promise.resolve(player.play()).catch(() => {});
+        }
+    };
+    const stop = () => {
+        player.off('play', onPlay);
+        player.off('loadstart', onLoadStart);
+    };
+
+    player.on('play', onPlay);
+    player.on('loadstart', onLoadStart);
+
+    return { stop };
+}
+
+/**
  * The pause Creative's time-left line: whole minutes of Content left, rounded up, so it reaches 0 only at the end. Creative breaks are not counted.
  */
 export function describeTimeLeft(contentSecondsLeft) {
@@ -230,8 +263,12 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         'Skip Ad': 'Skip',
         'Skip Ad in %%TIME%%': 'Skip in %%TIME%%',
     });
+    const creatives = vrollCreatives(schedule.breaks, { skipAfterSeconds });
+    const preroll = creatives.find((creative) => Number(creative.offset) === 0);
+    const earlyPlay = preroll ? keepEarlyPlayThroughPreroll(player, preroll.src) : null;
+
     player.on('vroll', (_event, data) => onEvent(data.event, data.id));
-    player.vroll(vrollCreatives(schedule.breaks, { skipAfterSeconds }));
+    player.vroll(creatives);
 
     if (overlay instanceof HTMLElement && schedule.pause_creative) {
         pauseCreative = initializePauseCreative(player, overlay, {
@@ -265,6 +302,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
 
     return {
         stop() {
+            earlyPlay?.stop();
             pauseCreative?.stop();
             pausePrompt?.stop();
         },
