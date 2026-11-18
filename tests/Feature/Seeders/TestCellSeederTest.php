@@ -27,8 +27,8 @@ class TestCellSeederTest extends TestCase
     {
         $pause = PauseCreative::factory()->create(['key' => 'filler', 'label' => 'Filler brand', 'image_file' => 'filler.png']);
         $lineup = CreativePodLineup::factory()->create(['key' => self::LineupKey]);
-        TestCell::factory()->for($pause)->for($lineup, 'lineup')->create(['key' => 'control', 'label' => 'Control']);
-        TestCell::factory()->for($pause)->for($lineup, 'lineup')->create(['key' => 'A', 'label' => 'Exposed']);
+        TestCell::factory()->for($pause)->for($lineup, 'lineup')->create(['test_cell_id' => 'control']);
+        TestCell::factory()->for($pause)->for($lineup, 'lineup')->create(['test_cell_id' => 'A']);
         $this->putImage('filler.png');
         $expected = $this->snapshot();
         $this->writeAll();
@@ -41,7 +41,7 @@ class TestCellSeederTest extends TestCase
         $this->assertSame($expected, $this->snapshot());
         $this->assertSame("key,label,image_file,fill_color\nfiller,\"Filler brand\",filler.png,#091125\n", File::get(app(PauseCreativeCsv::class)->path()));
         $this->assertSame(
-            "key,label,pause_creative_key,creative_pod_lineup_key\nA,Exposed,filler,01m7nv0594c8p5tqp7a15dzw9c\ncontrol,Control,filler,01m7nv0594c8p5tqp7a15dzw9c\n",
+            "test_cell_id,pause_creative_key,creative_pod_lineup_key\nA,filler,01m7nv0594c8p5tqp7a15dzw9c\ncontrol,filler,01m7nv0594c8p5tqp7a15dzw9c\n",
             File::get(app(TestCellCsv::class)->path()),
         );
     }
@@ -58,14 +58,14 @@ class TestCellSeederTest extends TestCase
     public function test_seeder_restores_a_cell_without_a_lineup(): void
     {
         $pause = PauseCreative::factory()->create(['key' => 'filler', 'image_file' => 'filler.png']);
-        $cell = TestCell::factory()->for($pause)->create(['key' => 'control', 'creative_pod_lineup_id' => null]);
+        $cell = TestCell::factory()->for($pause)->create(['test_cell_id' => 'control', 'creative_pod_lineup_id' => null]);
         $this->putImage('filler.png');
         $this->writeAll();
 
         $this->seed(TestCellSeeder::class);
         $this->seed(TestCellSeeder::class);
 
-        $restored = TestCell::query()->where('key', $cell->key)->sole();
+        $restored = TestCell::query()->where('test_cell_id', $cell->test_cell_id)->sole();
         $this->assertNull($restored->creative_pod_lineup_id);
         $this->assertSame('filler', $restored->pauseCreative->key);
         $this->assertSame('', app(TestCellCsv::class)->read()[0]['creative_pod_lineup_key']);
@@ -81,11 +81,11 @@ class TestCellSeederTest extends TestCase
             'pause image named for another key' => [PauseCreativeCsv::FileName, ['filler,Filler,other.png,#000000'], 'line 2: image_file must be filler with one of the extensions jpg, png, webp.'],
             'fill colour not hex' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png,navy'], 'line 2: fill_color must be a lowercase hex colour such as #091125.'],
             'pause image not committed' => [PauseCreativeCsv::FileName, ['filler,Filler,filler.png,#000000', 'spare,Spare,spare.jpg,#000000'], 'line 3: image spare.jpg is not in the resources/images/pause-creatives folder.'],
-            'cell key too long' => [TestCellCsv::FileName, [str_repeat('x', 33).',Long,filler,'.self::LineupKey], 'line 2: key must be letters, digits, - and _, up to 32 characters.'],
-            'duplicate cell key' => [TestCellCsv::FileName, ['A,One,filler,'.self::LineupKey, 'a,Two,filler,'.self::LineupKey], 'line 3: key a is listed more than once.'],
-            'unknown pause Creative' => [TestCellCsv::FileName, ['A,One,missing,'.self::LineupKey], 'line 2: pause Creative missing is not in '.PauseCreativeCsv::FileName.'.'],
-            'lineup key not a ULID' => [TestCellCsv::FileName, ['A,One,filler,study'], 'line 2: creative_pod_lineup_key must be blank or a lowercase ULID.'],
-            'unknown lineup' => [TestCellCsv::FileName, ['A,One,filler,01m7nv0594c8p5tqp7a15dzw9d'], 'line 2: Creative pod lineup 01m7nv0594c8p5tqp7a15dzw9d is not in 080_creative_pod_lineups.csv.'],
+            'cell ID too long' => [TestCellCsv::FileName, [str_repeat('x', 101).',filler,'.self::LineupKey], 'line 2: test_cell_id must be letters, digits, - and _, up to 100 characters.'],
+            'duplicate cell ID' => [TestCellCsv::FileName, ['A,filler,'.self::LineupKey, 'a,filler,'.self::LineupKey], 'line 3: test_cell_id a is listed more than once.'],
+            'unknown pause Creative' => [TestCellCsv::FileName, ['A,missing,'.self::LineupKey], 'line 2: pause Creative missing is not in '.PauseCreativeCsv::FileName.'.'],
+            'lineup key not a ULID' => [TestCellCsv::FileName, ['A,filler,study'], 'line 2: creative_pod_lineup_key must be blank or a lowercase ULID.'],
+            'unknown lineup' => [TestCellCsv::FileName, ['A,filler,01m7nv0594c8p5tqp7a15dzw9d'], 'line 2: Creative pod lineup 01m7nv0594c8p5tqp7a15dzw9d is not in 080_creative_pod_lineups.csv.'],
         ];
     }
 
@@ -98,7 +98,7 @@ class TestCellSeederTest extends TestCase
         $existing = TestCell::factory()->for(CreativePodLineup::factory()->state(['key' => self::LineupKey]), 'lineup')->create();
         $this->putImage('filler.png');
         $this->writeCsv(PauseCreativeCsv::FileName, PauseCreativeCsv::Columns, ['filler,Filler,filler.png,#000000']);
-        $this->writeCsv(TestCellCsv::FileName, TestCellCsv::Columns, ['A,One,filler,'.self::LineupKey, 'B,Two,filler,'.self::LineupKey]);
+        $this->writeCsv(TestCellCsv::FileName, TestCellCsv::Columns, ['A,filler,'.self::LineupKey, 'B,filler,'.self::LineupKey]);
         $columns = [
             PauseCreativeCsv::FileName => PauseCreativeCsv::Columns,
             TestCellCsv::FileName => TestCellCsv::Columns,
@@ -126,17 +126,16 @@ class TestCellSeederTest extends TestCase
     }
 
     /**
-     * @return list<array{string, string, string, string}>
+     * @return list<array{string, string, string}>
      */
     private function snapshot(): array
     {
         return TestCell::query()
             ->with(['pauseCreative', 'lineup'])
-            ->orderBy('key')
+            ->orderBy('test_cell_id')
             ->get()
             ->map(fn (TestCell $cell): array => [
-                $cell->key,
-                $cell->label,
+                $cell->test_cell_id,
                 $cell->pauseCreative->key,
                 $cell->lineup->key,
             ])

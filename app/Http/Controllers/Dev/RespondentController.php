@@ -29,7 +29,7 @@ class RespondentController extends Controller
                 ->orderBy('title')
                 ->orderBy('id')
                 ->get(['id', 'content_id', 'title']),
-            'cells' => TestCell::query()->orderBy('key')->get(['id', 'key', 'label']),
+            'cells' => TestCell::query()->orderBy('test_cell_id')->get(['id', 'test_cell_id']),
             'respondentId' => 'synthetic-'.Str::ulid(),
             'state' => 'synthetic-state-'.Str::ulid(),
             'returnedState' => is_string($returnedState) && mb_strlen($returnedState) <= 2048 ? $returnedState : null,

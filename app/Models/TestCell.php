@@ -13,8 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Content's breaks (DEC-20261117T224401Z-pine-frame). Test cells may share a lineup.
  */
 #[Fillable([
-    'key',
-    'label',
+    'test_cell_id',
     'pause_creative_id',
     'creative_pod_lineup_id',
 ])]
@@ -22,6 +21,13 @@ class TestCell extends Model
 {
     /** @use HasFactory<TestCellFactory> */
     use HasFactory;
+
+    /**
+     * The survey's test cell nomenclature, such as 1_loveisblind_loveisblind_loreal. The API accepts up to 100 characters.
+     */
+    public const string SurveyIdPattern = '/^[A-Za-z0-9_-]{1,100}$/';
+
+    public const string SurveyIdRule = 'letters, digits, - and _, up to 100 characters';
 
     /**
      * @return BelongsTo<PauseCreative, $this>

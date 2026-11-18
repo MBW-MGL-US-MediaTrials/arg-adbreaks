@@ -17,7 +17,7 @@ class SaveTestCell
     public function __construct(private TestCellCsv $cellCsv) {}
 
     /**
-     * @param  array{key?: string, label: string, pause_creative_id: int, creative_pod_lineup_id: int}  $attributes  The key is only set when the test cell is created.
+     * @param  array{test_cell_id: string, pause_creative_id: int, creative_pod_lineup_id: int}  $attributes
      *
      * @throws RuntimeException When the database or the CSV does not read back as saved.
      */
@@ -28,20 +28,19 @@ class SaveTestCell
             $this->cellCsv->write();
 
             $saved = TestCell::query()->with(['pauseCreative', 'lineup'])->find($cell->id);
-            $cellInFile = collect($this->cellCsv->read())->firstWhere('key', $cell->key);
+            $cellInFile = collect($this->cellCsv->read())->first(fn (array $row): bool => $row['test_cell_id'] === $cell->test_cell_id);
 
             if ($saved === null
-                || $saved->label !== $cell->label
+                || $saved->test_cell_id !== $cell->test_cell_id
                 || (int) $saved->pause_creative_id !== (int) $cell->pause_creative_id
                 || (int) $saved->creative_pod_lineup_id !== (int) $cell->creative_pod_lineup_id) {
-                throw new RuntimeException("Test cell {$cell->key} did not read back from the database as saved.");
+                throw new RuntimeException("Test cell {$cell->test_cell_id} did not read back from the database as saved.");
             }
 
             if ($cellInFile === null
-                || $cellInFile['label'] !== $saved->label
                 || $cellInFile['pause_creative_key'] !== $saved->pauseCreative->key
                 || $cellInFile['creative_pod_lineup_key'] !== $saved->lineup?->key) {
-                throw new RuntimeException("Test cell {$cell->key} did not read back from the committed CSV as saved.");
+                throw new RuntimeException("Test cell {$cell->test_cell_id} did not read back from the committed CSV as saved.");
             }
 
             return $cell;

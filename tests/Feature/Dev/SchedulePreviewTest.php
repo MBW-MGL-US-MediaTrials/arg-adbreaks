@@ -26,6 +26,7 @@ class SchedulePreviewTest extends TestCase
             ->assertSee('data-pause-delay="2.5"', false)
             ->assertSee('data-pause-prompt-at="45.5"', false)
             ->assertSee('https:\/\/player.test\/creative.mp4', false)
+            ->assertSee('Test cell cell-a')
             ->assertDontSee("This combination can't play yet.", false);
     }
 
@@ -146,7 +147,7 @@ class SchedulePreviewTest extends TestCase
         $creative = MediaAsset::factory()->creative()->create();
         $creative->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/creative.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
 
-        $cell = TestCell::factory()->create(['key' => 'cell-a']);
+        $cell = TestCell::factory()->create(['test_cell_id' => 'cell-a']);
         $pod = CreativePod::factory()->create();
         $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
         CreativePodLineupPod::factory()->create(['creative_pod_lineup_id' => $cell->creative_pod_lineup_id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $pod->id]);

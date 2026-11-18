@@ -45,7 +45,7 @@
                         <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
                             <option value="">Choose a test cell</option>
                             @foreach ($cells as $cell)
-                                <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
+                                <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->test_cell_id }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -110,7 +110,7 @@
                 <section class="flex min-w-0 flex-col bg-graphite-950" aria-label="Preview playback">
                     <div class="flex flex-wrap items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
                         <h2 class="font-medium text-graphite-100">{{ $selectedContent->title }}</h2>
-                        <p class="text-sm text-graphite-400">{{ $selectedCell->key }} · {{ $selectedCell->label }}</p>
+                        <p class="text-sm text-graphite-400">Test cell {{ $selectedCell->test_cell_id }}</p>
                     </div>
 
                     <div data-nuevo-player class="bg-black">

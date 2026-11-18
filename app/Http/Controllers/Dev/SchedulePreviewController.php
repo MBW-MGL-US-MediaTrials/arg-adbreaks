@@ -31,7 +31,7 @@ class SchedulePreviewController extends Controller
             ->orderBy('title')
             ->orderBy('id')
             ->get();
-        $cells = TestCell::query()->with('lineup')->orderBy('key')->get();
+        $cells = TestCell::query()->with('lineup')->orderBy('test_cell_id')->get();
 
         $selectedContent = isset($options['content']) ? $contents->firstWhere('id', (int) $options['content']) : null;
         $selectedCell = isset($options['cell']) ? $cells->firstWhere('id', (int) $options['cell']) : null;

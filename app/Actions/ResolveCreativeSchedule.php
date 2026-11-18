@@ -41,7 +41,7 @@ class ResolveCreativeSchedule
         $lineup = $testCell->lineup;
 
         if ($lineup === null) {
-            $problems[] = "Test cell {$testCell->key} has no Creative pod lineup. Choose one on Test cells.";
+            $problems[] = "Test cell {$testCell->test_cell_id} has no Creative pod lineup. Choose one on Test cells.";
         }
 
         $podsByPosition = $lineup?->lineupPods->groupBy('break_position') ?? collect();

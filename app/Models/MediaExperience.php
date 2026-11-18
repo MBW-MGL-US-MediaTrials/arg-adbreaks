@@ -29,7 +29,7 @@ class MediaExperience extends Model
     /** @return BelongsTo<TestCell, $this> */
     public function testCell(): BelongsTo
     {
-        return $this->belongsTo(TestCell::class, 'test_cell_key', 'key');
+        return $this->belongsTo(TestCell::class, 'test_cell_key', 'test_cell_id');
     }
 
     /** @return HasMany<PlaybackEvent, $this> */

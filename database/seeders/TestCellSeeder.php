@@ -68,8 +68,7 @@ class TestCellSeeder extends Seeder
 
             foreach ($cells as $cell) {
                 TestCell::query()->create([
-                    'key' => $cell['key'],
-                    'label' => $cell['label'],
+                    'test_cell_id' => $cell['test_cell_id'],
                     'pause_creative_id' => $pauseIds[$cell['pause_creative_key']],
                     'creative_pod_lineup_id' => $lineupIds->get($cell['creative_pod_lineup_key']),
                 ]);

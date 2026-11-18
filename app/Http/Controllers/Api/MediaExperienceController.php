@@ -26,7 +26,7 @@ class MediaExperienceController extends Controller
             throw ValidationException::withMessages(['content_id' => "{$data['content_id']} is approved but not yet mapped to an active Vimeo Content video."]);
         }
 
-        $cell = TestCell::query()->where('key', $data['test_cell_id'])->first();
+        $cell = TestCell::query()->where('test_cell_id', $data['test_cell_id'])->first();
         if ($cell === null) {
             throw ValidationException::withMessages(['test_cell_id' => 'Choose a test_cell_id from the configured Test Cell IDs.']);
         }
@@ -40,7 +40,7 @@ class MediaExperienceController extends Controller
             'respondent_id' => $data['respondent_id'],
             'list' => $data['list'] ?? null,
             'content_vimeo_id' => (string) $content->vimeo_video_id,
-            'test_cell_key' => $cell->key,
+            'test_cell_key' => $cell->test_cell_id,
             ...$defaults->values(),
         ]);
 

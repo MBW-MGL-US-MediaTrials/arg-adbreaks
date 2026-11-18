@@ -136,8 +136,8 @@ between them:
    }
    ```
 
-   `list` is optional. `test_cell_id` is the stable configured string (`key` in
-   `100_test_cells.csv`), not the Test Cell table's numeric primary key. `content_id` must be
+   `list` is optional. `test_cell_id` is the stable survey value in
+   `100_test_cells.csv`, not the test cell's internal database primary key. `content_id` must be
    one of the research team's approved Content IDs (`App\ApprovedContent`):
    `love_is_blind`, `the_ultimatum`, `his_and_hers`, `missing_you`, `bridgerton`,
    `ginny_and_georgia`, `my_life_with_the_walter_boys`, `virgin_river`,
@@ -355,7 +355,8 @@ cells in one transaction so a later seed error does not leave broken assignments
 [DEC-20261117T224401Z-pine-frame](docs/decisions/DEC-20261117T224401Z-pine-frame.md).
 
 Pause Creatives follow in `030_pause_creatives.csv` and test cells in
-`100_test_cells.csv`. A test cell sets its pause Creative and its Creative pod
+`100_test_cells.csv`. The test cell ID is its only display identifier; there is
+no separate label. A test cell sets its pause Creative and its Creative pod
 lineup; in this study every test cell uses the same lineup. Playback plays the
 cell's lineup pods for each break in order. A blank lineup key in the CSV
 preserves a migrated, unassigned cell until it is edited in `/dev/test-cells`;

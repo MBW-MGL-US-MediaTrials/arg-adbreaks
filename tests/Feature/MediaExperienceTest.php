@@ -34,13 +34,13 @@ class MediaExperienceTest extends TestCase
         [$content, $cell] = $this->playableAssignment();
 
         $response = $this->postJson('/api/v1/store-media-experience-parameters', [
-            'respondent_id' => 'synthetic-person', 'list' => 'panel-a', 'test_cell_id' => $cell->key, 'content_id' => 'love_is_blind',
+            'respondent_id' => 'synthetic-person', 'list' => 'panel-a', 'test_cell_id' => $cell->test_cell_id, 'content_id' => 'love_is_blind',
         ])->assertCreated();
         $experience = MediaExperience::query()->sole();
 
         $this->assertDatabaseHas('media_experiences', [
             'id' => $experience->id, 'respondent_id' => 'synthetic-person', 'list' => 'panel-a',
-            'content_vimeo_id' => $content->vimeo_video_id, 'test_cell_key' => $cell->key, 'state' => null,
+            'content_vimeo_id' => $content->vimeo_video_id, 'test_cell_key' => $cell->test_cell_id, 'state' => null,
         ]);
         $response->assertExactJson(['respondent_id' => 'synthetic-person']);
     }
@@ -49,7 +49,7 @@ class MediaExperienceTest extends TestCase
     {
         [, $cell] = $this->playableAssignment();
         $this->postJson('/api/v1/store-media-experience-parameters', [
-            'respondent_id' => 'synthetic-person', 'test_cell_id' => $cell->key, 'content_id' => 'love_is_blind',
+            'respondent_id' => 'synthetic-person', 'test_cell_id' => $cell->test_cell_id, 'content_id' => 'love_is_blind',
         ])->assertCreated();
         $experienceId = MediaExperience::query()->sole()->id;
 
@@ -187,7 +187,7 @@ class MediaExperienceTest extends TestCase
     public function test_each_submission_creates_a_new_run_and_results_use_only_the_newest_experience(): void
     {
         [$content, $cell] = $this->playableAssignment();
-        $payload = ['respondent_id' => 'synthetic-repeat', 'test_cell_id' => $cell->key, 'content_id' => 'love_is_blind'];
+        $payload = ['respondent_id' => 'synthetic-repeat', 'test_cell_id' => $cell->test_cell_id, 'content_id' => 'love_is_blind'];
         $this->postJson('/api/v1/store-media-experience-parameters', $payload)->assertCreated();
         $old = MediaExperience::query()->sole();
         $old->first_pause_creative_content_ms = 1000;
@@ -225,7 +225,7 @@ class MediaExperienceTest extends TestCase
         MediaAsset::factory()->content()->create(['content_id' => ApprovedContent::Bridgerton, 'is_active' => false]);
 
         $this->postJson('/api/v1/store-media-experience-parameters', [
-            'respondent_id' => 'synthetic-invalid', 'test_cell_id' => $cell->key, 'content_id' => $contentId,
+            'respondent_id' => 'synthetic-invalid', 'test_cell_id' => $cell->test_cell_id, 'content_id' => $contentId,
         ])->assertUnprocessable()->assertJsonPath('errors.content_id.0', $message);
         $this->assertDatabaseCount('media_experiences', 0);
     }
@@ -256,7 +256,7 @@ class MediaExperienceTest extends TestCase
         $content->sources()->delete();
 
         $this->postJson('/api/v1/store-media-experience-parameters', [
-            'respondent_id' => 'synthetic-unplayable', 'test_cell_id' => $cell->key, 'content_id' => 'love_is_blind',
+            'respondent_id' => 'synthetic-unplayable', 'test_cell_id' => $cell->test_cell_id, 'content_id' => 'love_is_blind',
         ])->assertUnprocessable()->assertJsonValidationErrors('test_cell_id');
         $this->assertDatabaseCount('media_experiences', 0);
     }
@@ -299,7 +299,7 @@ class MediaExperienceTest extends TestCase
             ->assertRedirect(route('dev.index').'#defaults');
         [, $cell] = $this->playableAssignment();
         $this->postJson('/api/v1/store-media-experience-parameters', [
-            'respondent_id' => 'window-test', 'test_cell_id' => $cell->key, 'content_id' => 'love_is_blind',
+            'respondent_id' => 'window-test', 'test_cell_id' => $cell->test_cell_id, 'content_id' => 'love_is_blind',
         ])->assertCreated();
         $id = MediaExperience::query()->sole()->id;
         $this->get(route('respondent.experience', ['uuid' => 'window-test', 'state' => 'test-state']))->assertStatus(303);
@@ -414,13 +414,13 @@ class MediaExperienceTest extends TestCase
     {
         $experience = $this->openExperience();
         $cell = $experience->testCell;
-        $attributes = $cell->only(['key', 'label', 'pause_creative_id', 'creative_pod_lineup_id']);
+        $attributes = $cell->only(['test_cell_id', 'pause_creative_id', 'creative_pod_lineup_id']);
         $cell->delete();
         $this->get(route('respondent.experience'))->assertConflict();
         TestCell::query()->create($attributes);
 
         $this->get(route('respondent.experience'))->assertOk()->assertSee('data-respondent-playback', false);
-        $this->assertDatabaseHas('media_experiences', ['id' => $experience->id, 'test_cell_key' => $attributes['key']]);
+        $this->assertDatabaseHas('media_experiences', ['id' => $experience->id, 'test_cell_key' => $attributes['test_cell_id']]);
     }
 
     public function test_watch_returns_unavailable_when_assigned_content_becomes_a_creative(): void
@@ -440,7 +440,7 @@ class MediaExperienceTest extends TestCase
         [$content, $cell] = $this->assignment ??= $this->playableAssignment();
 
         return MediaExperience::factory()->create([
-            'content_vimeo_id' => (string) $content->vimeo_video_id, 'test_cell_key' => $cell->key, ...$attributes,
+            'content_vimeo_id' => (string) $content->vimeo_video_id, 'test_cell_key' => $cell->test_cell_id, ...$attributes,
         ]);
     }
 
