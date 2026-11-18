@@ -53,6 +53,12 @@ return [
             'issue' => 29,
         ],
         [
+            'label' => 'Standard Pause Creatives for Approval',
+            'description' => 'Compare the proposed Ulta Beauty and L\'Oréal Paris pause Creatives and make the approved one live.',
+            'route' => 'dev.pause-creative-approval.index',
+            'issue' => null,
+        ],
+        [
             'label' => 'Test cells',
             'description' => 'Choose each test cell\'s pause Creative and Creative pod lineup.',
             'route' => 'dev.test-cells.index',
@@ -86,6 +92,8 @@ return [
     'seed_data_path' => database_path('seeders/data'),
 
     'pause_creative_image_path' => resource_path('images/pause-creatives'),
+
+    'pause_creative_option_path' => resource_path('images/pause-creative-options'),
 
     'content_thumbnail_path' => resource_path('images/content-thumbnails'),
 

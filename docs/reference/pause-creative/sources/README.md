@@ -7,6 +7,26 @@ Each artwork is one 921×768 artboard in [art.html](./art.html), composed for th
 Fonts load from Google Fonts at render time. The design rules and the open choices are in
 [DEC-20261118T193700Z-pine-doorway](../../../decisions/DEC-20261118T193700Z-pine-doorway.md).
 
+## Ulta and L’Oréal review options
+
+[render-review.cjs](./render-review.cjs) uses the same packshots and render fonts to produce
+40 numbered 921×768 alternatives (U01–U20, L01–L20) as JPEGs in
+[resources/images/pause-creative-options](../../../../resources/images/pause-creative-options/), with an
+`options.csv` manifest naming each option's pause Creative and recommended fill colour. U00 and L00 are the
+current standard designs, so they can be restored. The `/dev` page "Standard Pause Creatives for Approval"
+reads that manifest; making an option live saves its image and fill colour through the Pause Creatives save.
+With the same Edge and `playwright-core` setup as `render.cjs`, run
+`NODE_PATH=/path/to/node_modules node render-review.cjs [/path/to/gallery-output]`; the optional directory
+also receives a standalone review gallery. The script renders U00 from `art.html`, so after re-rendering, copy
+`resources/images/pause-creatives/ulta-standard.png` over `U00.png` if the font rendering differs.
+L09–L16 and the lighter Ulta washes intentionally explore light gradients and are not for deployment under
+the current Netflix spec. Ulta orange is anchored to `#F26B1C` from the supplied orange logo SVG; pomegranate
+and lipstick are exploratory shades, not verified brand swatch values.
+
+Both dev review pages show an original sample illustration in the playback frame's Content
+thumbnail position. It is not part of the creative artwork; playback still uses the selected
+Content thumbnail.
+
 ## Asset provenance
 
 All sources are in the project's OneDrive Advertisers folder. These are extracted stand-ins until client packshots

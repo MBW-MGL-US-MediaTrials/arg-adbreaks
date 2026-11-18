@@ -20,7 +20,7 @@
         New images are available immediately. If Vite is not running, rebuild the assets to see replacements saved under the same filename.
     </p>
     <p class="mt-2 text-sm text-graphite-400">
-        Previews use the playback fade and fill colour without the Content box. Open a preview to see the original image.
+        Previews show a sample thumbnail where the viewer's Content will appear. Open a preview to see the original artwork.
     </p>
 
     @if (session('status'))
@@ -115,9 +115,7 @@
                     @endphp
                     <li class="grid items-start gap-4 bg-graphite-950 px-4 py-4 md:grid-cols-[16rem_minmax(0,1fr)]">
                         <a href="{{ $imageUrl }}" target="_blank" rel="noopener" class="block rounded border border-graphite-700 transition-colors duration-150 hover:border-graphite-400">
-                            <div class="pause-creative-frame" style="--pause-creative-fill: {{ $pause->fill_color }}">
-                                <img src="{{ $imageUrl }}" alt="{{ $pause->label }}" loading="lazy" class="pause-creative-artwork">
-                            </div>
+                            <x-dev.pause-creative-preview :image-url="$imageUrl" :label="$pause->label" :fill-color="$pause->fill_color" />
                             <span class="sr-only">(opens the full image in a new tab)</span>
                         </a>
 
