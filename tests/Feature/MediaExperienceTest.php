@@ -95,6 +95,8 @@ class MediaExperienceTest extends TestCase
     #[TestWith(['uuid[]=synthetic-person&state=synthetic-state', 'The respondent ID in this link is invalid.'])]
     #[TestWith(['uuid=%20&state=synthetic-state', 'The respondent ID in this link is invalid.'])]
     #[TestWith(['uuid=synthetic-person&state[]=synthetic-state', 'The survey state in this link is invalid.'])]
+    #[TestWith(['uuid=synthetic-person&state=', 'The survey state in this link is invalid.'])]
+    #[TestWith(['uuid=synthetic-person&state=%20%20', 'The survey state in this link is invalid.'])]
     public function test_entry_rejects_malformed_link_values_without_changing_the_experience(string $query, string $message): void
     {
         $experience = $this->openableExperience(['respondent_id' => 'synthetic-person']);
@@ -105,15 +107,32 @@ class MediaExperienceTest extends TestCase
         $this->assertFalse(session()->has(RespondentSession::Key));
     }
 
+    public function test_entry_without_link_state_requires_a_saved_survey_state(): void
+    {
+        $experience = $this->openableExperience();
+        $entryUrl = '/experience?'.http_build_query(['uuid' => $experience->respondent_id]);
+
+        $this->get($entryUrl)->assertUnprocessable()
+            ->assertSee('Your survey return details are missing.')
+            ->assertSessionMissing(RespondentSession::Key);
+        $this->get(route('respondent.experience'))->assertNotFound();
+
+        $experience->update(['state' => 'saved-survey-state']);
+
+        $this->get($entryUrl)->assertStatus(303)->assertRedirect(route('respondent.experience'));
+        $this->get(route('respondent.experience'))->assertOk();
+        $this->assertSame('saved-survey-state', $experience->refresh()->state);
+    }
+
     public function test_continue_returns_to_the_survey_once_with_the_state_unchanged(): void
     {
         config(['survey.return_url' => 'https://survey.test/survey/selfserve/abc?list=1#resume']);
-        $experience = $this->openExperience('synthetic state&value');
+        $experience = $this->openExperience(' synthetic state&value ');
         $this->complete($experience);
 
         $this->post(route('respondent.return'))
             ->assertStatus(303)
-            ->assertRedirect('https://survey.test/survey/selfserve/abc?list=1&state=synthetic%20state%26value#resume');
+            ->assertRedirect('https://survey.test/survey/selfserve/abc?list=1&state=%20synthetic%20state%26value%20#resume');
 
         $this->assertNotNull($experience->refresh()->returned_at);
         $this->assertFalse(session()->has(RespondentSession::Key));
@@ -425,7 +444,7 @@ class MediaExperienceTest extends TestCase
     private function openExperience(string $state = 'synthetic-state'): MediaExperience
     {
         $experience = $this->openableExperience();
-        $this->get('/experience?'.http_build_query(['uuid' => $experience->respondent_id, 'state' => $state]))->assertRedirect();
+        $this->get('/experience?'.http_build_query(['uuid' => $experience->respondent_id, 'state' => $state], encoding_type: PHP_QUERY_RFC3986))->assertRedirect();
         $this->get(route('respondent.experience'))->assertOk();
 
         return $experience->refresh();

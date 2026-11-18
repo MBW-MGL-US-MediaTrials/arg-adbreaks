@@ -67,7 +67,9 @@ class WatchController extends Controller
         $respondentId = $request->query(self::RespondentParameter);
         $state = $request->query('state');
         abort_unless(is_string($respondentId) && trim($respondentId) !== '' && mb_strlen($respondentId) <= 200, 422, 'The respondent ID in this link is invalid.');
-        abort_unless($state === null || (is_string($state) && trim($state) !== '' && mb_strlen($state) <= 2048), 422, 'The survey state in this link is invalid.');
+        if ($request->query->has('state')) {
+            abort_unless(is_string($state) && filled($state) && mb_strlen($state) <= 2048, 422, 'The survey state in this link is invalid.');
+        }
 
         $this->respondentSession->end($request);
         $experience = MediaExperience::query()
@@ -76,6 +78,7 @@ class WatchController extends Controller
             ->orderByDesc('id')
             ->first();
         abort_if($experience === null, 404, 'We could not find your video. Go back to the survey and try again.');
+        abort_if(blank($state ?? $experience->state), 422, 'Your survey return details are missing. Go back to the survey and open the video link again.');
 
         if ($state !== null) {
             $experience->update(['state' => $state]);

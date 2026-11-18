@@ -130,7 +130,9 @@ between them:
    The app opens that respondent's newest experience that has not yet returned
    to the survey, keeps `state` encrypted with it, and redirects to a clean
    `/experience` URL held in the session. There is no experience to open, and
-   the link returns `404`, when every experience has already returned.
+   the link returns `404`, when every experience has already returned. The
+   link returns `422` if `state` is invalid, or if it is omitted and the run
+   has no saved state. Valid state values are returned unchanged.
 
 3. After the completion trigger, the browser returns with a `303` to
    `SURVEY_RETURN_URL` with `state` appended (`?state=…` or `&state=…`; any
@@ -170,11 +172,21 @@ reports the window result without creating or modifying a respondent run.
 Saving shared defaults also updates
 `database/seeders/data/110_experience_defaults.csv` for reproducible setup.
 
-Survey clients migrating from the previous contract must update both API paths,
-send `test_cell_id` instead of `test_cell`, and use `respondent_id` for results.
-The results field is `pause_creative_appeared_in_time_window`, not
-`pause_creative_appeared`.
-The browser entry and return routes are unchanged.
+Survey clients migrating from the previous contract must make these changes:
+
+- Replace `POST /api/v1/media-experiences` with
+  `POST /api/v1/store-media-experience-parameters`. Send `respondent_id` instead
+  of `id` and `test_cell_id` instead of `test_cell`. The response no longer
+  includes `watch_url` or an experience ID.
+- Replace `GET /api/v1/pause-creative-stats` with
+  `GET /api/v1/get-media-experience-results?respondent_id=…`. Look up results by
+  `respondent_id` only. Read `pause_creative_appeared_in_time_window` instead
+  of `pause_creative_appeared`.
+- Replace `/respondent/{experience}/watch` with
+  `/experience?uuid={respondent_id}&state={state}` (URL-encode both values).
+  The player now submits `POST /experience/return` in place of the old
+  `/respondent/{experience}/thank-you` page and redirects to the configured
+  survey URL.
 
 The watch page uses the shared Nuevo player and test-cell schedule. It and
 **Preview Content + Test Cell combination** (`/dev/preview`) share the composed
