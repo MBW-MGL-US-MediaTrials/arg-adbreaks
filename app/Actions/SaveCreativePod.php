@@ -29,6 +29,17 @@ class SaveCreativePod
     public function handle(CreativePod $pod, string $description, array $creativeIds): CreativePod
     {
         return SeedFiles::transaction([$this->podCsv->path(), $this->podCreativeCsv->path()], function () use ($pod, $description, $creativeIds): CreativePod {
+            $validCreativeCount = MediaAsset::query()
+                ->whereKey($creativeIds)
+                ->where('kind', \App\MediaAssetKind::Creative->value)
+                ->count();
+
+            if ($validCreativeCount !== count(array_unique($creativeIds))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'creatives' => 'A selected asset is no longer a Creative. Reload the pod and choose its Creatives again.',
+                ]);
+            }
+
             $pod->fill(['description' => $description])->save();
             $pod->podCreatives()->delete();
 
