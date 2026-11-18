@@ -39,9 +39,10 @@ reliably, with no confusion or dead ends.
 - Participant data that can identify a person, such as an IP address, must
   never be committed to the repository and must stay in ignored storage.
 - The proof of concept uses a Continue button after five seconds of Content
-  playback and redirects to a mock thank-you page with API diagnostics
-  ([decision 0010](docs/decisions/0010-media-experience-proof-of-concept.md)).
-  The final completion trigger and survey return interaction remain open.
+  playback, which returns the respondent to the survey with its `state` value
+  ([DEC-20261118T142919Z-basalt-walkway](docs/decisions/DEC-20261118T142919Z-basalt-walkway.md)).
+  The final completion trigger, and whether the return is automatic, remain
+  open.
 - Open decision: the scope of the development team's tools.
 
 ## Product Principles

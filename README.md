@@ -64,7 +64,9 @@ changing the asset base. A deployed build does not need a running Vite server.
 ### Survey media-experience proof of concept
 
 Run `php artisan migrate` to add the runtime experience/event tables. No survey
-package or authentication dependency is required.
+package or authentication dependency is required. The round trip is described in
+[DEC-20261118T142919Z-basalt-walkway](docs/decisions/DEC-20261118T142919Z-basalt-walkway.md):
+one person is a `respondent_id`; each of their runs is an `experience_id`.
 
 **Local proof of concept only:** both survey APIs are unauthenticated by owner
 decision. Hiding survey calls from participants does not secure an endpoint.
@@ -72,13 +74,15 @@ Restrict deployment until access control and privacy/retention safeguards are
 agreed. Keep IDs, runtime events, local databases and signed media URLs out of
 source control.
 
-For browser-based testing, use **Respondents** at `/dev/respondents`. Choose an
-active Content and a test cell, enter a synthetic respondent ID and optional
-list, then send the assignment. The tool shows a live payload preview and the
-last actual request, HTTP status and JSON response. **Open respondent watch
-page** opens the API's returned URL in a new tab; use Continue there to exercise
-the mock completion redirect and its stats call. Back in the dev tool, retrieve
-stats by respondent ID or pin the created experience. Empty setup, rejected
+For browser-based testing, use **Respondents** at `/dev/respondents`, which acts
+as the survey. Choose an active Content and a test cell, enter a synthetic
+respondent ID, survey state and optional list, then send the assignment. The
+tool shows a live payload preview and the last actual request, HTTP status and
+JSON response. **Open entry link** follows the same link the survey uses; press
+Continue there to return to the tool with the state. When `SURVEY_RETURN_URL`
+is empty outside production, the return lands back on `/dev/respondents`, which
+then shows the returned state and fills in the stats lookup. Retrieve stats by
+respondent ID or pin the created experience. Empty setup, rejected
 assignments and network/non-JSON errors are displayed rather than simulated.
 Intake is never automatically retried, because each successful POST creates a
 new run.
@@ -87,7 +91,7 @@ new run.
 
    ```json
    {
-     "id": "synthetic-person-001",
+     "respondent_id": "synthetic-person-001",
      "list": "panel-a",
      "test_cell": "test1",
      "content_id": "love_is_blind"
@@ -104,12 +108,24 @@ new run.
    mapped and active, and the combination must be playable. Unknown, unmapped or
    invalid assignments return `422`, with no experience created.
 
-   Returns `201` with exactly `experience` (the new ULID) and `watch_url`.
-   Redirect the browser to that URL. **Every POST creates a new experience**,
-   including repeated payloads; do not automatically retry intake unless a new
-   run is intended. Laravel stores the survey's assignment without randomizing.
+   Returns `201` with exactly `experience_id` (the new ULID). **Every POST
+   creates a new experience**, including repeated payloads; do not
+   automatically retry intake unless a new run is intended. Laravel stores the
+   survey's assignment without randomizing.
 
-2. `GET /api/v1/pause-creative-stats?id=synthetic-person-001`, returning:
+2. Send the browser to `{APP_URL}/experience?uuid={respondent_id}&state={state}`.
+   The app opens that respondent's newest experience that has not yet returned
+   to the survey, keeps `state` encrypted with it, and redirects to a clean
+   `/experience` URL held in the session. There is no experience to open, and
+   the link returns `404`, when every experience has already returned.
+
+3. After the completion trigger, Continue sends the browser with a `303` to
+   `SURVEY_RETURN_URL` with `state` appended (`?state=…` or `&state=…`; any
+   `#fragment` is kept). Each experience returns only once. The URL must be
+   HTTPS; production refuses to return without it.
+
+4. `GET /api/v1/pause-creative-stats?respondent_id=synthetic-person-001`,
+   returning:
 
    ```json
    {
@@ -118,11 +134,10 @@ new run.
    }
    ```
 
-   `id` selects the newest ULID for that globally scoped survey ID, regardless
-   of `list`. Before any appearance the values are `false` and `0`. Unknown IDs
-   return `404`. The optional alternative `?experience=<ULID>` pins one run;
-   supply exactly one lookup field. The mock thank-you page uses this alternative
-   to request the same endpoint without exposing the survey ID in the page.
+   `respondent_id` selects that respondent's newest experience, regardless of
+   `list`. Before any appearance the values are `false` and `0`. Unknown IDs
+   return `404`. The alternative `?experience_id=<ULID>` pins one run; supply
+   exactly one lookup field.
 
 The watch page uses the shared Nuevo player and test-cell schedule. It and dev
 Preview share the composed pause Creative frame, including its Resume button.
@@ -132,10 +147,10 @@ provisional, not the final participant control design.
 
 Continue appears after five seconds of wall-clock Content playback (not pauses,
 buffering, seeks or Creative playback), including at different playback speeds.
-Clicking it saves final telemetry before redirecting
-to `/respondent/<ULID>/thank-you`. That mock destination displays saved
-diagnostics and calls the stats API. There is no automatic completion redirect
-or external return URL yet. `/dev/preview` shows the same temporary timer.
+Clicking it saves final telemetry before returning to the survey. Reloading
+`/experience` after completion shows a short finished page with the same
+Continue button. Whether the return becomes automatic is not decided yet.
+`/dev/preview` shows the same temporary timer.
 
 Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
 completions/skips/errors, pause Creative show/hide, fullscreen, focus, document

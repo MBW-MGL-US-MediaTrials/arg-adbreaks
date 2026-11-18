@@ -1,6 +1,6 @@
 # 0010: Survey APIs and the respondent playback proof of concept
 
-- Status: Accepted
+- Status: Accepted; the naming, intake response and mock thank-you page are superseded by [DEC-20261118T142919Z-basalt-walkway](DEC-20261118T142919Z-basalt-walkway.md)
 - Date: 2026-11-16
 - Decision owner: Study owner
 
