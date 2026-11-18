@@ -270,13 +270,13 @@
 .pause-creative-frame {
     position: relative;
     aspect-ratio: 16 / 9;
+    container-type: inline-size;
     overflow: hidden;
     background-color: var(--pause-creative-fill);
 }
 
 .pause-creative .pause-creative-frame {
     width: min(100cqw, 100cqh * 16 / 9);
-    container-type: inline-size;
     font-family: var(--font-sans);
     color: #fff;
 }
@@ -299,7 +299,7 @@
     );
 }
 
-.pause-creative .pause-creative-content {
+.pause-creative-frame .pause-creative-content {
     position: absolute;
     top: 9.3%;
     left: 3.2%;
@@ -311,12 +311,16 @@
     background-color: #000;
 }
 
-.pause-creative .pause-creative-thumbnail {
+.pause-creative-frame .pause-creative-thumbnail {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+.pause-creative-sample-thumbnail {
+    background: center / cover no-repeat url('../images/pause-creative-sample-thumbnail.svg');
 }
 
 .pause-creative .pause-creative-details {
