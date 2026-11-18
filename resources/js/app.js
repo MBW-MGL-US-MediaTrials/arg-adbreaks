@@ -2,7 +2,7 @@ import { initializeCreativeBreakMarker } from './creative-break-marker.js';
 import { initializeNuevoPlayer } from './nuevo-player.js';
 import { initializeSchedulePreview } from './schedule-preview.js';
 import { initializeCreativeLineupEditor } from './creative-lineup-editor.js';
-import { initializeRespondentPlayback, initializeExperienceResults } from './respondent-playback.js';
+import { initializeRespondentPlayback } from './respondent-playback.js';
 import { initializeRespondentTool } from './respondent-tool.js';
 
 const POLL_INTERVAL_MS = 3000;
@@ -35,7 +35,6 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
     }
 });
 
-document.querySelectorAll('[data-experience-results]').forEach(initializeExperienceResults);
 document.querySelectorAll('[data-respondent-tool]').forEach(initializeRespondentTool);
 document.querySelectorAll('[data-creative-lineup-editor]').forEach(initializeCreativeLineupEditor);
 

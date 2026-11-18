@@ -33,28 +33,25 @@ class MediaExperienceController extends Controller
         }
 
         $experience = MediaExperience::query()->create([
-            'survey_id' => $data['id'],
+            'respondent_id' => $data['respondent_id'],
             'list' => $data['list'] ?? null,
             'content_vimeo_id' => (string) $content->vimeo_video_id,
             'test_cell_key' => $cell->key,
         ])->refresh();
 
-        return response()->json([
-            'experience' => $experience->id,
-            'watch_url' => route('respondent.watch', $experience),
-        ], 201)->header('Cache-Control', 'no-store');
+        return response()->json(['experience_id' => $experience->id], 201)->header('Cache-Control', 'no-store');
     }
 
     public function stats(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'id' => ['required_without:experience', 'prohibits:experience', 'string', 'max:200'],
-            'experience' => ['required_without:id', 'prohibits:id', 'ulid'],
+            'respondent_id' => ['required_without:experience_id', 'prohibits:experience_id', 'string', 'max:200'],
+            'experience_id' => ['required_without:respondent_id', 'prohibits:respondent_id', 'ulid'],
         ]);
 
-        $experience = isset($data['id'])
-            ? MediaExperience::query()->where('survey_id', $data['id'])->orderByDesc('id')->firstOrFail()
-            : MediaExperience::query()->findOrFail($data['experience']);
+        $experience = isset($data['respondent_id'])
+            ? MediaExperience::query()->where('respondent_id', $data['respondent_id'])->orderByDesc('id')->firstOrFail()
+            : MediaExperience::query()->findOrFail($data['experience_id']);
 
         return response()->json($experience->pauseCreativeStats())->header('Cache-Control', 'no-store');
     }

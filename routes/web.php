@@ -13,6 +13,7 @@ use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
 use App\Http\Controllers\Respondent\PlaybackEventController;
+use App\Http\Controllers\Respondent\SurveyReturnController;
 use App\Http\Controllers\Respondent\WatchController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,10 +23,10 @@ Route::get('/', function () {
 
 Route::get('/nuevo/license', NuevoLicenseController::class)->name('nuevo.license');
 
-Route::prefix('respondent/{experience}')->name('respondent.')->group(function (): void {
-    Route::get('/watch', [WatchController::class, 'show'])->name('watch');
+Route::prefix('experience')->name('respondent.')->group(function (): void {
+    Route::get('/', [WatchController::class, 'show'])->name('experience');
     Route::post('/events', [PlaybackEventController::class, 'store'])->name('events');
-    Route::get('/thank-you', [WatchController::class, 'thankYou'])->name('thank-you');
+    Route::post('/return', SurveyReturnController::class)->name('return');
 });
 
 Route::prefix('dev')

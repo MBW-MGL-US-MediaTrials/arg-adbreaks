@@ -132,10 +132,10 @@ export function initializeRespondentPlayback(root, player) {
                 finishing = true;
             }
             const result = await flush(true);
-            if (!result?.redirect_url) {
-                throw new Error('The finish response did not include a redirect. Retry Continue.');
+            if (result?.completed !== true) {
+                throw new Error('The finish was not confirmed. Retry Continue.');
             }
-            window.location.assign(result.redirect_url);
+            root.querySelector('[data-survey-return]').submit();
         } catch (error) {
             showSaveError(error);
             button.textContent = 'Retry Continue';
@@ -260,20 +260,4 @@ export function initializeRespondentPlayback(root, player) {
         resize.disconnect();
     });
     capture('ready');
-}
-
-export async function initializeExperienceResults(root) {
-    const status = root.querySelector('[data-results-status]');
-    try {
-        const response = await fetch(root.dataset.statsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || `Stats request failed (${response.status}).`);
-        }
-        root.querySelector('[data-results-json]').textContent = JSON.stringify(data, null, 2);
-        status.textContent = 'Stats API responded successfully.';
-    } catch (error) {
-        status.textContent = `Stats could not be loaded: ${error.message} Reload this page to retry.`;
-        status.setAttribute('role', 'alert');
-    }
 }

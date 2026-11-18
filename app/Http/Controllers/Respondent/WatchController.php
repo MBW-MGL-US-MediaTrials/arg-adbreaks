@@ -7,17 +7,32 @@ use App\Http\Controllers\Controller;
 use App\MediaAssetKind;
 use App\Models\MediaExperience;
 use App\Support\PlaybackOptions;
+use App\Support\RespondentSession;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class WatchController extends Controller
 {
-    public function show(MediaExperience $experience, ResolveCreativeSchedule $resolveSchedule): Response|RedirectResponse
+    /**
+     * The survey's respondent ID parameter in the entry link: /experience?uuid={respondent_id}&state={state}.
+     */
+    public const string RespondentParameter = 'uuid';
+
+    public function __construct(private readonly RespondentSession $respondentSession) {}
+
+    public function show(Request $request, ResolveCreativeSchedule $resolveSchedule): Response|RedirectResponse
     {
+        if ($request->query->has(self::RespondentParameter)) {
+            return $this->enter($request);
+        }
+
+        $experience = $this->respondentSession->experience($request);
+
         if ($experience->completed_at !== null) {
-            return redirect()->route('respondent.thank-you', $experience);
+            return response()->view('respondent.finished')->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
         }
 
         abort_if($experience->content === null || $experience->content->kind !== MediaAssetKind::Content || $experience->testCell === null, 409, 'This experience is no longer configured. Please contact the study team.');
@@ -42,13 +57,31 @@ class WatchController extends Controller
         ])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
-    public function thankYou(MediaExperience $experience): Response
+    /**
+     * Matches the survey's respondent to their newest experience that has not returned, keeps the survey
+     * state for the return, and redirects to the same page without IDs in the address.
+     */
+    private function enter(Request $request): RedirectResponse
     {
-        abort_if($experience->completed_at === null, 409, 'Finish playback with Continue before opening the results.');
+        $respondentId = $request->query(self::RespondentParameter);
+        $state = $request->query('state');
+        abort_unless(is_string($respondentId) && trim($respondentId) !== '' && mb_strlen($respondentId) <= 200, 422, 'The respondent ID in this link is invalid.');
+        abort_unless($state === null || (is_string($state) && trim($state) !== '' && mb_strlen($state) <= 2048), 422, 'The survey state in this link is invalid.');
 
-        return response()->view('respondent.thank-you', [
-            'experience' => $experience,
-            'eventCount' => $experience->events()->count(),
-        ])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
+        $this->respondentSession->end($request);
+        $experience = MediaExperience::query()
+            ->where('respondent_id', $respondentId)
+            ->whereNull('returned_at')
+            ->orderByDesc('id')
+            ->first();
+        abort_if($experience === null, 404, 'We could not find your video. Go back to the survey and try again.');
+
+        if ($state !== null) {
+            $experience->update(['state' => $state]);
+        }
+
+        $this->respondentSession->start($request, $experience);
+
+        return redirect()->route('respondent.experience', status: 303)->header('Cache-Control', 'no-store');
     }
 }

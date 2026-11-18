@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Database\Factories\MediaExperienceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['survey_id', 'list', 'content_vimeo_id', 'test_cell_key'])]
+#[Fillable(['respondent_id', 'list', 'content_vimeo_id', 'test_cell_key', 'state'])]
+#[Hidden(['state'])]
 class MediaExperience extends Model
 {
     /** @use HasFactory<MediaExperienceFactory> */
@@ -57,6 +59,8 @@ class MediaExperience extends Model
             'pause_creative_visible_ms' => 'integer',
             'pause_creative_appeared' => 'boolean',
             'completed_at' => 'datetime',
+            'returned_at' => 'datetime',
+            'state' => 'encrypted',
         ];
     }
 }

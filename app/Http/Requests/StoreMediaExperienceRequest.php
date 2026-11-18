@@ -25,7 +25,7 @@ class StoreMediaExperienceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id' => ['required', 'string', 'max:200'],
+            'respondent_id' => ['required', 'string', 'max:200'],
             'list' => ['nullable', 'string', 'max:200'],
             'test_cell' => ['required', 'string', 'max:100', 'exists:test_cells,key'],
             'content_id' => ['required', 'string', Rule::enum(ApprovedContent::class)],
