@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Seeders;
 
+use App\Models\CreativeBreakPod;
 use App\Models\CreativePod;
 use App\Models\CreativePodCreative;
 use App\Models\MediaAsset;
+use App\Support\CreativeBreakPodCsv;
 use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
 use Database\Seeders\CreativePodSeeder;
@@ -78,6 +80,61 @@ class CreativePodSeederTest extends TestCase
         $this->seed(CreativePodSeeder::class);
 
         $this->assertModelExists($podCreative);
+    }
+
+    public function test_missing_break_pod_file_blocks_rebuild_when_assignments_exist(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 500]);
+        $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        $pod = CreativePod::factory()->create(['key' => self::PodA]);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        $assignment = CreativeBreakPod::factory()->create([
+            'media_asset_id' => $content->id,
+            'break_position' => 1,
+            'sort_order' => 1,
+            'creative_pod_id' => $pod->id,
+        ]);
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300']);
+
+        try {
+            $this->seed(CreativePodSeeder::class);
+            $this->fail('Creative pod rebuild must fail when break assignments exist without '.CreativeBreakPodCsv::FileName.'.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Cannot rebuild Creative pods while break pod assignments exist: missing '.CreativeBreakPodCsv::FileName.'.', $exception->getMessage());
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertDatabaseCount('creative_break_pods', 1);
+        $this->assertDatabaseCount('creative_pods', 1);
+    }
+
+    public function test_invalid_break_pod_file_fails_before_rebuild_changes_anything(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 500]);
+        $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        $pod = CreativePod::factory()->create(['key' => self::PodA]);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        $assignment = CreativeBreakPod::factory()->create([
+            'media_asset_id' => $content->id,
+            'break_position' => 1,
+            'sort_order' => 1,
+            'creative_pod_id' => $pod->id,
+        ]);
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300']);
+        $this->writeCsv(CreativeBreakPodCsv::FileName, CreativeBreakPodCsv::Columns, ['500,1,1,01m7nr164v5wcpg320647293np']);
+
+        try {
+            $this->seed(CreativePodSeeder::class);
+            $this->fail('Invalid break pod rows must fail before pod rebuild changes are committed.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(CreativeBreakPodCsv::FileName.' line 2: Creative pod 01m7nr164v5wcpg320647293np is not in '.CreativePodCsv::FileName.'.', $exception->getMessage());
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertDatabaseCount('creative_break_pods', 1);
+        $this->assertDatabaseCount('creative_pods', 1);
     }
 
     /**
