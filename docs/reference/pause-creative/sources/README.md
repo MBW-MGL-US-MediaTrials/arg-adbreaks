@@ -4,7 +4,8 @@ Editable sources for `ulta-standard`, `loreal-standard` and `littlecaesars-contr
 Each artwork is one 921×768 artboard in [art.html](./art.html), composed for the frame in
 [decision 0010](../../../decisions/0010-composed-pause-creative-and-vite-images.md).
 [render.cjs](./render.cjs) writes them to `resources/images/pause-creatives/`; its header lists the command.
-Fonts load from Google Fonts at render time.
+Fonts load from Google Fonts at render time. The design rules and the open choices are in
+[DEC-20261118T193700Z-pine-doorway](../../../decisions/DEC-20261118T193700Z-pine-doorway.md).
 
 ## Asset provenance
 

@@ -48,6 +48,7 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [DEC-20261118T142919Z-basalt-walkway](DEC-20261118T142919Z-basalt-walkway.md) | Survey round trip and one name per person | Proposed | 2026-11-18 |
 | [DEC-20261118T151116Z-brass-ramp](DEC-20261118T151116Z-brass-ramp.md) | Study portal navigation and access | Proposed | 2026-11-18 |
 | [DEC-20261118T155415Z-glass-pavilion](DEC-20261118T155415Z-glass-pavilion.md) | Name survey API parameters and results | Proposed | 2026-11-18 |
+| [DEC-20261118T193700Z-pine-doorway](DEC-20261118T193700Z-pine-doorway.md) | Control and standard pause Creatives | Proposed | 2026-11-18 |
 
 Existing numbered records keep their filenames. Two
 parallel branches independently recorded `0010`; use the full title or file link
