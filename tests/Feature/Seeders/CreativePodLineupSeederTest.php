@@ -13,11 +13,11 @@ use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
 use App\Support\CreativePodLineupCsv;
 use App\Support\CreativePodLineupPodCsv;
+use App\Support\MediaAssetCatalogCsv;
 use App\Support\PauseCreativeCsv;
 use App\Support\TestCellCsv;
 use Database\Seeders\CreativePodLineupSeeder;
-use Database\Seeders\CreativePodSeeder;
-use Database\Seeders\TestCellSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -36,6 +36,7 @@ class CreativePodLineupSeederTest extends TestCase
 
     public function test_seeders_restore_lineups_and_the_test_cells_using_them_after_rebuilding_pods(): void
     {
+        config(['dev.admin.password' => 'test-only']);
         $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 100]);
         $preRoll = CreativePod::factory()->create(['key' => self::PodA]);
         $midRoll = CreativePod::factory()->create(['key' => self::PodB]);
@@ -50,12 +51,12 @@ class CreativePodLineupSeederTest extends TestCase
         File::ensureDirectoryExists(dirname($pauseImage));
         File::put($pauseImage, 'image bytes');
 
-        foreach ([CreativePodCsv::class, CreativePodCreativeCsv::class, CreativePodLineupCsv::class, CreativePodLineupPodCsv::class, PauseCreativeCsv::class, TestCellCsv::class] as $csv) {
+        foreach ([MediaAssetCatalogCsv::class, CreativePodCsv::class, CreativePodCreativeCsv::class, CreativePodLineupCsv::class, CreativePodLineupPodCsv::class, PauseCreativeCsv::class, TestCellCsv::class] as $csv) {
             app($csv)->write();
         }
 
-        $this->seed([CreativePodSeeder::class, CreativePodLineupSeeder::class, TestCellSeeder::class]);
-        $this->seed([CreativePodSeeder::class, CreativePodLineupSeeder::class, TestCellSeeder::class]);
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
 
         $this->assertSame([[self::Lineup, 1, 1, self::PodA], [self::Lineup, 3, 1, self::PodB], [self::Lineup, 3, 2, self::PodA]], $this->snapshot());
         $this->assertSame('Study rotation', CreativePodLineup::query()->sole()->description);

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Dev;
 
 use App\Actions\SaveContentThumbnail;
+use App\ApprovedContent;
 use App\Models\MediaAsset;
 use App\Support\MediaAssetCatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -119,6 +120,24 @@ class ContentThumbnailTest extends TestCase
         $this->assertNull($this->csvThumbnail(200));
         $this->assertFileDoesNotExist($this->thumbnailPath('200.jpg'));
         $this->assertFileDoesNotExist($this->thumbnailPath('200.png'));
+    }
+
+    public function test_a_save_from_a_model_loaded_before_its_content_id_was_mapped_writes_nothing(): void
+    {
+        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200]);
+        $stale = $content->fresh();
+        $content->update(['content_id' => ApprovedContent::Bridgerton]);
+
+        try {
+            app(SaveContentThumbnail::class)->handle($stale, UploadedFile::fake()->image('poster.jpg'));
+            $this->fail('The save should have been rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('uses its thumbnail candidates', $exception->getMessage());
+        }
+
+        $this->assertNull($content->fresh()->thumbnail_file);
+        $this->assertFileDoesNotExist($this->thumbnailPath('200.jpg'));
+        $this->assertFileDoesNotExist(app(MediaAssetCatalogCsv::class)->path());
     }
 
     public function test_catalog_shows_the_thumbnail_and_flags_content_without_one(): void

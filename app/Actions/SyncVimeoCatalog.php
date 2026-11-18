@@ -99,10 +99,14 @@ class SyncVimeoCatalog
                 'is_missing_from_vimeo' => false,
             ]);
 
-            // Only Content has a thumbnail (decision 0010).
+            // Only Content has a thumbnail (decision 0010) or an approved content_id.
             if ($asset->kind !== MediaAssetKind::Content && $asset->thumbnail_file !== null) {
                 $orphanedThumbnails[] = $asset->thumbnail_file;
                 $asset->thumbnail_file = null;
+            }
+
+            if ($asset->kind !== MediaAssetKind::Content) {
+                $asset->content_id = null;
             }
 
             $assetChanged = $asset->isDirty();

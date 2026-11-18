@@ -9,8 +9,10 @@ use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
+use App\Support\CreativePodLineupPodCsv;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Makes Creative pods and their Creatives match the committed CSVs (decision 0006).
@@ -18,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CreativePodSeeder extends Seeder
 {
-    public function run(CreativePodCsv $podCsv, CreativePodCreativeCsv $podCreativeCsv): void
+    public function run(CreativePodCsv $podCsv, CreativePodCreativeCsv $podCreativeCsv, CreativePodLineupPodCsv $lineupPodCsv, bool $restoreLineups = false): void
     {
         if (! is_file($podCsv->path()) && ! is_file($podCreativeCsv->path())) {
             $this->command?->warn('No Creative pod seed files found; Creative pods were left unchanged.');
@@ -56,9 +58,14 @@ class CreativePodSeeder extends Seeder
             }
         }
 
-        DB::transaction(function () use ($pods, $podCreatives, $creatives): void {
-            // Lineups point at pods by ID; CreativePodLineupSeeder restores them from their own CSVs next.
-            CreativePodLineupPod::query()->delete();
+        DB::transaction(function () use ($pods, $podCreatives, $creatives, $lineupPodCsv, $restoreLineups): void {
+            if (CreativePodLineupPod::query()->exists()) {
+                if (! $restoreLineups || ! is_file($lineupPodCsv->path())) {
+                    throw new RuntimeException('Cannot rebuild Creative pods while lineup placements exist: restore the study setup together with '.CreativePodLineupPodCsv::FileName.'.');
+                }
+
+                CreativePodLineupPod::query()->delete();
+            }
             CreativePodCreative::query()->delete();
             CreativePod::query()->delete();
 

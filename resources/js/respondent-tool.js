@@ -62,7 +62,7 @@ export function initializeRespondentTool(root) {
             id: value('id'),
             ...(value('list') === '' ? {} : { list: value('list') }),
             test_cell: value('test_cell'),
-            content: value('content'),
+            content_id: value('content_id'),
         };
     };
     const updatePreview = () => {

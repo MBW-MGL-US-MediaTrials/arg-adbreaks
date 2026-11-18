@@ -40,11 +40,13 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0009](0009-creative-playback-and-pause-creative.md) | Creative playback and the pause Creative | Accepted | 2026-11-16 |
 | [0010](0010-composed-pause-creative-and-vite-images.md) | Composed pause Creative and Vite images | Accepted | 2026-11-16 |
 | [0010](0010-media-experience-proof-of-concept.md) | Survey APIs and the respondent playback proof of concept | Accepted | 2026-11-16 |
+| [0011](0011-content-thumbnail-candidates.md) | Content thumbnail candidates per approved Content | Accepted | 2026-11-17 |
+| [0012](0012-approved-content-ids-in-survey-api.md) | Approved Content IDs in the survey API | Accepted | 2026-11-17 |
 | [DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md) | Record IDs from an Artisan command | Proposed | 2026-11-17 |
 | [DEC-20261117T214511Z-cork-doorway](DEC-20261117T214511Z-cork-doorway.md) | Creative breaks and reusable Creative pods | Proposed | 2026-11-17 |
 | [DEC-20261117T224401Z-pine-frame](DEC-20261117T224401Z-pine-frame.md) | Test cells choose a Creative pod lineup | Proposed | 2026-11-17 |
 
-Records up to `0010` use the earlier numbered names and are not renamed. Two
+Existing numbered records keep their filenames. Two
 parallel branches independently recorded `0010`; use the full title or file link
-to distinguish them. Generated IDs replace numbering from
-[DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md) onwards.
+to distinguish them. Use generated IDs for new records, as described in
+[DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md).

@@ -74,7 +74,7 @@ class SaveContentThumbnail
     }
 
     /**
-     * A Vimeo sync can move Content into the Creative folder after the request was validated.
+     * A Vimeo sync or another catalog save can change the asset after the request was validated.
      *
      * @throws RuntimeException
      */
@@ -82,6 +82,11 @@ class SaveContentThumbnail
     {
         if ($content->kind !== MediaAssetKind::Content) {
             throw new RuntimeException("{$content->title} is no longer Content, so it cannot have a thumbnail.");
+        }
+
+        // Approved Content shows its assigned candidate, so a file saved here would never appear (decision 0011).
+        if ($content->content_id !== null) {
+            throw new RuntimeException("{$content->title} is now mapped to {$content->content_id->value}, so it uses its thumbnail candidates.");
         }
     }
 

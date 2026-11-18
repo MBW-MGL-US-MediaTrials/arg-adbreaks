@@ -6,10 +6,15 @@ namespace Tests\Feature\Seeders;
 
 use App\Models\CreativePod;
 use App\Models\CreativePodCreative;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
+use App\Support\CreativePodLineupCsv;
+use App\Support\CreativePodLineupPodCsv;
+use App\Support\MediaAssetCatalogCsv;
 use Database\Seeders\CreativePodSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -78,6 +83,54 @@ class CreativePodSeederTest extends TestCase
         $this->seed(CreativePodSeeder::class);
 
         $this->assertModelExists($podCreative);
+    }
+
+    public function test_missing_lineup_placements_file_blocks_rebuild_when_placements_exist(): void
+    {
+        config(['dev.admin.password' => 'test-only']);
+        $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        $pod = CreativePod::factory()->create(['key' => self::PodA]);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        $assignment = CreativePodLineupPod::factory()->for($pod, 'creativePod')->create();
+        app(MediaAssetCatalogCsv::class)->write();
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300']);
+
+        try {
+            $this->seed(DatabaseSeeder::class);
+            $this->fail('Creative pod rebuild must fail when the lineup placements file is missing.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString(CreativePodLineupPodCsv::FileName, $exception->getMessage());
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertDatabaseCount('creative_pod_lineup_pods', 1);
+        $this->assertDatabaseCount('creative_pods', 1);
+    }
+
+    public function test_invalid_lineup_placements_roll_back_the_pod_rebuild(): void
+    {
+        config(['dev.admin.password' => 'test-only']);
+        $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        $pod = CreativePod::factory()->create(['key' => self::PodA, 'description' => 'Original']);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        $assignment = CreativePodLineupPod::factory()->for($pod, 'creativePod')->create();
+        $lineupKey = $assignment->lineup->key;
+        app(MediaAssetCatalogCsv::class)->write();
+        app(CreativePodLineupCsv::class)->write();
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300']);
+        $this->writeCsv(CreativePodLineupPodCsv::FileName, CreativePodLineupPodCsv::Columns, ["{$lineupKey},1,1,".self::PodB]);
+
+        try {
+            $this->seed(DatabaseSeeder::class);
+            $this->fail('Invalid lineup rows must roll back the pod rebuild.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(CreativePodLineupPodCsv::FileName.' line 2: Creative pod '.self::PodB.' is not in '.CreativePodCsv::FileName.'.', $exception->getMessage());
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertSame('Original', $pod->refresh()->description);
     }
 
     /**

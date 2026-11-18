@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\ApprovedContent;
 use App\MediaAssetKind;
 use App\Models\CreativeBreak;
 use App\Models\CreativePod;
@@ -11,6 +12,7 @@ use App\Models\MediaExperience;
 use App\Models\TestCell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class MediaExperienceTest extends TestCase
@@ -22,7 +24,7 @@ class MediaExperienceTest extends TestCase
         [$content, $cell] = $this->playableAssignment();
 
         $response = $this->postJson('/api/v1/media-experiences', [
-            'id' => 'synthetic-person', 'list' => 'panel-a', 'test_cell' => $cell->key, 'content' => $content->vimeo_video_id,
+            'id' => 'synthetic-person', 'list' => 'panel-a', 'test_cell' => $cell->key, 'content_id' => 'love_is_blind',
         ])->assertCreated();
         $experience = MediaExperience::query()->sole();
 
@@ -43,7 +45,7 @@ class MediaExperienceTest extends TestCase
     public function test_each_submission_creates_a_new_ulid_and_stats_by_id_use_only_the_newest_experience(): void
     {
         [$content, $cell] = $this->playableAssignment();
-        $payload = ['id' => 'synthetic-repeat', 'test_cell' => $cell->key, 'content' => $content->vimeo_video_id];
+        $payload = ['id' => 'synthetic-repeat', 'test_cell' => $cell->key, 'content_id' => 'love_is_blind'];
         $first = $this->postJson('/api/v1/media-experiences', $payload)->assertCreated()->json('experience');
         $old = MediaExperience::findOrFail($first);
         $old->pause_creative_appeared = true;
@@ -62,17 +64,35 @@ class MediaExperienceTest extends TestCase
         ]);
     }
 
-    public function test_intake_rejects_missing_assignment_and_non_content_without_storing_an_experience(): void
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function rejectedContentIds(): array
+    {
+        return [
+            'numeric Vimeo ID' => ['1246723172', 'Choose a content_id from the approved Content list.'],
+            'not approved' => ['stranger_things', 'Choose a content_id from the approved Content list.'],
+            'approved but unmapped' => ['the_ultimatum', 'the_ultimatum is approved but not yet mapped to an active Vimeo Content video.'],
+            'mapped to inactive Content' => ['bridgerton', 'bridgerton is approved but not yet mapped to an active Vimeo Content video.'],
+        ];
+    }
+
+    #[DataProvider('rejectedContentIds')]
+    public function test_intake_accepts_only_approved_content_ids_mapped_to_active_content(mixed $contentId, string $message): void
     {
         [, $cell] = $this->playableAssignment();
-        $creative = MediaAsset::factory()->creative()->create();
+        MediaAsset::factory()->content()->create(['content_id' => ApprovedContent::Bridgerton, 'is_active' => false]);
 
-        $this->postJson('/api/v1/media-experiences', [])->assertUnprocessable()
-            ->assertJsonValidationErrors(['id', 'test_cell', 'content']);
         $this->postJson('/api/v1/media-experiences', [
-            'id' => 'synthetic-invalid', 'test_cell' => $cell->key, 'content' => $creative->vimeo_video_id,
-        ])->assertUnprocessable()->assertJsonPath('errors.content.0', 'Choose an active Content Vimeo video ID.');
+            'id' => 'synthetic-invalid', 'test_cell' => $cell->key, 'content_id' => $contentId,
+        ])->assertUnprocessable()->assertJsonPath('errors.content_id.0', $message);
         $this->assertDatabaseCount('media_experiences', 0);
+    }
+
+    public function test_intake_requires_the_assignment_fields(): void
+    {
+        $this->postJson('/api/v1/media-experiences', [])->assertUnprocessable()
+            ->assertJsonValidationErrors(['id', 'test_cell', 'content_id']);
     }
 
     public function test_intake_rejects_an_unplayable_schedule_without_storing_an_experience(): void
@@ -81,7 +101,7 @@ class MediaExperienceTest extends TestCase
         $content->sources()->delete();
 
         $this->postJson('/api/v1/media-experiences', [
-            'id' => 'synthetic-unplayable', 'test_cell' => $cell->key, 'content' => $content->vimeo_video_id,
+            'id' => 'synthetic-unplayable', 'test_cell' => $cell->key, 'content_id' => 'love_is_blind',
         ])->assertUnprocessable()->assertJsonValidationErrors('test_cell');
         $this->assertDatabaseCount('media_experiences', 0);
     }
@@ -227,7 +247,7 @@ class MediaExperienceTest extends TestCase
     /** @return array{MediaAsset, TestCell} */
     private function playableAssignment(): array
     {
-        $content = MediaAsset::factory()->content()->withThumbnail()->create();
+        $content = MediaAsset::factory()->content()->withThumbnail()->create(['content_id' => ApprovedContent::LoveIsBlind]);
         $content->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/content.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
         CreativeBreak::factory()->for($content)->create(['position' => 1, 'at_seconds' => 12]);
         $creative = MediaAsset::factory()->creative()->create();

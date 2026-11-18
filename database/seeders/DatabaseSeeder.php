@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,10 +18,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminUserSeeder::class,
             MediaAssetSeeder::class,
+            ContentThumbnailSeeder::class,
             CreativeBreakSeeder::class,
-            CreativePodSeeder::class,
-            CreativePodLineupSeeder::class,
-            TestCellSeeder::class,
         ]);
+
+        DB::transaction(function (): void {
+            $this->callWith(CreativePodSeeder::class, ['restoreLineups' => true]);
+            $this->call([CreativePodLineupSeeder::class, TestCellSeeder::class]);
+        });
     }
 }
