@@ -13,14 +13,21 @@ use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
+use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Respondent\PlaybackEventController;
 use App\Http\Controllers\Respondent\SurveyReturnController;
 use App\Http\Controllers\Respondent\WatchController;
+use App\Http\Controllers\VersionController;
+use App\Http\Middleware\RequireLocalEnvironment;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware(RequireLocalEnvironment::class)->group(function (): void {
+    Route::get('/', PortalController::class)->name('home');
+    Route::view('/admin', 'portal.admin')->name('admin.index');
+    Route::view('/respondent', 'portal.respondent')->name('respondent.index');
 });
+
+Route::get('/version', VersionController::class)->name('version');
 
 Route::get('/nuevo/license', NuevoLicenseController::class)->name('nuevo.license');
 

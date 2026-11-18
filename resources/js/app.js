@@ -4,6 +4,7 @@ import { initializeSchedulePreview } from './schedule-preview.js';
 import { initializeCreativeLineupEditor } from './creative-lineup-editor.js';
 import { initializeRespondentPlayback } from './respondent-playback.js';
 import { initializeRespondentTool } from './respondent-tool.js';
+import { initializePortalExplorer } from './portal-explorer.js';
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -36,6 +37,7 @@ document.querySelectorAll('[data-nuevo-player]').forEach((root) => {
 });
 
 document.querySelectorAll('[data-respondent-tool]').forEach(initializeRespondentTool);
+document.querySelectorAll('[data-explorer]').forEach(initializePortalExplorer);
 document.querySelectorAll('[data-creative-lineup-editor]').forEach(initializeCreativeLineupEditor);
 
 document.querySelectorAll('form[data-confirm]').forEach((form) => {
