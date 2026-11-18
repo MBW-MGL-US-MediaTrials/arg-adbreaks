@@ -47,30 +47,34 @@ async function sendRequest(form, url, options, onSuccess) {
     }
 }
 
+const returnKey = (state) => `respondent-tool:return:${state}`;
+
 export function initializeRespondentTool(root) {
     const intake = root.querySelector('[data-intake-form]');
     const stats = root.querySelector('[data-stats-form]');
     const preview = intake.querySelector('[data-payload-preview]');
-    const watch = intake.querySelector('[data-watch-link]');
-    const lookupField = stats.elements.namedItem('field');
-    const lookupValue = stats.elements.namedItem('value');
-    let lastCreated = null;
+    const entry = intake.querySelector('[data-entry-link]');
+    const lookupValue = stats.elements.namedItem('respondent_id');
+    const browser = root.ownerDocument.defaultView;
 
-    const payload = () => {
-        const value = (name) => intake.elements.namedItem(name).value;
-        return {
-            id: value('id'),
-            ...(value('list') === '' ? {} : { list: value('list') }),
-            test_cell: value('test_cell'),
-            content_id: value('content_id'),
-        };
-    };
+    const returnedState = root.dataset?.returnedState;
+    const returned = returnedState ? browser.sessionStorage?.getItem(returnKey(returnedState)) : null;
+    if (returned) {
+        lookupValue.value = JSON.parse(returned).respondent_id;
+    }
+
+    const value = (name) => intake.elements.namedItem(name).value;
+    const payload = () => ({
+        respondent_id: value('respondent_id'),
+        ...(value('list') === '' ? {} : { list: value('list') }),
+        test_cell_id: value('test_cell_id'),
+        content_id: value('content_id'),
+    });
     const updatePreview = () => {
         preview.textContent = JSON.stringify(payload(), null, 2);
     };
     intake.addEventListener('input', updatePreview);
     intake.addEventListener('change', updatePreview);
-    const browser = root.ownerDocument.defaultView;
     browser.addEventListener('pageshow', () => {
         browser.setTimeout(updatePreview, 0);
     });
@@ -83,34 +87,29 @@ export function initializeRespondentTool(root) {
         }
 
         const assignment = payload();
+        const state = value('state');
         const body = JSON.stringify(assignment, null, 2);
         intake.querySelector('[data-request-json]').textContent = body;
-        watch.hidden = true;
-        watch.removeAttribute('href');
+        entry.hidden = true;
+        entry.removeAttribute('href');
         await sendRequest(intake, intake.action, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body,
         }, (data) => {
-            if (typeof data?.experience !== 'string' || typeof data?.watch_url !== 'string') {
-                throw new Error('The intake response is missing an experience or watch URL.');
-            }
-            const watchUrl = new URL(data.watch_url);
-            if (watchUrl.origin !== new URL(intake.action).origin) {
-                throw new Error('The watch URL does not belong to this application.');
+            if (data?.respondent_id !== assignment.respondent_id.trim()) {
+                throw new Error('The intake response did not confirm the submitted respondent ID.');
             }
 
-            lastCreated = { id: assignment.id, experience: data.experience };
-            watch.href = watchUrl.href;
-            watch.hidden = false;
-            lookupValue.value = lastCreated[lookupField.value];
+            const respondentId = data.respondent_id;
+            browser.sessionStorage?.setItem(returnKey(state), JSON.stringify({ respondent_id: respondentId }));
+            const entryUrl = new URL(intake.dataset.entryUrl);
+            entryUrl.searchParams.set('uuid', respondentId);
+            entryUrl.searchParams.set('state', state);
+            entry.href = entryUrl.href;
+            entry.hidden = false;
+            lookupValue.value = respondentId;
         });
-    });
-
-    lookupField.addEventListener('change', () => {
-        if (lastCreated) {
-            lookupValue.value = lastCreated[lookupField.value];
-        }
     });
 
     stats.addEventListener('submit', async (event) => {
@@ -119,7 +118,7 @@ export function initializeRespondentTool(root) {
             return;
         }
         const url = new URL(stats.action);
-        url.searchParams.set(lookupField.value, lookupValue.value);
+        url.searchParams.set('respondent_id', lookupValue.value);
         stats.querySelector('[data-request-json]').textContent = `GET ${url.href}`;
         await sendRequest(stats, url.href, { method: 'GET' });
     });

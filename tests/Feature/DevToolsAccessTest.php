@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DevToolsAccessTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_renders_the_overview_without_signing_in(): void
     {
         $this->get(route('dev.index'))

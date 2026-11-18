@@ -8,8 +8,11 @@
         <p role="alert" class="max-w-[72ch] text-caution">This video experience is temporarily unavailable. Please contact the study team.</p>
     @else
         <div data-respondent-playback data-page-id="{{ $experience->active_page_id }}"
-            data-events-url="{{ route('respondent.events', $experience) }}"
-            data-continue-after-ms="{{ $continueAfterMs }}" data-watched-ms="{{ $experience->content_watched_ms }}"
+            data-events-url="{{ route('respondent.events') }}"
+            data-continue-after-ms="{{ $continueAfterMs }}" data-auto-redirect="{{ $autoRedirect ? 'true' : 'false' }}" data-watched-ms="{{ $experience->content_watched_ms }}"
+            data-skip-after="{{ $experience->skip ? $experience->skip_after : '' }}"
+            data-pause-delay="{{ $experience->pause_delay }}"
+            data-pause-prompt-at="{{ $experience->prompt ? $experience->prompt_at : '' }}"
             class="flex flex-col gap-5">
             <script type="application/json" data-creative-schedule>@json($schedule->toPlayerConfig())</script>
             <div data-nuevo-player class="bg-black">
@@ -31,6 +34,7 @@
             <div class="flex justify-end">
                 <button data-continue type="button" class="min-h-11 rounded bg-playhead px-6 py-2 font-semibold text-graphite-950 hover:bg-graphite-50 disabled:cursor-wait disabled:opacity-60" hidden>Continue</button>
             </div>
+            <form data-survey-return method="POST" action="{{ route('respondent.return') }}" hidden>@csrf</form>
             <noscript><p role="alert">JavaScript is required to play this experience and save your progress.</p></noscript>
         </div>
     @endif

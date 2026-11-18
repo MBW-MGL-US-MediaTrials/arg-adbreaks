@@ -9,6 +9,25 @@
         until then, its issue tracks the work.
     </p>
 
+    <section id="defaults" aria-labelledby="defaults-title" class="mb-8 rounded-md border border-graphite-700 bg-graphite-900 p-5">
+        <h2 id="defaults-title" class="text-lg font-medium">Experience defaults</h2>
+        <p id="default-window-help" class="mt-1 max-w-[72ch] text-sm text-graphite-400">
+            The pause Creative window counts active Content playback, not pauses, buffering or Creative breaks.
+            Changes apply to new respondent experiences. A <a href="{{ route('dev.schedule-preview.index') }}" class="text-playhead underline underline-offset-4">preview</a> can override any setting without changing the shared defaults.
+        </p>
+        <form method="POST" action="{{ route('dev.experience-defaults.update') }}" class="mt-4 flex max-w-3xl flex-col items-start gap-4">
+            @csrf
+            @method('PATCH')
+            <div class="w-full">
+                <x-dev.playback-options :options="$options" />
+            </div>
+            <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 hover:bg-graphite-50">Save defaults</button>
+        </form>
+        @if (session('status'))
+            <p class="mt-2 text-sm text-graphite-100" role="status">{{ session('status') }}</p>
+        @endif
+    </section>
+
     <div class="overflow-x-auto rounded-md border border-graphite-700">
         <table class="w-full min-w-[40rem] text-left text-sm">
             <thead class="bg-graphite-900 text-graphite-400">

@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Seeders;
 
 use App\Models\User;
+use App\Support\ExperienceDefaultsCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\TestCase;
 
 class DatabaseSeederTest extends TestCase
@@ -55,6 +60,48 @@ class DatabaseSeederTest extends TestCase
         }
 
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_reseeding_restores_saved_experience_defaults_without_duplicating_them(): void
+    {
+        $this->configureAdmin();
+        Http::preventStrayRequests();
+        $defaults = app(ExperienceDefaultsCsv::class);
+        $values = [
+            'pause_creative_window_seconds' => 90,
+            'skip' => 0,
+            'skip_after' => 7,
+            'pause_delay' => 2.5,
+            'prompt' => 0,
+            'prompt_at' => 12.5,
+        ];
+        $defaults->save($values);
+        DB::table('experience_defaults')->delete();
+
+        $this->seed();
+        $this->assertDatabaseHas('experience_defaults', ['id' => 1, ...$values]);
+
+        $this->seed();
+        $this->assertDatabaseCount('experience_defaults', 1);
+        $this->assertDatabaseHas('experience_defaults', ['id' => 1, ...$values]);
+    }
+
+    #[TestWith(["0,0,7,2.5,0,12.5\n", 'line 2: The pause creative window seconds field must be at least 1.'])]
+    #[TestWith(["90,0,7,2.5,0,12.5\n91,0,7,2.5,0,12.5\n", 'line 3: expected exactly one defaults row.'])]
+    public function test_seeding_rejects_invalid_experience_defaults_without_restoring_them(string $rows, string $error): void
+    {
+        $this->configureAdmin();
+        File::ensureDirectoryExists($this->seedDataPath);
+        File::put(app(ExperienceDefaultsCsv::class)->path(), "pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at\n".$rows);
+
+        try {
+            $this->seed();
+            $this->fail('Seeding must reject invalid experience defaults.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('110_experience_defaults.csv '.$error, $exception->getMessage());
+        }
+
+        $this->assertDatabaseEmpty('experience_defaults');
     }
 
     private function configureAdmin(): void

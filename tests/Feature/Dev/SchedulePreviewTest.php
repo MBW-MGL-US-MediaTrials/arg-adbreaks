@@ -8,6 +8,7 @@ use App\Models\CreativePod;
 use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
 use App\Models\TestCell;
+use App\Support\ExperienceDefaultsCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -74,6 +75,30 @@ class SchedulePreviewTest extends TestCase
             ->assertOk()
             ->assertDontSee('data-skip-after', false)
             ->assertDontSee('data-pause-prompt-at', false);
+    }
+
+    public function test_preview_uses_the_saved_window_unless_overridden(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        $selection = ['content' => $content->id, 'cell' => $cell->id];
+
+        $this->patch(route('dev.experience-defaults.update'), [
+            'pause_creative_window_seconds' => 60, 'skip' => 0, 'skip_after' => 7, 'pause_delay' => 2.5, 'prompt' => 1, 'prompt_at' => 30,
+        ])
+            ->assertRedirect(route('dev.index').'#defaults');
+        $this->assertSame("pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at\n60,0,7,2.5,1,30\n", file_get_contents(app(ExperienceDefaultsCsv::class)->path()));
+        $this->from(route('dev.index'))->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 0])
+            ->assertSessionHasErrors('pause_creative_window_seconds');
+
+        $this->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 5, 'skip' => 1, 'skip_after' => 0, 'pause_delay' => 0, 'prompt' => 0]))
+            ->assertOk()->assertSee('data-pause-creative-window-seconds="5"', false)
+            ->assertSee('data-skip-after="0"', false)->assertSee('data-pause-delay="0"', false)->assertDontSee('data-pause-prompt-at=', false);
+        $this->get(route('dev.schedule-preview.index', $selection))
+            ->assertOk()->assertSee('data-pause-creative-window-seconds="60"', false)
+            ->assertSee('Default: Off')->assertSee('placeholder="7"', false)
+            ->assertDontSee('data-skip-after=', false)->assertSee('data-pause-delay="2.5"', false)->assertSee('data-pause-prompt-at="30"', false);
+        $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 14401]))
+            ->assertSessionHasErrors('pause_creative_window_seconds');
     }
 
     public function test_a_break_without_pods_warns_but_still_plays(): void

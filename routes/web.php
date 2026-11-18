@@ -7,12 +7,14 @@ use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativeBreakController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\CreativePodLineupController;
+use App\Http\Controllers\Dev\ExperienceDefaultsController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
 use App\Http\Controllers\Respondent\PlaybackEventController;
+use App\Http\Controllers\Respondent\SurveyReturnController;
 use App\Http\Controllers\Respondent\WatchController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,16 +24,17 @@ Route::get('/', function () {
 
 Route::get('/nuevo/license', NuevoLicenseController::class)->name('nuevo.license');
 
-Route::prefix('respondent/{experience}')->name('respondent.')->group(function (): void {
-    Route::get('/watch', [WatchController::class, 'show'])->name('watch');
+Route::prefix('experience')->name('respondent.')->group(function (): void {
+    Route::get('/', [WatchController::class, 'show'])->name('experience');
     Route::post('/events', [PlaybackEventController::class, 'store'])->name('events');
-    Route::get('/thank-you', [WatchController::class, 'thankYou'])->name('thank-you');
+    Route::post('/return', SurveyReturnController::class)->name('return');
 });
 
 Route::prefix('dev')
     ->name('dev.')
     ->group(function (): void {
-        Route::view('/', 'dev.index')->name('index');
+        Route::get('/', [ExperienceDefaultsController::class, 'index'])->name('index');
+        Route::patch('/experience-defaults', [ExperienceDefaultsController::class, 'update'])->name('experience-defaults.update');
 
         Route::prefix('catalog')
             ->name('catalog.')
@@ -94,5 +97,5 @@ Route::prefix('dev')
             });
 
         Route::get('/preview', [SchedulePreviewController::class, 'index'])->name('schedule-preview.index');
-        Route::get('/respondents', [RespondentController::class, 'index'])->name('respondents.index');
+        Route::get('/api-testing', [RespondentController::class, 'index'])->name('api-testing.index');
     });

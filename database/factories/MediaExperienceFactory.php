@@ -20,7 +20,7 @@ class MediaExperienceFactory extends Factory
     public function definition(): array
     {
         return [
-            'survey_id' => fake()->uuid(),
+            'respondent_id' => fake()->uuid(),
             'content_vimeo_id' => fn (): string => (string) MediaAsset::factory()->content()->create()->vimeo_video_id,
             'test_cell_key' => fn (): string => TestCell::factory()->create()->key,
         ];

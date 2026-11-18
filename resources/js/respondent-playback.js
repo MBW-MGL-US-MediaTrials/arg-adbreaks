@@ -19,6 +19,8 @@ export function initializeRespondentPlayback(root, player) {
     const image = overlay?.querySelector('img');
     const clock = createPlaybackClock(performance.now());
     const initialWatchedMs = Number(root.dataset.watchedMs);
+    const autoRedirect = root.dataset.autoRedirect === 'true';
+    let returnRequested = false;
     let intersectionRatio = 0;
     let imageRatio = 0;
     let appeared = false;
@@ -42,6 +44,12 @@ export function initializeRespondentPlayback(root, player) {
                 && !document.hidden && imageRatio > 0,
         });
         updateContinue(root, initialWatchedMs + totals.content_ms);
+        if (autoRedirect && !returnRequested && !button.hidden) {
+            returnRequested = true;
+            button.hidden = true;
+            // Deferred so the finish does not run inside the sample that reached the trigger.
+            Promise.resolve().then(finish);
+        }
 
         return totals;
     };
@@ -121,7 +129,7 @@ export function initializeRespondentPlayback(root, player) {
     };
 
     retry.addEventListener('click', () => flush().catch(showSaveError));
-    button.addEventListener('click', async () => {
+    const finish = async () => {
         button.disabled = true;
         try {
             if (!finishing) {
@@ -131,17 +139,20 @@ export function initializeRespondentPlayback(root, player) {
                 capture('continue');
                 finishing = true;
             }
+            button.hidden ||= autoRedirect;
             const result = await flush(true);
-            if (!result?.redirect_url) {
-                throw new Error('The finish response did not include a redirect. Retry Continue.');
+            if (result?.completed !== true) {
+                throw new Error('The finish was not confirmed. Retry Continue.');
             }
-            window.location.assign(result.redirect_url);
+            root.querySelector('[data-survey-return]').submit();
         } catch (error) {
             showSaveError(error);
             button.textContent = 'Retry Continue';
+            button.hidden = false;
             button.disabled = false;
         }
-    });
+    };
+    button.addEventListener('click', finish);
 
     const record = (event) => {
         if (!finishing) {
@@ -165,9 +176,9 @@ export function initializeRespondentPlayback(root, player) {
     });
 
     const schedulePlayback = playCreativeSchedule(root, player, {
-        skipAfterSeconds: 1,
-        pauseDelaySeconds: 3,
-        pausePromptAtSeconds: 10,
+        skipAfterSeconds: root.dataset.skipAfter === '' ? null : Number(root.dataset.skipAfter),
+        pauseDelaySeconds: Number(root.dataset.pauseDelay),
+        pausePromptAtSeconds: root.dataset.pausePromptAt === '' ? null : Number(root.dataset.pausePromptAt),
         onEvent: (event, id) => {
             if (!CREATIVE_EVENTS[event] || finishing) {
                 return;
@@ -260,20 +271,4 @@ export function initializeRespondentPlayback(root, player) {
         resize.disconnect();
     });
     capture('ready');
-}
-
-export async function initializeExperienceResults(root) {
-    const status = root.querySelector('[data-results-status]');
-    try {
-        const response = await fetch(root.dataset.statsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || `Stats request failed (${response.status}).`);
-        }
-        root.querySelector('[data-results-json]').textContent = JSON.stringify(data, null, 2);
-        status.textContent = 'Stats API responded successfully.';
-    } catch (error) {
-        status.textContent = `Stats could not be loaded: ${error.message} Reload this page to retry.`;
-        status.setAttribute('role', 'alert');
-    }
 }

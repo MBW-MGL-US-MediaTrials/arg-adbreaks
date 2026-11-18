@@ -6,7 +6,7 @@
     $seconds = fn (float $value): string => rtrim(rtrim(number_format($value, 1), '0'), '.');
 @endphp
 
-<x-dev.layout title="Preview">
+<x-dev.layout title="Preview Content + Test Cell combination">
     <x-slot:head>
         <link rel="stylesheet" href="{{ asset('vendor/videojs-nuevo/skins/nuevo/videojs.min.css') }}">
     </x-slot:head>
@@ -27,58 +27,46 @@
             </p>
         </div>
     @else
-        <form method="GET" action="{{ route('dev.schedule-preview.index') }}" class="mt-6 flex max-w-5xl flex-wrap items-end gap-4">
-            <div class="flex min-w-56 flex-1 flex-col gap-1.5">
-                <label for="preview-content" class="text-sm font-medium text-graphite-100">Content</label>
-                <select id="preview-content" name="content" required class="{{ $selectClass }}">
-                    <option value="">Choose Content</option>
-                    @foreach ($contents as $content)
-                        <option value="{{ $content->id }}" @selected($selectedContent?->is($content))>{{ $content->title }} ({{ $plural($content->creative_breaks_count, 'break') }}){{ $content->is_active ? '' : ' · inactive' }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="flex min-w-48 flex-1 flex-col gap-1.5">
-                <label for="preview-cell" class="text-sm font-medium text-graphite-100">Test cell</label>
-                <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
-                    <option value="">Choose a test cell</option>
-                    @foreach ($cells as $cell)
-                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <fieldset class="flex items-end gap-3">
-                <legend class="sr-only">Skip button</legend>
-                <input type="hidden" name="skip" value="0">
-                <label class="flex min-h-10 items-center gap-2 text-sm text-graphite-100">
-                    <input type="checkbox" name="skip" value="1" @checked($skipEnabled) class="size-4 accent-playhead">
-                    Skip button
-                </label>
-                <div class="flex flex-col gap-1.5">
-                    <label for="preview-skip-after" class="text-sm font-medium text-graphite-100">Skip after (s)</label>
-                    <input id="preview-skip-after" name="skip_after" type="number" min="0" max="60" step="1" value="{{ $skipAfterSeconds }}" class="{{ $selectClass }} w-24 tabular-nums">
+        <form method="GET" action="{{ route('dev.schedule-preview.index') }}" class="group mt-6 flex max-w-5xl flex-col gap-5">
+            <fieldset>
+                <legend class="mb-3 text-base font-medium">Preview selection</legend>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="flex min-w-0 flex-col gap-1.5">
+                        <label for="preview-content" class="text-sm font-medium text-graphite-100">Content</label>
+                        <select id="preview-content" name="content" required class="{{ $selectClass }}">
+                            <option value="">Choose Content</option>
+                            @foreach ($contents as $content)
+                                <option value="{{ $content->id }}" @selected($selectedContent?->is($content))>{{ $content->title }} ({{ $plural($content->creative_breaks_count, 'break') }}){{ $content->is_active ? '' : ' · inactive' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex min-w-0 flex-col gap-1.5">
+                        <label for="preview-cell" class="text-sm font-medium text-graphite-100">Test cell</label>
+                        <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
+                            <option value="">Choose a test cell</option>
+                            @foreach ($cells as $cell)
+                                <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
             </fieldset>
-            <div class="flex flex-col gap-1.5">
-                <label for="preview-pause-delay" class="text-sm font-medium text-graphite-100">Pause delay (s)</label>
-                <input id="preview-pause-delay" name="pause_delay" type="number" min="0" max="120" step="0.5" value="{{ $pauseDelaySeconds }}" aria-describedby="preview-pause-delay-help" class="{{ $selectClass }} w-24 tabular-nums">
-            </div>
-            <fieldset class="flex items-end gap-3">
-                <legend class="sr-only">Pause prompt</legend>
-                <input type="hidden" name="prompt" value="0">
-                <label class="flex min-h-10 items-center gap-2 text-sm text-graphite-100">
-                    <input type="checkbox" name="prompt" value="1" @checked($pausePromptEnabled) class="size-4 accent-playhead">
-                    Pause prompt
-                </label>
-                <div class="flex flex-col gap-1.5">
-                    <label for="preview-prompt-at" class="text-sm font-medium text-graphite-100">Prompt at (s)</label>
-                    <input id="preview-prompt-at" name="prompt_at" type="number" min="0" max="14400" step="0.5" value="{{ $pausePromptAtSeconds }}" aria-describedby="preview-prompt-at-help" class="{{ $selectClass }} w-24 tabular-nums">
+
+            <section aria-labelledby="preview-parameters" class="rounded-md border border-graphite-700 bg-graphite-900 p-4">
+                <fieldset aria-describedby="preview-parameter-help">
+                    <legend id="preview-parameters" class="text-base font-medium">Playback parameters</legend>
+                    <p id="preview-parameter-help" class="mt-1 mb-4 text-sm text-graphite-400">
+                        Blank fields and “Default” choices use the <a href="{{ route('dev.index') }}#defaults" class="text-playhead underline underline-offset-4">shared defaults</a> shown in gray. Overrides apply only to this preview.
+                    </p>
+                    <x-dev.playback-options :options="$defaults" :overrides="$overrides" />
+                </fieldset>
+                <div class="mt-3 flex flex-col gap-1 text-xs text-graphite-400">
+                    <p>Pause delay: how long Content must stay paused before the pause Creative appears.</p>
+                    <p>Prompt at: when the prompt starts in the Content. It stays up during playback until the pause Creative appears.</p>
                 </div>
-            </fieldset>
-            <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950">Load preview</button>
-            <div class="flex basis-full flex-col gap-0.5 text-xs text-graphite-400">
-                <p id="preview-pause-delay-help">Pause delay: how long the Content must stay paused before the pause Creative appears.</p>
-                <p id="preview-prompt-at-help">Prompt at: the Content time when the pause prompt starts showing. It stays up while the Content plays until the pause Creative has appeared.</p>
-            </div>
+            </section>
+
+            <button type="submit" class="min-h-10 self-start rounded bg-playhead px-4 text-sm font-medium text-graphite-950 transition-colors duration-150 hover:bg-graphite-50 focus:outline-none focus:ring-2 focus:ring-playhead/50 focus:ring-offset-2 focus:ring-offset-graphite-950 group-has-[select:required:invalid]:bg-graphite-800 group-has-[select:required:invalid]:text-graphite-400">Load preview</button>
         </form>
 
         @if ($errors->any())
@@ -111,6 +99,7 @@
                 data-schedule-preview
                 data-continue-after-ms="{{ $continueAfterMs }}"
                 data-pause-delay="{{ $pauseDelaySeconds }}"
+                data-pause-creative-window-seconds="{{ $pauseCreativeWindowSeconds }}"
                 @if ($skipEnabled) data-skip-after="{{ $skipAfterSeconds }}" @endif
                 @if ($pausePromptEnabled) data-pause-prompt-at="{{ $pausePromptAtSeconds }}" @endif
                 @if ($selectedContent->duration_seconds) data-content-duration="{{ $selectedContent->duration_seconds }}" @endif
@@ -166,6 +155,9 @@
                         </p>
                         <p class="text-graphite-400">Skip button: <span class="text-graphite-100">{{ $skipEnabled ? "after {$skipAfterSeconds} s" : 'off' }}</span></p>
                         <p class="text-graphite-400">Pause prompt: <span class="text-graphite-100">{{ $pausePromptEnabled ? 'from '.Timecode::format(Timecode::fromSeconds($pausePromptAtSeconds)) : 'off' }}</span></p>
+                        <p class="basis-full text-graphite-400">Pause Creative within {{ $pauseCreativeWindowSeconds }} s of Content playback:
+                            <output data-pause-window-result class="font-medium text-graphite-100">Not yet shown</output>
+                        </p>
                     </div>
                 </section>
 

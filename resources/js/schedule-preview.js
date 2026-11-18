@@ -18,6 +18,11 @@ const EVENT_LABELS = {
  */
 export function initializeSchedulePreview(root, player) {
     const countdown = root.querySelector('[data-pause-countdown]');
+    const windowResult = root.querySelector('[data-pause-window-result]');
+    const windowMs = Number(root.dataset.pauseCreativeWindowSeconds) * 1000;
+    const pauseImage = root.querySelector('[data-pause-creative] img');
+    let pauseShown = false;
+    let firstAppearanceMs = null;
     const log = root.querySelector('[data-playback-log]');
     const emptyLog = root.querySelector('[data-playback-log-empty]');
     const skipAfter = root.dataset.skipAfter;
@@ -55,11 +60,25 @@ export function initializeSchedulePreview(root, player) {
             contentStopped: ['pause', 'ended', 'waiting'].includes(type) && !player.seeking() && !isCreativePlaying(player),
             pauseVisible: false,
         });
+        if (pauseShown && pauseImage?.complete && pauseImage.naturalWidth > 0) {
+            firstAppearanceMs ??= totals.content_ms;
+        }
+        if (windowResult) {
+            const result = firstAppearanceMs !== null && firstAppearanceMs <= windowMs ? 'Yes'
+                : totals.content_ms > windowMs ? 'No (window elapsed)' : 'Not yet shown';
+            if (windowResult.textContent !== result) {
+                windowResult.textContent = result;
+            }
+        }
         updateContinue(root, totals.content_ms);
     };
+    pauseImage?.addEventListener('load', sample);
     const timer = window.setInterval(sample, 250);
     player.on(['play', 'playing', 'pause', 'waiting', 'seeking', 'seeked', 'vroll', 'ended', 'ratechange'], sample);
-    player.on('dispose', () => window.clearInterval(timer));
+    player.on('dispose', () => {
+        window.clearInterval(timer);
+        pauseImage?.removeEventListener('load', sample);
+    });
 
     try {
         playCreativeSchedule(root, player, {
@@ -77,6 +96,10 @@ export function initializeSchedulePreview(root, player) {
             },
             onEvent: (event, id) => {
                 timeline.onEvent(event, id);
+                if (event === 'pauseCreativeShown' || event === 'pauseCreativeHidden') {
+                    pauseShown = event === 'pauseCreativeShown';
+                    sample();
+                }
 
                 if (!(event in EVENT_LABELS) || !log) {
                     return;

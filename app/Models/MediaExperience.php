@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Database\Factories\MediaExperienceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['survey_id', 'list', 'content_vimeo_id', 'test_cell_key'])]
+#[Fillable(['respondent_id', 'list', 'content_vimeo_id', 'test_cell_key', 'state', 'pause_creative_window_seconds', 'skip', 'skip_after', 'pause_delay', 'prompt', 'prompt_at'])]
+#[Hidden(['state'])]
 class MediaExperience extends Model
 {
     /** @use HasFactory<MediaExperienceFactory> */
@@ -36,11 +38,12 @@ class MediaExperience extends Model
         return $this->hasMany(PlaybackEvent::class);
     }
 
-    /** @return array{pause_creative_appeared: bool, pause_creative_visible_seconds: float} */
+    /** @return array{pause_creative_appeared_in_time_window: bool, pause_creative_visible_seconds: float} */
     public function pauseCreativeStats(): array
     {
         return [
-            'pause_creative_appeared' => $this->pause_creative_appeared,
+            'pause_creative_appeared_in_time_window' => $this->first_pause_creative_content_ms !== null
+                && $this->first_pause_creative_content_ms <= $this->pause_creative_window_seconds * 1000,
             'pause_creative_visible_seconds' => $this->pause_creative_visible_ms / 1000,
         ];
     }
@@ -56,7 +59,16 @@ class MediaExperience extends Model
             'content_watched_ms' => 'integer',
             'pause_creative_visible_ms' => 'integer',
             'pause_creative_appeared' => 'boolean',
+            'pause_creative_window_seconds' => 'integer',
+            'skip' => 'boolean',
+            'skip_after' => 'integer',
+            'pause_delay' => 'float',
+            'prompt' => 'boolean',
+            'prompt_at' => 'float',
+            'first_pause_creative_content_ms' => 'integer',
             'completed_at' => 'datetime',
+            'returned_at' => 'datetime',
+            'state' => 'encrypted',
         ];
     }
 }

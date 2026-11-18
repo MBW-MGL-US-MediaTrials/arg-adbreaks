@@ -64,7 +64,10 @@ changing the asset base. A deployed build does not need a running Vite server.
 ### Survey media-experience proof of concept
 
 Run `php artisan migrate` to add the runtime experience/event tables. No survey
-package or authentication dependency is required.
+package or authentication dependency is required. The round trip is described in
+[DEC-20261118T142919Z-basalt-walkway](docs/decisions/DEC-20261118T142919Z-basalt-walkway.md):
+One person is identified by `respondent_id`; each run has a separate ULID that
+stays internal to Laravel.
 
 **Local proof of concept only:** both survey APIs are unauthenticated by owner
 decision. Hiding survey calls from participants does not secure an endpoint.
@@ -72,29 +75,43 @@ Restrict deployment until access control and privacy/retention safeguards are
 agreed. Keep IDs, runtime events, local databases and signed media URLs out of
 source control.
 
-For browser-based testing, use **Respondents** at `/dev/respondents`. Choose an
-active Content and a test cell, enter a synthetic respondent ID and optional
-list, then send the assignment. The tool shows a live payload preview and the
-last actual request, HTTP status and JSON response. **Open respondent watch
-page** opens the API's returned URL in a new tab; use Continue there to exercise
-the mock completion redirect and its stats call. Back in the dev tool, retrieve
-stats by respondent ID or pin the created experience. Empty setup, rejected
+For browser-based testing, use **API testing** at `/dev/api-testing`, which acts
+as the survey. Choose an active Content and a test cell, enter a synthetic
+respondent ID, survey state and optional list, then send the assignment. The
+tool shows a live payload preview and the last actual request, HTTP status and
+JSON response. **Open entry link** follows the same link the survey uses; press
+Continue there, or let it return automatically when `SURVEY_AUTO_REDIRECT=true`,
+to come back to the tool with the state. When `SURVEY_RETURN_URL`
+is empty outside production, the return lands back on `/dev/api-testing`, which
+then shows the returned state and fills in the post-media query. Query by
+respondent ID only. The allowed IDs callout shows approved Content IDs and
+configured Test Cell IDs. Each API section lists its
+endpoint, fields, usage notes and response codes. Empty setup, rejected
 assignments and network/non-JSON errors are displayed rather than simulated.
-Intake is never automatically retried, because each successful POST creates a
+The pre-media call is never automatically retried, because each successful POST creates a
 new run.
 
-1. `POST /api/v1/media-experiences`, with JSON:
+The survey uses two separate server-to-server APIs, with the browser redirect
+between them:
+
+- **Store Media Experience Parameters** (`POST /api/v1/store-media-experience-parameters`): the survey
+  sends the respondent's assignment before redirecting.
+- **Get Media Experience Results** (`GET /api/v1/get-media-experience-results`): the survey
+  reads what happened during the experience after the respondent returns.
+
+1. Store Media Experience Parameters: `POST /api/v1/store-media-experience-parameters`, with JSON:
 
    ```json
    {
-     "id": "synthetic-person-001",
+     "respondent_id": "synthetic-person-001",
      "list": "panel-a",
-     "test_cell": "test1",
+     "test_cell_id": "test1",
      "content_id": "love_is_blind"
    }
    ```
 
-   `list` is optional. `test_cell` is the stable setup key. `content_id` must be
+   `list` is optional. `test_cell_id` is the stable configured string (`key` in
+   `100_test_cells.csv`), not the Test Cell table's numeric primary key. `content_id` must be
    one of the research team's approved Content IDs (`App\ApprovedContent`):
    `love_is_blind`, `the_ultimatum`, `his_and_hers`, `missing_you`, `bridgerton`,
    `ginny_and_georgia`, `my_life_with_the_walter_boys`, `virgin_river`,
@@ -104,38 +121,87 @@ new run.
    mapped and active, and the combination must be playable. Unknown, unmapped or
    invalid assignments return `422`, with no experience created.
 
-   Returns `201` with exactly `experience` (the new ULID) and `watch_url`.
-   Redirect the browser to that URL. **Every POST creates a new experience**,
-   including repeated payloads; do not automatically retry intake unless a new
-   run is intended. Laravel stores the survey's assignment without randomizing.
+   Returns `201` with only `respondent_id` to confirm the assignment. **Every POST
+   creates a new experience**, including repeated payloads; do not
+   automatically retry this call unless a new run is intended. Laravel stores the
+   survey's assignment without randomizing.
 
-2. `GET /api/v1/pause-creative-stats?id=synthetic-person-001`, returning:
+2. Send the browser to `{APP_URL}/experience?uuid={respondent_id}&state={state}`.
+   The app opens that respondent's newest experience that has not yet returned
+   to the survey, keeps `state` encrypted with it, and redirects to a clean
+   `/experience` URL held in the session. There is no experience to open, and
+   the link returns `404`, when every experience has already returned. The
+   link returns `422` if `state` is invalid, or if it is omitted and the run
+   has no saved state. Valid state values are returned unchanged.
+
+3. After the completion trigger, the browser returns with a `303` to
+   `SURVEY_RETURN_URL` with `state` appended (`?state=…` or `&state=…`; any
+   `#fragment` is kept). As in VideoAmp, `SURVEY_AUTO_REDIRECT=false` (default)
+   waits for Continue; `true` returns automatically through the same protected
+   form. Each experience returns only once. The URL must be HTTPS; production
+   refuses to return without it.
+
+4. Get Media Experience Results:
+   `GET /api/v1/get-media-experience-results?respondent_id=synthetic-person-001`,
+   returning:
 
    ```json
    {
-     "pause_creative_appeared": true,
+     "pause_creative_appeared_in_time_window": true,
      "pause_creative_visible_seconds": 4.25
    }
    ```
 
-   `id` selects the newest ULID for that globally scoped survey ID, regardless
-   of `list`. Before any appearance the values are `false` and `0`. Unknown IDs
-   return `404`. The optional alternative `?experience=<ULID>` pins one run;
-   supply exactly one lookup field. The mock thank-you page uses this alternative
-   to request the same endpoint without exposing the survey ID in the page.
+   `respondent_id` selects that respondent's newest experience, regardless of
+   `list`. Before any appearance the values are `false` and `0`. Unknown IDs
+   return `404`. The survey never sends or receives the internal run ULID.
 
-The watch page uses the shared Nuevo player and test-cell schedule. It and dev
-Preview share the composed pause Creative frame, including its Resume button.
+   The boolean is true if the first appearance was recorded at or before the
+   run's window of actual Content playback. Pauses, buffering, seeks, and
+   Creative breaks do not advance the window. Visible seconds still count
+   across the entire run, including appearances after the window. Older runs
+   without a recorded first-appearance time return `false`, even if they have
+   visible seconds.
+
+The **Experience defaults** section at `/dev` saves the skip button and delay,
+pause delay, pause prompt and its start time, and the pause Creative window
+(initially 600 seconds). Each new respondent run keeps the settings in effect
+when it is stored. On `/dev/preview`, blank number fields and **Default** choices
+inherit the shared values; changing them affects only that preview. The preview
+reports the window result without creating or modifying a respondent run.
+Saving shared defaults also updates
+`database/seeders/data/110_experience_defaults.csv` for reproducible setup.
+
+Survey clients migrating from the previous contract must make these changes:
+
+- Replace `POST /api/v1/media-experiences` with
+  `POST /api/v1/store-media-experience-parameters`. Send `respondent_id` instead
+  of `id` and `test_cell_id` instead of `test_cell`. The response no longer
+  includes `watch_url` or an experience ID.
+- Replace `GET /api/v1/pause-creative-stats` with
+  `GET /api/v1/get-media-experience-results?respondent_id=…`. Look up results by
+  `respondent_id` only. Read `pause_creative_appeared_in_time_window` instead
+  of `pause_creative_appeared`.
+- Replace `/respondent/{experience}/watch` with
+  `/experience?uuid={respondent_id}&state={state}` (URL-encode both values).
+  The player now submits `POST /experience/return` in place of the old
+  `/respondent/{experience}/thank-you` page and redirects to the configured
+  survey URL.
+
+The watch page uses the shared Nuevo player and test-cell schedule. It and
+**Preview Content + Test Cell combination** (`/dev/preview`) share the composed
+pause Creative frame, including its Resume button.
 Hiding that frame records a telemetry event; a failed resume
 also restores the player controls and displays an error. Controls remain
 provisional, not the final participant control design.
 
 Continue appears after five seconds of wall-clock Content playback (not pauses,
 buffering, seeks or Creative playback), including at different playback speeds.
-Clicking it saves final telemetry before redirecting
-to `/respondent/<ULID>/thank-you`. That mock destination displays saved
-diagnostics and calls the stats API. There is no automatic completion redirect
-or external return URL yet. `/dev/preview` shows the same temporary timer.
+Clicking it saves final telemetry before returning to the survey. With
+`SURVEY_AUTO_REDIRECT=true`, reaching the trigger does the same without a click;
+Continue appears only to retry a failed final save. Reloading `/experience`
+after completion shows a short finished page with a Continue button.
+`/dev/preview` shows the same temporary timer.
 
 Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
 completions/skips/errors, pause Creative show/hide, fullscreen, focus, document
@@ -292,6 +358,12 @@ The same file also adds [Context7](https://context7.com) for current
 third-party library documentation, such as Video.js and Vite. It works without
 an API key at a lower rate limit. To use a key, add it in your user-level MCP
 configuration; never commit it.
+
+The root [.mcp.json](.mcp.json) defines the same servers for clients that use
+the `mcpServers` schema. VS Code uses the `servers` schema in
+[.vscode/mcp.json](.vscode/mcp.json), so keep both files in sync when changing
+server commands or URLs.
+
 Run `php artisan boost:update` to refresh the generated guidelines and skills.
 
 `AGENTS.md` is generated by Boost; do not edit it directly. Add project-specific

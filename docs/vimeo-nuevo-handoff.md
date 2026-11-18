@@ -13,10 +13,11 @@ This repository implements the server-side Vimeo API client and catalog
 synchronization described below, plus the development-only Creative breaks page
 (`/dev/creative-breaks`), where the Content scrub player now lives.
 Participant playback now reuses the same schedule player through the survey
-APIs and a minimal watch page. Its controls, five-second Continue requirement
-and mock thank-you redirect are provisional
+APIs and a minimal watch page, entered from and returned to the survey as in
+[DEC-20261118T142919Z-basalt-walkway](decisions/DEC-20261118T142919Z-basalt-walkway.md).
+Its controls and five-second Continue requirement are provisional
 ([decision 0010](decisions/0010-media-experience-proof-of-concept.md)); the final
-survey return/completion contract remains open.
+completion trigger remains open.
 
 ## Project baseline
 
