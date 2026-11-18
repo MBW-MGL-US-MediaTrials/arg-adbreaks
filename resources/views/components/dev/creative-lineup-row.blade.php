@@ -1,4 +1,4 @@
-@props(['creatives', 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null])
+@props(['creatives', 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null, 'unavailableTitle' => null])
 
 @php
     use App\Support\Timecode;
@@ -25,6 +25,9 @@
         class="min-h-10 min-w-0 flex-1 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40"
     >
         <option value="">{{ $spare ? 'Add a Creative…' : 'Choose a Creative' }}</option>
+        @if ($unavailableTitle !== null)
+            <option value="{{ $selected }}" selected>{{ $unavailableTitle }} · unavailable (replace or remove)</option>
+        @endif
         @foreach ($creatives as $creative)
             <option value="{{ $creative->id }}" data-duration="{{ $creative->duration_seconds }}" @selected((string) $selected === (string) $creative->id)>{{ $creative->title }} · {{ $creative->duration_seconds !== null ? Timecode::format(Timecode::fromSeconds($creative->duration_seconds)) : 'no duration' }}{{ $creative->frame_rate !== null ? ' · '.rtrim(rtrim($creative->frame_rate, '0'), '.').' fps' : '' }}{{ $creative->is_active ? '' : ' · inactive' }}</option>
         @endforeach

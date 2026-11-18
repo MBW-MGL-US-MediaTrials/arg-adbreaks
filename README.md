@@ -237,7 +237,9 @@ the tables match the files exactly, and rejects keys that are not lowercase
 ULIDs, repeated descriptions, pods without Creatives, gaps in play order, and
 rows for unknown or non-Creative videos. The `/dev/creative-pods` page writes
 both files and the database together on every save or delete, then reads them
-back. See
+back. If a catalog sync reclassifies an assigned Creative as Content, the pod
+editor marks it unavailable and requires you to replace or remove it before
+saving. See
 [DEC-20261117T214511Z-cork-doorway](docs/decisions/DEC-20261117T214511Z-cork-doorway.md).
 
 Planned provisioning is a single command: `php artisan migrate --seed` restores

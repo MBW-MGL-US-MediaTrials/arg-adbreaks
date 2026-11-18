@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Dev;
 
+use App\MediaAssetKind;
 use App\Models\CreativePod;
 use App\Models\MediaAsset;
 use App\Support\CreativePodCreativeCsv;
@@ -144,5 +145,40 @@ class CreativePodsTest extends TestCase
     {
         $this->get(route('dev.creative-pods.index', ['pod' => Str::lower((string) Str::ulid())]))->assertNotFound();
         $this->put(route('dev.creative-pods.update', ['creativePod' => 'not-a-ulid']), ['description' => 'Pre-roll'])->assertNotFound();
+    }
+
+    public function test_reclassified_creative_stays_selected_until_explicitly_removed(): void
+    {
+        $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
+        $moved = MediaAsset::factory()->creative()->create(['title' => 'Moved Creative']);
+        $kept = MediaAsset::factory()->creative()->create();
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $moved->id]);
+        $pod->podCreatives()->create(['sort_order' => 2, 'creative_id' => $kept->id]);
+        $moved->update(['kind' => MediaAssetKind::Content]);
+
+        $editUrl = route('dev.creative-pods.index', ['pod' => $pod->key]);
+        $updateUrl = route('dev.creative-pods.update', $pod);
+        $unavailableOption = "value=\"{$moved->id}\" selected>Moved Creative · unavailable";
+
+        $this->get($editUrl)->assertOk()->assertSee($unavailableOption, false);
+
+        $this->from($editUrl)->put($updateUrl, [
+            'description' => 'Revised',
+            'creatives' => [$moved->id, $kept->id],
+        ])->assertRedirect($editUrl)->assertSessionHasErrors('creatives.0');
+
+        $this->assertSame('Pre-roll', $pod->refresh()->description);
+        $this->assertSame([$moved->id, $kept->id], $pod->podCreatives()->pluck('creative_id')->all());
+        $this->get($editUrl)->assertOk()
+            ->assertSee($unavailableOption, false)
+            ->assertSee('value="Revised"', false);
+
+        $this->put($updateUrl, [
+            'description' => 'Revised',
+            'creatives' => [$kept->id],
+        ])->assertRedirect($editUrl)->assertSessionHasNoErrors();
+
+        $this->assertSame([$kept->id], $pod->podCreatives()->pluck('creative_id')->all());
+        $this->get($editUrl)->assertOk()->assertDontSee($unavailableOption, false);
     }
 }
