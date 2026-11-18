@@ -249,8 +249,8 @@
 
 /*
  * Composed pause Creative (<x-pause-creative-frame>, decision 0010). Geometry follows the study deck's 1280 × 720 examples:
- * percentages place parts in the 16:9 frame and cqw units size type and strokes with it. Unlayered and scoped under .pause-creative
- * so the player skin's own element resets (for example `.video-js button`) cannot override it.
+ * The frame and artwork styles are shared with the Dev preview. Playback controls stay scoped under .pause-creative
+ * and unlayered so the player skin's element resets (for example `.video-js button`) cannot override them.
  */
 .pause-creative {
     position: absolute;
@@ -267,19 +267,22 @@
     display: none;
 }
 
-.pause-creative .pause-creative-frame {
+.pause-creative-frame {
     position: relative;
-    width: min(100cqw, 100cqh * 16 / 9);
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background-color: var(--pause-creative-fill);
+}
+
+.pause-creative .pause-creative-frame {
+    width: min(100cqw, 100cqh * 16 / 9);
     container-type: inline-size;
     font-family: var(--font-sans);
     color: #fff;
 }
 
 /* Full height against the right edge; the left edge fades into the fill colour behind it. */
-.pause-creative .pause-creative-artwork {
+.pause-creative-frame .pause-creative-artwork {
     position: absolute;
     top: 0;
     right: 0;
