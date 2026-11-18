@@ -16,6 +16,39 @@ class VimeoApiClient
 {
     private const string ApiUrl = 'https://api.vimeo.com';
 
+    public const int PlaybackBatchSize = 50;
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public function playbackBatch(array $ids): array
+    {
+        $uris = array_combine(array_map(fn (int $id): string => "/videos/{$id}", $ids), $ids);
+        $response = $this->get('/videos', [
+            'uris' => implode(',', array_keys($uris)),
+            'per_page' => self::PlaybackBatchSize,
+            'fields' => 'uri,status,play',
+        ]);
+
+        $data = $response['data'] ?? $response;
+        if (! is_array($data) || ! array_is_list($data)) {
+            throw new RuntimeException('Vimeo did not return a valid playback batch.');
+        }
+
+        $videos = [];
+        foreach ($data as $video) {
+            $uri = is_array($video) ? ($video['uri'] ?? null) : null;
+            if (! is_string($uri) || ! isset($uris[$uri]) || isset($videos[$uris[$uri]])) {
+                throw new RuntimeException('Vimeo returned an unexpected video in the playback batch.');
+            }
+
+            $videos[$uris[$uri]] = $video;
+        }
+
+        return $videos;
+    }
+
     /**
      * @param  array<string, mixed>  $query
      * @return array<string, mixed>
@@ -49,7 +82,11 @@ class VimeoApiClient
         try {
             return $request()->throw()->json() ?? [];
         } catch (ConnectionException|RequestException $exception) {
-            throw new RuntimeException("The Vimeo API request failed: {$exception->getMessage()}", previous: $exception);
+            $reason = $exception instanceof RequestException
+                ? 'HTTP '.$exception->response->status()
+                : 'connection failed';
+
+            throw new RuntimeException("The Vimeo API request failed: {$reason}.");
         }
     }
 

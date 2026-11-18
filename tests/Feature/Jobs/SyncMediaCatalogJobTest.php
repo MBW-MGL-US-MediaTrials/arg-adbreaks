@@ -37,7 +37,10 @@ class SyncMediaCatalogJobTest extends TestCase
                     'modified_time' => '2026-11-05T12:00:00+00:00',
                 ]],
             ], 'paging' => ['next' => null]]),
-            'api.vimeo.com/videos/200*' => Http::response(['play' => ['hls' => ['link' => 'https://player.vimeo.com/one.m3u8']]]),
+            'api.vimeo.com/videos?*' => Http::response(['data' => [[
+                'uri' => '/videos/200',
+                'play' => ['hls' => ['link' => 'https://player.vimeo.com/one.m3u8']],
+            ]]]),
             'api.vimeo.com/users/1/projects/300?*' => Http::response(['uri' => '/users/1/projects/300', 'name' => 'Creative']),
             'api.vimeo.com/users/1/projects/300/items*' => Http::response(['data' => [], 'paging' => ['next' => null]]),
         ]);

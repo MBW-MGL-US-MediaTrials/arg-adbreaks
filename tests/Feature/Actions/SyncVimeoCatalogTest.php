@@ -71,9 +71,9 @@ class SyncVimeoCatalogTest extends TestCase
             'api.vimeo.com/users/1/projects/200/items*' => Http::sequence()
                 ->push($this->items([$this->video(12, 'Episode')]))
                 ->push($this->items([$this->video(12, 'Renamed episode', duration: 1800)])),
-            'api.vimeo.com/videos/12*' => Http::sequence()
-                ->push(['play' => $this->playback('episode')])
-                ->push(['play' => $this->playback('renamed-episode', mp4Height: 720)]),
+            'api.vimeo.com/videos?*' => Http::sequence()
+                ->push(['data' => [['uri' => '/videos/12', 'play' => $this->playback('episode')]]])
+                ->push(['data' => [['uri' => '/videos/12', 'play' => $this->playback('renamed-episode', mp4Height: 720)]]]),
         ]);
 
         app(SyncVimeoCatalog::class)();
@@ -110,7 +110,7 @@ class SyncVimeoCatalogTest extends TestCase
             'api.vimeo.com/users/1/projects/100/items*' => Http::response($this->items([])),
             'api.vimeo.com/users/1/projects/300?*' => Http::response($this->root(300, 'Creative')),
             'api.vimeo.com/users/1/projects/300/items*' => Http::response($this->items([$this->video(16, 'Now a Creative')])),
-            'api.vimeo.com/videos/16*' => Http::response(['play' => $this->playback('creative')]),
+            'api.vimeo.com/videos?*' => Http::response(['data' => [['uri' => '/videos/16', 'play' => $this->playback('creative')]]]),
         ]);
 
         app(SyncVimeoCatalog::class)();
@@ -232,7 +232,6 @@ class SyncVimeoCatalogTest extends TestCase
         Http::fake([
             'api.vimeo.com/users/1/projects/100?*' => Http::response($this->root()),
             'api.vimeo.com/users/1/projects/100/items*' => Http::response($this->items([$this->video(18, 'Changed upstream')])),
-            'api.vimeo.com/videos/18*' => Http::response(['play' => []]),
             'api.vimeo.com/users/1/projects/300?*' => Http::response($this->root(300, 'Creative')),
             'api.vimeo.com/users/1/projects/300/items*' => Http::response(['data' => null, 'paging' => ['next' => null]]),
         ]);
@@ -289,9 +288,11 @@ class SyncVimeoCatalogTest extends TestCase
             'api.vimeo.com/users/1/projects/300/items*' => Http::response($this->items([])),
         ];
 
-        foreach ($playbacks as $id => $playback) {
-            $responses["api.vimeo.com/videos/{$id}*"] = Http::response(['play' => $playback]);
-        }
+        $responses['api.vimeo.com/videos?*'] = Http::response(['data' => array_map(
+            fn (int $id, array $playback): array => ['uri' => "/videos/{$id}", 'play' => $playback],
+            array_keys($playbacks),
+            array_values($playbacks),
+        )]);
 
         Http::fake($responses);
     }
