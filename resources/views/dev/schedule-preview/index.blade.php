@@ -103,7 +103,7 @@
                 @if ($skipEnabled) data-skip-after="{{ $skipAfterSeconds }}" @endif
                 @if ($pausePromptEnabled) data-pause-prompt-at="{{ $pausePromptAtSeconds }}" @endif
                 @if ($selectedContent->duration_seconds) data-content-duration="{{ $selectedContent->duration_seconds }}" @endif
-                class="mt-6 grid overflow-hidden rounded-md border border-graphite-700 bg-graphite-700 gap-px lg:grid-cols-[minmax(0,1fr)_24rem]"
+                class="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-graphite-700 bg-graphite-700"
             >
                 <script type="application/json" data-creative-schedule>@json($schedule->toPlayerConfig())</script>
 

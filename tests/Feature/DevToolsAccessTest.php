@@ -49,6 +49,5 @@ class DevToolsAccessTest extends TestCase
 
         $this->get('/dev')->assertNotFound();
         $this->post('/dev/pause-creatives')->assertNotFound();
-        $this->get('/')->assertOk();
     }
 }

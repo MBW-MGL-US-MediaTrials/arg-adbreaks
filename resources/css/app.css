@@ -16,6 +16,8 @@
     --color-graphite-400: oklch(0.72 0.012 255);
     --color-graphite-100: oklch(0.94 0.004 255);
     --color-playhead: oklch(0.74 0.13 245);
+    --color-admin-accent: oklch(0.78 0.12 302);
+    --color-respondent-accent: oklch(0.79 0.12 177);
     --color-caution: oklch(0.82 0.14 75);
     /* Label colour reserved for Creative break positions. */
     --color-break: oklch(0.76 0.15 340);
@@ -34,6 +36,8 @@
             --color-graphite-400: oklch(0.45 0.016 255);
             --color-graphite-100: oklch(0.25 0.012 255);
             --color-playhead: oklch(0.5 0.15 250);
+            --color-admin-accent: oklch(0.48 0.16 302);
+            --color-respondent-accent: oklch(0.45 0.09 177);
             --color-caution: oklch(0.52 0.12 65);
             --color-break: oklch(0.56 0.18 345);
         }
@@ -62,9 +66,122 @@
         outline-offset: 2px;
         border-radius: 2px;
     }
+
+    .portal-admin {
+        --color-playhead: var(--color-admin-accent);
+    }
+
+    .portal-respondent {
+        --color-playhead: var(--color-respondent-accent);
+    }
 }
 
 @layer components {
+    .study-dial-sector {
+        --sector-fill: color-mix(in oklab, var(--color-graphite-900), var(--color-playhead) 42%);
+    }
+
+    .study-dial-sector path {
+        fill: var(--sector-fill);
+        stroke: var(--color-graphite-950);
+        stroke-width: 5;
+        stroke-linejoin: round;
+        transition: fill 180ms ease-out;
+    }
+
+    .study-dial-sector text {
+        fill: var(--color-graphite-50);
+        font-size: 14px;
+        font-weight: 600;
+        text-anchor: middle;
+        dominant-baseline: middle;
+        pointer-events: none;
+    }
+
+    .study-dial-sector:is(:hover, :focus-visible, [aria-expanded='true']) {
+        --sector-fill: color-mix(in oklab, var(--color-graphite-900), var(--color-playhead) 58%);
+    }
+
+    .study-dial-sector:focus-visible {
+        outline: none;
+    }
+
+    .study-dial-sector:focus-visible path {
+        stroke: var(--color-graphite-50);
+    }
+
+    .study-dial-caption [data-preview],
+    .study-dial:has(.study-dial-sector:is(:focus-visible, :hover)) .study-dial-caption span:not([data-preview]) {
+        display: none;
+    }
+
+    .explorer-ready .study-dial-caption > span:first-child {
+        display: block;
+    }
+
+    .explorer-ready .study-dial:has([aria-expanded='true']) .study-dial-caption > span:first-child,
+    .explorer-ready .study-dial-caption [data-preview] {
+        display: none;
+    }
+
+    .explorer-ready .study-dial:has([data-area='dev'][aria-expanded='true']) [data-preview='dev'],
+    .explorer-ready .study-dial:has([data-area='admin'][aria-expanded='true']) [data-preview='admin'],
+    .explorer-ready .study-dial:has([data-area='respondent'][aria-expanded='true']) [data-preview='respondent'] {
+        display: block;
+        color: var(--color-playhead);
+    }
+
+    .study-dial:has([data-area='dev']:focus-visible) [data-preview='dev'],
+    .study-dial:has([data-area='admin']:focus-visible) [data-preview='admin'],
+    .study-dial:has([data-area='respondent']:focus-visible) [data-preview='respondent'],
+    .study-dial:not(:has(.study-dial-sector:focus-visible)):has([data-area='dev']:hover) [data-preview='dev'],
+    .study-dial:not(:has(.study-dial-sector:focus-visible)):has([data-area='admin']:hover) [data-preview='admin'],
+    .study-dial:not(:has(.study-dial-sector:focus-visible)):has([data-area='respondent']:hover) [data-preview='respondent'] {
+        display: block;
+        color: var(--color-playhead);
+    }
+
+    .explorer-surface {
+        border-top: 2px solid var(--color-playhead);
+        background: color-mix(in oklab, var(--color-graphite-900), var(--color-playhead) 8%);
+    }
+
+    .journey-node {
+        background: color-mix(in oklab, var(--color-graphite-900), var(--color-playhead) 7%);
+    }
+
+    .journey-node:is(:hover, :focus-visible),
+    details[open] > .journey-node {
+        background: color-mix(in oklab, var(--color-graphite-900), var(--color-playhead) 17%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .explorer-ready [data-explorer-panel]:not([hidden]) {
+            animation: explorer-reveal 260ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        details[open] > .journey-detail {
+            animation: journey-reveal 200ms ease-out;
+        }
+    }
+
+    @keyframes journey-reveal {
+        from { opacity: 0.6; }
+    }
+
+    @keyframes explorer-reveal {
+        from {
+            opacity: 0;
+            transform: translateX(-0.875rem);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .study-dial-sector path {
+            transition: none;
+        }
+    }
+
     /* Break positions drawn on the Video.js progress bar by creative-break-marker.js. */
     .creative-break-tick {
         position: absolute;

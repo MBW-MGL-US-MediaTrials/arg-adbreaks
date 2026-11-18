@@ -7,8 +7,8 @@ return [
     | Development tools
     |--------------------------------------------------------------------------
     |
-    | The single registry of pages under /dev. The navigation bar and the
-    | /dev overview are both built from this list, in this order. When a tool
+    | The single registry of pages under /dev. The portal, navigation bar, and
+    | /dev overview are built from this list, in this order. When a tool
     | ships, set its "route" to the tool's route name; until then it is shown
     | as planned and links to its GitHub issue. Every parameterless GET route
     | named "dev.*" must appear here (DevNavigationTest enforces this).

@@ -26,8 +26,11 @@ class MediaExperienceTest extends TestCase
     /** @var array{MediaAsset, TestCell}|null */
     private ?array $assignment = null;
 
-    public function test_intake_stores_the_surveys_assignment_and_returns_only_the_respondent_id(): void
+    #[TestWith(['local'])]
+    #[TestWith(['production'])]
+    public function test_intake_stores_the_surveys_assignment_and_returns_only_the_respondent_id(string $environment): void
     {
+        $this->app->instance('env', $environment);
         [$content, $cell] = $this->playableAssignment();
 
         $response = $this->postJson('/api/v1/store-media-experience-parameters', [

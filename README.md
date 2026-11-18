@@ -20,6 +20,29 @@ the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
 ### Development-team access
 
+With `APP_ENV=local`, `/` is the study portal. It links to `/dev`, the
+planned `/admin` area, and a `/respondent` overview for staff. To add a Dev
+tool to the portal, Dev overview, and Dev header, register its named route in
+`config/dev.php`; there's no homepage template to update.
+The portal heading uses `APP_NAME`, shows the current environment, and puts
+the checked-out branch first in the browser tab when Git metadata is available.
+It also shows the short commit and can identify an exact tag on a detached
+checkout. Deployments without a Git checkout can set `APP_RELEASE=v1.1`.
+`GET /version` reports the same release and short commit as JSON in every
+environment, including production, so you can confirm which tag a server runs
+without opening the local-only portal.
+Hover or focus a slice of the study dial to preview its menu. Click, tap, or
+press Enter to keep the menu open and move focus to its first link. The local
+Respondent flowchart reads top to bottom: store the assignment, open the
+experience, return to the survey, and retrieve results. Each step shows its
+primary endpoint; open a step for details and links into Dev's API testing tool.
+
+The three portal pages (`/`, `/admin`, and the `/respondent` overview) return
+404 outside `local`. Before enabling `/` and `/admin` in production, protect
+both with a staff password and show Dev as unavailable without linking to it.
+Panelists still begin at the survey-provided playback URL, and the survey API
+and live respondent routes are not part of this staff access rule.
+
 `/dev` has no sign-in: the tools are for local development machines. All
 `/dev` requests return 404 when Laravel's resolved environment is `production`
 (`APP_ENV=production`), including when routes are cached. Open `/dev` at the
