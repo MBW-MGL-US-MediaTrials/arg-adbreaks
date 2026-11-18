@@ -60,7 +60,10 @@ and `015_content_thumbnails.csv`, with one assigned
 without an approved Content ID keeps one thumbnail named by Vimeo video ID.
 Content without a thumbnail can't be previewed with a pause Creative. The composed pause
 Creative's visual target is in
-[`docs/reference/pause-creative/`](docs/reference/pause-creative/). The Laravel Vite plugin registers both image trees through its `assets`
+[`docs/reference/pause-creative/`](docs/reference/pause-creative/).
+For visual QA, the Dev **Pause Creatives** tab previews the playback fill and
+fade without the Content box. Click a preview to open the original image.
+The Laravel Vite plugin registers both image trees through its `assets`
 option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
 URLs or an image-serving controller.
 
