@@ -27,20 +27,24 @@
             class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-20 focus:rounded focus:bg-playhead focus:px-3 focus:py-1.5 focus:text-sm focus:font-medium focus:text-graphite-950"
         >Skip to content</a>
 
-        <header class="sticky top-0 z-10 border-b border-graphite-700 bg-graphite-900">
-            <div class="flex h-12 items-stretch gap-6 px-6">
-                <a
-                    href="{{ route('dev.index') }}"
-                    @if (request()->routeIs('dev.index')) aria-current="page" @endif
-                    class="flex items-center gap-2 text-sm font-semibold text-graphite-100 hover:text-graphite-50"
-                >
-                    Brand x Content
-                    <span class="font-normal text-graphite-400">Dev</span>
-                </a>
+        <header class="sticky top-0 z-10 border-t-2 border-b border-t-playhead border-b-playhead/35 bg-[color-mix(in_oklab,var(--color-graphite-900),var(--color-playhead)_15%)]">
+            <div class="flex min-h-12 flex-wrap items-stretch gap-x-6 px-4 sm:px-6">
+                <div class="flex min-h-12 shrink-0 items-center gap-3 text-sm font-semibold">
+                    @if (app()->isLocal())
+                        <a href="{{ route('home') }}" class="underline-offset-4 hover:text-graphite-50 hover:underline">Brand x Content</a>
+                    @else
+                        <span>Brand x Content</span>
+                    @endif
+                    <a
+                        href="{{ route('dev.index') }}"
+                        @if (request()->routeIs('dev.index')) aria-current="page" @endif
+                        class="rounded-sm bg-playhead/10 px-2 py-1 text-playhead hover:bg-playhead/20"
+                    >Dev</a>
+                </div>
 
                 @if ($availableTools->isNotEmpty())
-                    <nav aria-label="Dev tools" class="flex">
-                        <ul class="flex items-stretch gap-1">
+                    <nav aria-label="Dev tools" class="order-last flex w-full min-w-0 overflow-x-auto lg:order-0 lg:w-auto lg:flex-1">
+                        <ul class="flex min-h-10 items-stretch gap-1 px-1 pb-1">
                             @foreach ($availableTools as $tool)
                                 @php
                                     $isCurrent = request()->routeIs(Str::beforeLast($tool['route'], '.index').'*');
@@ -50,9 +54,9 @@
                                         href="{{ route($tool['route']) }}"
                                         @if ($isCurrent) aria-current="page" @endif
                                         @class([
-                                            'relative flex items-center px-3 text-sm transition-colors duration-150',
-                                            'text-graphite-50 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-playhead' => $isCurrent,
-                                            'text-graphite-400 hover:text-graphite-100' => ! $isCurrent,
+                                            'relative flex items-center px-3 text-sm whitespace-nowrap transition-colors duration-150',
+                                            'bg-playhead/10 text-graphite-50 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-playhead' => $isCurrent,
+                                            'text-graphite-100 hover:bg-playhead/10 hover:text-graphite-50' => ! $isCurrent,
                                         ])
                                     >{{ $tool['label'] }}</a>
                                 </li>
