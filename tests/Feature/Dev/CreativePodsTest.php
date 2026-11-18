@@ -2,344 +2,196 @@
 
 namespace Tests\Feature\Dev;
 
-use App\Actions\ReplaceCreativePods;
+use App\MediaAssetKind;
 use App\Models\CreativePod;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
+use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
-use App\Support\Timecode;
-use Closure;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class CreativePodsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_page_lists_only_content_and_uses_the_default_source(): void
+    public function test_adding_a_pod_generates_its_key_and_saves_the_creatives_in_order_to_the_database_and_csvs(): void
     {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Big Buck Bunny']);
-        $creative = MediaAsset::factory()->creative()->create(['title' => 'Brand Creative']);
+        $first = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 111]);
+        $second = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 222]);
 
-        $content->sources()->create([
-            'source_key' => 'hls',
-            'url' => 'https://media.example.test/bunny.m3u8',
-            'mime_type' => 'application/x-mpegURL',
-            'is_default' => true,
-        ]);
-        $creative->sources()->create([
-            'source_key' => 'mp4',
-            'url' => 'https://media.example.test/creative.mp4',
-            'mime_type' => 'video/mp4',
+        $response = $this->post(route('dev.creative-pods.store'), [
+            'description' => '  Pre-roll ',
+            'creatives' => [$second->id, '', $first->id, $second->id],
         ]);
 
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
-            ->assertOk()
-            ->assertSee('Big Buck Bunny')
-            ->assertSee('value="hls" selected', false)
-            ->assertSee('<source src="https://media.example.test/bunny.m3u8" type="application/x-mpegURL">', false)
-            ->assertDontSee('Brand Creative');
-    }
-
-    public function test_page_can_select_an_alternate_source_for_the_content(): void
-    {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Big Buck Bunny']);
-        $content->sources()->createMany([
-            [
-                'source_key' => 'hls',
-                'url' => 'https://media.example.test/bunny.m3u8',
-                'mime_type' => 'application/x-mpegURL',
-                'is_default' => true,
-            ],
-            [
-                'source_key' => 'mp4',
-                'url' => 'https://media.example.test/bunny.mp4',
-                'mime_type' => 'video/mp4',
-            ],
-        ]);
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id, 'source' => 'mp4']))
-            ->assertOk()
-            ->assertSee('value="mp4" selected', false)
-            ->assertSee('<source src="https://media.example.test/bunny.mp4" type="video/mp4">', false)
-            ->assertDontSee('<source src="https://media.example.test/bunny.m3u8"', false);
-    }
-
-    public function test_page_offers_frame_steps_at_the_frame_rate_stored_from_vimeo(): void
-    {
-        $content = MediaAsset::factory()->content()->create(['frame_rate' => '29.970']);
-        $content->sources()->create([
-            'source_key' => 'mp4',
-            'url' => 'https://media.example.test/bunny.mp4',
-            'mime_type' => 'video/mp4',
-            'is_default' => true,
-        ]);
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
-            ->assertOk()
-            ->assertSee('data-frame-rate="29.970"', false)
-            ->assertSee('data-step-frames="1"', false)
-            ->assertSee('29.97 fps')
-            ->assertDontSee('Frame stepping needs the frame rate from Vimeo.');
-    }
-
-    public function test_page_withholds_frame_steps_until_the_frame_rate_is_synced(): void
-    {
-        $content = MediaAsset::factory()->content()->create(['frame_rate' => null]);
-        $content->sources()->create([
-            'source_key' => 'mp4',
-            'url' => 'https://media.example.test/bunny.mp4',
-            'mime_type' => 'video/mp4',
-            'is_default' => true,
-        ]);
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
-            ->assertOk()
-            ->assertDontSee('data-step-frames', false)
-            ->assertSee('Frame stepping needs the frame rate from Vimeo. Sync the catalog to load it.');
-    }
-
-    public function test_page_does_not_allow_a_creative_asset_to_be_selected(): void
-    {
-        $creative = MediaAsset::factory()->creative()->create();
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $creative->id]))
-            ->assertNotFound();
-    }
-
-    public function test_page_reports_when_selected_content_has_no_playback_source(): void
-    {
-        $content = MediaAsset::factory()->content()->create(['title' => 'Unlinked Content']);
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
-            ->assertOk()
-            ->assertSee('No playback source is available for Unlinked Content.')
-            ->assertDontSee('id="content-player"', false);
-    }
-
-    public function test_page_explains_when_there_is_no_content_in_the_catalog(): void
-    {
-        $this->get(route('dev.creative-pods.index'))
-            ->assertOk()
-            ->assertSee('There is no Content in the catalog yet.')
-            ->assertSee(route('dev.catalog.index'), false);
-    }
-
-    public function test_page_rejects_a_source_not_belonging_to_the_selected_content(): void
-    {
-        $content = MediaAsset::factory()->content()->create();
-        $content->sources()->create([
-            'source_key' => 'hls',
-            'url' => 'https://media.example.test/bunny.m3u8',
-            'mime_type' => 'application/x-mpegURL',
-            'is_default' => true,
-        ]);
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id, 'source' => 'mp4']))
-            ->assertNotFound();
-    }
-
-    public function test_page_lists_the_saved_pods_of_the_selected_content(): void
-    {
-        $content = $this->playableContent();
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '65.25']);
-        CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => '3725']);
-
-        $this->get(route('dev.creative-pods.index', ['asset' => $content->id]))
-            ->assertOk()
-            ->assertSeeInOrder(['2 pods', 'Pod 1', 'Go to 1:05.250', 'Pod 2', 'Go to 1:02:05.000'])
-            ->assertSee('data-pod-seconds="65.250"', false);
-    }
-
-    public function test_marking_a_pod_saves_it_numbered_by_time_and_writes_the_csv(): void
-    {
-        $content = $this->playableContent();
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '600']);
-
-        $this->post(route('dev.creative-pods.store', $content), ['time' => '120.5', 'source' => 'hls'])
-            ->assertRedirect(route('dev.creative-pods.index', ['asset' => $content->id, 'source' => 'hls', 'at' => '120.500']))
-            ->assertSessionHas('status', 'Saved pod 1 at 2:00.500. 2 pods saved.');
-
-        $this->assertSame([[1, '120.500'], [2, '600.000']], $this->pods($content));
+        $pod = CreativePod::query()->sole();
+        $response->assertRedirect(route('dev.creative-pods.index', ['pod' => $pod->key]));
+        $this->assertTrue(CreativePodCsv::isKey($pod->key));
+        $this->assertSame('Pre-roll', $pod->description);
         $this->assertSame(
-            "vimeo_video_id,position,at_seconds\n{$content->vimeo_video_id},1,120.500\n{$content->vimeo_video_id},2,600.000\n",
-            File::get(app(CreativePodCsv::class)->path()),
+            [[1, $second->id], [2, $first->id], [3, $second->id]],
+            $pod->podCreatives->map(fn ($row): array => [$row->sort_order, $row->creative_id])->all(),
+        );
+        $this->assertSame([['line' => 2, 'key' => $pod->key, 'description' => 'Pre-roll']], app(CreativePodCsv::class)->read());
+        $this->assertSame(
+            [[$pod->key, 1, 222], [$pod->key, 2, 111], [$pod->key, 3, 222]],
+            array_map(fn (array $row): array => [$row['creative_pod_key'], $row['sort_order'], $row['vimeo_video_id']], app(CreativePodCreativeCsv::class)->read()),
         );
     }
 
-    public function test_marking_keeps_a_pod_another_window_saved_after_the_page_loaded(): void
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    #[DataProvider('invalidPods')]
+    public function test_adding_rejects_an_invalid_pod(array $input, string $field, string $message): void
     {
-        $content = $this->playableContent();
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
-        $this->saveAnotherPodFirst(200_000);
+        CreativePod::factory()->create(['description' => 'Pre-roll']);
+        $creative = MediaAsset::factory()->creative()->create();
+        $content = MediaAsset::factory()->content()->create();
+        $replacements = ['creative' => $creative->id, 'content' => $content->id];
 
-        $this->post(route('dev.creative-pods.store', $content), ['time' => '300'])
-            ->assertSessionHas('status', 'Saved pod 3 at 5:00.000. 3 pods saved.');
+        $this->post(route('dev.creative-pods.store'), [
+            'description' => $input['description'] ?? 'Mid-roll 1',
+            'creatives' => array_map(fn (string $id): int|string => $replacements[$id] ?? $id, $input['creatives'] ?? ['creative']),
+        ])->assertSessionHasErrors([$field => $message]);
 
-        $this->assertSame([[1, '100.000'], [2, '200.000'], [3, '300.000']], $this->pods($content));
-    }
-
-    public function test_editing_a_pod_that_another_window_changed_is_rejected(): void
-    {
-        $content = $this->playableContent();
-        $pod = CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
-        $this->saveAnotherPodFirst(200_000);
-
-        $this->patch(route('dev.creative-pods.update', [$content, $pod]), ['time' => '5:00'])
-            ->assertSessionHasErrors(['time' => 'That pod was changed in another window, so nothing was saved. Check the pods below and try again.'], errorBag: 'mark');
-
-        $this->assertSame([[1, '100.000'], [2, '200.000']], $this->pods($content));
-    }
-
-    public function test_a_pod_may_be_marked_at_the_start_as_a_pre_roll(): void
-    {
-        $content = $this->playableContent();
-
-        $this->post(route('dev.creative-pods.store', $content), ['time' => '0'])
-            ->assertSessionHas('status', 'Saved pod 1 at 0:00.000. 1 pod saved.');
-
-        $this->assertSame([[1, '0.000']], $this->pods($content));
-    }
-
-    public function test_moving_a_pod_past_another_renumbers_them(): void
-    {
-        $content = $this->playableContent();
-        $first = CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
-        CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => '200']);
-
-        $this->patch(route('dev.creative-pods.update', [$content, $first]), ['time' => '5:00'])
-            ->assertSessionHas('status', 'Saved pod 2 at 5:00.000. 2 pods saved.');
-
-        $this->assertSame([[1, '200.000'], [2, '300.000']], $this->pods($content));
-    }
-
-    public function test_deleting_a_pod_renumbers_the_rest(): void
-    {
-        $content = $this->playableContent();
-        $first = CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
-        CreativePod::factory()->for($content)->create(['position' => 2, 'at_seconds' => '200']);
-
-        $this->delete(route('dev.creative-pods.destroy', [$content, $first]))
-            ->assertSessionHas('status', 'Deleted the pod at 1:40.000. 1 pod saved.');
-
-        $this->assertSame([[1, '200.000']], $this->pods($content));
-        $this->assertStringEndsWith("{$content->vimeo_video_id},1,200.000\n", File::get(app(CreativePodCsv::class)->path()));
+        $this->assertDatabaseCount('creative_pods', 1);
     }
 
     /**
-     * @return array<string, array{string, string}>
+     * @return array<string, array{array<string, mixed>, string, string}>
      */
-    public static function invalidTimes(): array
+    public static function invalidPods(): array
     {
         return [
-            'not a time' => ['soon', 'Enter a time such as 10:05.250 or 605.25.'],
-            'at the end' => ['10:00', 'The pod must be before the end of the Content (10:00.000).'],
-            'same time as another pod' => ['1:40', 'Pod 1 is already at 1:40.000.'],
+            'blank description' => [['description' => '   '], 'description', 'The description field is required.'],
+            'description differing only in case' => [['description' => 'PRE-ROLL'], 'description', 'A Creative pod called PRE-ROLL already exists.'],
+            'no Creatives' => [['creatives' => ['', '']], 'creatives', 'Add at least one Creative.'],
+            'Content in place of a Creative' => [['creatives' => ['creative', 'content']], 'creatives.1', 'Choose a Creative from the list.'],
         ];
     }
 
-    #[DataProvider('invalidTimes')]
-    public function test_an_invalid_mark_is_rejected_without_saving(string $time, string $message): void
+    public function test_updating_replaces_the_creatives_and_keeps_the_key(): void
     {
-        $content = $this->playableContent();
-        CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
+        $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
+        $key = $pod->key;
+        $kept = MediaAsset::factory()->creative()->create();
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => MediaAsset::factory()->creative()->create()->id]);
+        $pod->podCreatives()->create(['sort_order' => 2, 'creative_id' => $kept->id]);
 
-        $this->post(route('dev.creative-pods.store', $content), ['time' => $time])
-            ->assertSessionHasErrors(['time' => $message], errorBag: 'mark');
+        $this->put(route('dev.creative-pods.update', $pod), [
+            'key' => Str::lower((string) Str::ulid()),
+            'description' => 'pre-roll',
+            'creatives' => [$kept->id],
+        ])->assertRedirect(route('dev.creative-pods.index', ['pod' => $key]));
 
-        $this->assertSame([[1, '100.000']], $this->pods($content));
-        $this->assertFileDoesNotExist(app(CreativePodCsv::class)->path());
+        $pod->refresh();
+        $this->assertSame([$key, 'pre-roll'], [$pod->key, $pod->description]);
+        $this->assertSame([[1, $kept->id]], $pod->podCreatives->map(fn ($row): array => [$row->sort_order, $row->creative_id])->all());
+        $this->assertCount(1, app(CreativePodCreativeCsv::class)->read());
     }
 
-    public function test_an_edit_may_keep_its_own_time_and_reports_errors_against_that_pod(): void
+    public function test_a_save_that_fails_after_writing_the_pod_csv_restores_it(): void
     {
-        $content = $this->playableContent();
-        $pod = CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '100']);
-
-        $this->patch(route('dev.creative-pods.update', [$content, $pod]), ['time' => '1:40'])
-            ->assertSessionHasNoErrors();
-        $pod = $content->creativePods()->sole();
-
-        $this->patch(route('dev.creative-pods.update', [$content, $pod]), ['time' => 'soon'])
-            ->assertSessionHasErrors('time', errorBag: "pod{$pod->id}");
-    }
-
-    public function test_pods_cannot_be_changed_through_another_asset(): void
-    {
-        $content = $this->playableContent();
-        $otherPod = CreativePod::factory()->create();
         $creative = MediaAsset::factory()->creative()->create();
+        $pod = CreativePod::factory()->create(['description' => 'Original']);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        app(CreativePodCsv::class)->write();
+        $savedPodCsv = File::get(app(CreativePodCsv::class)->path());
+        $this->partialMock(CreativePodCreativeCsv::class)->shouldReceive('write')->andThrow(new RuntimeException('Disk full.'));
 
-        $this->patch(route('dev.creative-pods.update', [$content, $otherPod]), ['time' => '1'])->assertNotFound();
-        $this->delete(route('dev.creative-pods.destroy', [$content, $otherPod]))->assertNotFound();
-        $this->post(route('dev.creative-pods.store', $creative), ['time' => '1'])->assertNotFound();
+        $this->put(route('dev.creative-pods.update', $pod), [
+            'description' => 'Revised',
+            'creatives' => [$creative->id],
+        ])->assertServerError();
 
-        $this->assertModelExists($otherPod);
+        $this->assertSame('Original', $pod->refresh()->description);
+        $this->assertSame($savedPodCsv, File::get(app(CreativePodCsv::class)->path()));
     }
 
-    public function test_a_failed_csv_write_leaves_the_database_unchanged(): void
+    public function test_deleting_a_pod_removes_it_and_its_creatives_from_the_csvs(): void
     {
-        $content = $this->playableContent();
-        File::put($this->seedDataPath, 'a file where the seed directory should be');
+        $pod = CreativePod::factory()->create();
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => MediaAsset::factory()->creative()->create()->id]);
 
-        $this->withoutExceptionHandling();
+        $this->delete(route('dev.creative-pods.destroy', $pod))->assertRedirect(route('dev.creative-pods.index'));
 
-        try {
-            $this->post(route('dev.creative-pods.store', $content), ['time' => '30']);
-            $this->fail('A save whose CSV cannot be written must fail.');
-        } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString(CreativePodCsv::FileName, $exception->getMessage());
-        }
-
-        $this->assertDatabaseCount('creative_pods', 0);
+        $this->assertModelMissing($pod);
+        $this->assertDatabaseCount('creative_pod_creatives', 0);
+        $this->assertSame([], app(CreativePodCsv::class)->read());
+        $this->assertSame([], app(CreativePodCreativeCsv::class)->read());
     }
 
-    /**
-     * Simulates another window saving a pod after this request loaded its pods but before it takes the lock.
-     */
-    private function saveAnotherPodFirst(int $atMilliseconds): void
+    public function test_deleting_a_pod_that_plays_in_a_lineup_is_refused(): void
     {
-        $this->app->bind(ReplaceCreativePods::class, fn (): ReplaceCreativePods => new class(app(CreativePodCsv::class), $atMilliseconds) extends ReplaceCreativePods
-        {
-            private bool $competed = false;
+        $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
+        CreativePodLineupPod::factory()->count(2)->create(['creative_pod_id' => $pod->id]);
 
-            public function __construct(CreativePodCsv $podCsv, private int $atMilliseconds)
-            {
-                parent::__construct($podCsv);
-            }
+        $this->delete(route('dev.creative-pods.destroy', $pod))
+            ->assertRedirect(route('dev.creative-pods.index', ['pod' => $pod->key]))
+            ->assertSessionHasErrors(['delete' => 'Pre-roll plays in 2 lineups. Remove it on Creative pod lineups first.']);
 
-            public function handle(MediaAsset $content, Closure $change): Collection
-            {
-                if (! $this->competed) {
-                    $this->competed = true;
-                    parent::handle($content, fn (Collection $pods): array => [...$pods->map(fn (CreativePod $pod): int => Timecode::fromSeconds($pod->at_seconds))->all(), $this->atMilliseconds]);
-                }
-
-                return parent::handle($content, $change);
-            }
-        });
+        $this->assertModelExists($pod);
     }
 
-    private function playableContent(): MediaAsset
+    public function test_page_lists_each_pod_with_its_creative_count_and_length_and_edits_the_chosen_one(): void
     {
-        $content = MediaAsset::factory()->content()->create(['duration_seconds' => '600.000']);
-        $content->sources()->create([
-            'source_key' => 'hls',
-            'url' => 'https://media.example.test/content.m3u8',
-            'mime_type' => 'application/x-mpegURL',
-            'is_default' => true,
-        ]);
+        $airbnb = MediaAsset::factory()->creative()->create(['title' => 'Filler_Airbnb_30', 'duration_seconds' => '30.000']);
+        $salesforce = MediaAsset::factory()->creative()->create(['title' => 'Filler_Salesforce_30', 'duration_seconds' => '30.000']);
+        $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $airbnb->id]);
+        $pod->podCreatives()->create(['sort_order' => 2, 'creative_id' => $salesforce->id]);
 
-        return $content;
+        $this->get(route('dev.creative-pods.index', ['pod' => strtoupper($pod->key)]))
+            ->assertOk()
+            ->assertSeeInOrder(['Pre-roll', '2 Creatives · 1:00.000', 'Filler_Airbnb_30, Filler_Salesforce_30'])
+            ->assertSee('value="Pre-roll"', false)
+            ->assertSeeInOrder(['selected>Filler_Airbnb_30', 'selected>Filler_Salesforce_30'], false);
     }
 
-    /**
-     * @return list<array{int, string}>
-     */
-    private function pods(MediaAsset $content): array
+    public function test_page_returns_not_found_for_an_unknown_pod(): void
     {
-        return $content->creativePods()->get()->map(fn (CreativePod $pod): array => [$pod->position, $pod->at_seconds])->all();
+        $this->get(route('dev.creative-pods.index', ['pod' => Str::lower((string) Str::ulid())]))->assertNotFound();
+        $this->put(route('dev.creative-pods.update', ['creativePod' => 'not-a-ulid']), ['description' => 'Pre-roll'])->assertNotFound();
+    }
+
+    public function test_reclassified_creative_stays_selected_until_explicitly_removed(): void
+    {
+        $pod = CreativePod::factory()->create(['description' => 'Pre-roll']);
+        $moved = MediaAsset::factory()->creative()->create(['title' => 'Moved Creative']);
+        $kept = MediaAsset::factory()->creative()->create();
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $moved->id]);
+        $pod->podCreatives()->create(['sort_order' => 2, 'creative_id' => $kept->id]);
+        $moved->update(['kind' => MediaAssetKind::Content]);
+
+        $editUrl = route('dev.creative-pods.index', ['pod' => $pod->key]);
+        $updateUrl = route('dev.creative-pods.update', $pod);
+        $unavailableOption = "value=\"{$moved->id}\" selected>Moved Creative · unavailable";
+
+        $this->get($editUrl)->assertOk()->assertSee($unavailableOption, false);
+
+        $this->from($editUrl)->put($updateUrl, [
+            'description' => 'Revised',
+            'creatives' => [$moved->id, $kept->id],
+        ])->assertRedirect($editUrl)->assertSessionHasErrors('creatives.0');
+
+        $this->assertSame('Pre-roll', $pod->refresh()->description);
+        $this->assertSame([$moved->id, $kept->id], $pod->podCreatives()->pluck('creative_id')->all());
+        $this->get($editUrl)->assertOk()
+            ->assertSee($unavailableOption, false)
+            ->assertSee('value="Revised"', false);
+
+        $this->put($updateUrl, [
+            'description' => 'Revised',
+            'creatives' => [$kept->id],
+        ])->assertRedirect($editUrl)->assertSessionHasNoErrors();
+
+        $this->assertSame([$kept->id], $pod->podCreatives()->pluck('creative_id')->all());
+        $this->get($editUrl)->assertOk()->assertDontSee($unavailableOption, false);
     }
 }

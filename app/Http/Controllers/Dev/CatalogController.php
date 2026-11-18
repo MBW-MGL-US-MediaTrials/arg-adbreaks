@@ -9,7 +9,7 @@ use App\MediaAssetKind;
 use App\Models\ContentThumbnail;
 use App\Models\MediaAsset;
 use App\Models\MediaSyncRun;
-use App\Support\ContentPodCounts;
+use App\Support\ContentBreakCounts;
 use App\Support\MediaAssetCatalogCsv;
 use App\Support\SeedFiles;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +27,7 @@ class CatalogController extends Controller
         'content_id' => 'content_id',
         'kind' => 'kind',
         'duration' => 'duration_seconds',
-        'pods' => 'creative_pods_count',
+        'breaks' => 'creative_breaks_count',
         'status' => 'vimeo_status',
         'folder' => 'vimeo_folder_path',
         'vimeo_id' => 'vimeo_video_id',
@@ -44,7 +44,7 @@ class CatalogController extends Controller
 
         $assets = MediaAsset::query()
             ->when($kind, fn ($query) => $query->where('kind', $kind))
-            ->withCount('creativePods')
+            ->withCount('creativeBreaks')
             ->with('assignedThumbnail')
             ->orderBy(self::SortColumns[$sort], $direction)
             ->when($sort !== 'title', fn ($query) => $query->orderBy('title'))
@@ -58,7 +58,7 @@ class CatalogController extends Controller
             'kind' => $kind,
             'kindCounts' => MediaAsset::query()->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind'),
             'latestRun' => MediaSyncRun::query()->latest('id')->first(),
-            'podCounts' => ContentPodCounts::forActiveContent(),
+            'breakCounts' => ContentBreakCounts::forActiveContent(),
             'thumbnailCandidates' => ContentThumbnail::query()->get()->sortBy('file')->groupBy(fn (ContentThumbnail $thumbnail): string => $thumbnail->content_id->value),
             'mappedContent' => MediaAsset::query()->where('kind', MediaAssetKind::Content)->whereNotNull('content_id')
                 ->get()->keyBy(fn (MediaAsset $asset): string => $asset->content_id->value),

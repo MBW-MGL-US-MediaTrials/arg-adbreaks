@@ -194,7 +194,7 @@ playback-link refresh during seeding.
 
 Approved setup belongs in committed seeders and their data files, not only in
 a developer's database. This includes catalog identities and durable metadata,
-display titles, Creative pod timestamps, and test-cell Creative assignments.
+display titles, Creative break timestamps, and test-cell Creative assignments.
 See [decision 0005](docs/decisions/0005-reproducible-study-setup.md) for the
 required save, review, and restore workflow.
 
@@ -228,15 +228,52 @@ by Vimeo video ID and stopping with the file name and line number on a malformed
 row. Tests write to a temporary copy (see `tests/TestCase.php`), never the
 committed file. Its `frame_rate` column is the highest frame rate Vimeo reports
 across the video's MP4 renditions (lower renditions are often encoded at a lower
-rate); `/dev/creative-pods` uses it to step one frame at a time.
+rate); `/dev/creative-breaks` uses it to step one frame at a time.
 
-Creative pod positions follow in `020_creative_pods.csv`: one row per pod with
+Creative break positions follow in `020_creative_breaks.csv`: one row per break with
 the Content's Vimeo video ID, position (1..n) and `at_seconds` (millisecond
-precision). `CreativePodSeeder` makes the table match the file exactly, and
+precision). `CreativeBreakSeeder` makes the table match the file exactly, and
 rejects rows for unknown or non-Content videos, gaps in positions, times that do
-not increase, and times at or past the end of the video. The `/dev/creative-pods`
+not increase, and times at or past the end of the video. The `/dev/creative-breaks`
 page writes this file and the database together on every mark, edit, or delete,
 then reads both back and reports an error if either differs.
+
+Creative pods follow in `060_creative_pods.csv` (one row per pod: its generated
+ULID key and its description) and `070_creative_pod_creatives.csv` (each pod's
+Creatives by Vimeo video ID, in play order from 1). `CreativePodSeeder` makes
+the tables match the files exactly, and rejects keys that are not lowercase
+ULIDs, repeated descriptions, pods without Creatives, gaps in play order, and
+rows for unknown or non-Creative videos. The `/dev/creative-pods` page writes
+both files and the database together on every save or delete, then reads them
+back. A pod that plays in any Creative pod lineup cannot be deleted. If a
+catalog sync reclassifies an assigned Creative as Content, the pod editor
+marks it unavailable and requires you to replace or remove it before saving. See
+[DEC-20261117T214511Z-cork-doorway](docs/decisions/DEC-20261117T214511Z-cork-doorway.md).
+
+Creative pod lineups follow in `080_creative_pod_lineups.csv` (one row per
+lineup: its generated ULID key and its description) and
+`090_creative_pod_lineup_pods.csv` (lineup key, break number, play order from 1,
+and pod key). Break 1 is each Content's first Creative break, break 2 its
+second, and so on; a break number with no rows plays nothing.
+`CreativePodLineupSeeder` makes the tables match the files exactly, and rejects
+keys that are not lowercase ULIDs, repeated descriptions, unknown pods, rows for
+one lineup that are not listed together, and break numbers or play order that
+do not increase. The `/dev/creative-pod-lineups` page writes both files and the
+database together on every save or delete, then reads them back. A lineup that a
+test cell uses cannot be deleted. Full seeding restores pods, lineups, and test
+cells in one transaction so a later seed error does not leave broken assignments. See
+[DEC-20261117T224401Z-pine-frame](docs/decisions/DEC-20261117T224401Z-pine-frame.md).
+
+Pause Creatives follow in `030_pause_creatives.csv` and test cells in
+`100_test_cells.csv`. A test cell sets its pause Creative and its Creative pod
+lineup; in this study every test cell uses the same lineup. Playback plays the
+cell's lineup pods for each break in order. A blank lineup key in the CSV
+preserves a migrated, unassigned cell until it is edited in `/dev/test-cells`;
+editing requires choosing a lineup, and playback is blocked until one is set.
+`/dev/preview` warns, without
+blocking playback, when a Content's break count differs from most study
+Content, when the lineup has pods for a break the Content does not have, and
+when a break has no pods in the lineup.
 
 Planned provisioning is a single command: `php artisan migrate --seed` restores
 the CSV setup, then refreshes playback links for the seeded assets, recording

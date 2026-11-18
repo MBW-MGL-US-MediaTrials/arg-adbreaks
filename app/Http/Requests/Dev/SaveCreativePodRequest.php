@@ -2,15 +2,15 @@
 
 namespace App\Http\Requests\Dev;
 
+use App\MediaAssetKind;
 use App\Models\CreativePod;
-use App\Models\MediaAsset;
-use App\Support\Timecode;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Validates one pod time when marking a new pod or editing an existing one.
+ * Validates a Creative pod's description and its Creatives in play order.
  */
 class SaveCreativePodRequest extends FormRequest
 {
@@ -23,17 +23,19 @@ class SaveCreativePodRequest extends FormRequest
     }
 
     /**
-     * Each pod row is its own edit form, so its errors go to a bag named for the pod.
+     * Trims the description and drops blank Creative choices, keeping the submitted order.
      */
     protected function prepareForValidation(): void
     {
-        $pod = $this->route('creativePod');
-        $this->errorBag = $pod instanceof CreativePod ? self::errorBagFor($pod) : 'mark';
-    }
+        if (is_string($this->input('description'))) {
+            $this->merge(['description' => trim($this->input('description'))]);
+        }
 
-    public static function errorBagFor(CreativePod $pod): string
-    {
-        return "pod{$pod->id}";
+        $creatives = $this->input('creatives');
+
+        if (is_array($creatives)) {
+            $this->merge(['creatives' => array_values(array_filter($creatives, fn (mixed $id): bool => $id !== null && $id !== ''))]);
+        }
     }
 
     /**
@@ -42,8 +44,21 @@ class SaveCreativePodRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'time' => ['required', 'string', 'max:20'],
-            'source' => ['nullable', 'string', 'max:20'],
+            'description' => ['required', 'string', 'max:255'],
+            'creatives' => ['required', 'array', 'list'],
+            'creatives.*' => ['integer', Rule::exists('media_assets', 'id')->where('kind', MediaAssetKind::Creative->value)],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'creatives.required' => 'Add at least one Creative.',
+            'creatives.*.integer' => 'Choose a Creative from the list.',
+            'creatives.*.exists' => 'Choose a Creative from the list.',
         ];
     }
 
@@ -54,42 +69,29 @@ class SaveCreativePodRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($validator->errors()->isNotEmpty()) {
+                if ($validator->errors()->has('description')) {
                     return;
                 }
 
-                $milliseconds = Timecode::toMilliseconds((string) $this->input('time'));
+                $pod = $this->route('creativePod');
+                $description = (string) $this->input('description');
+                $isTaken = CreativePod::query()
+                    ->whereRaw('lower(description) = ?', [mb_strtolower($description)])
+                    ->when($pod instanceof CreativePod, fn ($query) => $query->whereKeyNot($pod->id))
+                    ->exists();
 
-                if ($milliseconds === null) {
-                    $validator->errors()->add('time', 'Enter a time such as 10:05.250 or 605.25.');
-
-                    return;
-                }
-
-                /** @var MediaAsset $content */
-                $content = $this->route('mediaAsset');
-
-                if ($content->duration_seconds !== null && $milliseconds >= Timecode::fromSeconds($content->duration_seconds)) {
-                    $validator->errors()->add('time', 'The pod must be before the end of the Content ('.Timecode::format(Timecode::fromSeconds($content->duration_seconds)).').');
-
-                    return;
-                }
-
-                $editing = $this->route('creativePod');
-                $clash = $content->creativePods()
-                    ->when($editing instanceof CreativePod, fn ($query) => $query->whereKeyNot($editing->getKey()))
-                    ->get()
-                    ->first(fn (CreativePod $pod): bool => Timecode::fromSeconds($pod->at_seconds) === $milliseconds);
-
-                if ($clash !== null) {
-                    $validator->errors()->add('time', "Pod {$clash->position} is already at ".Timecode::format($milliseconds).'.');
+                if ($isTaken) {
+                    $validator->errors()->add('description', "A Creative pod called {$description} already exists.");
                 }
             },
         ];
     }
 
-    public function milliseconds(): int
+    /**
+     * @return list<int> Creative IDs in play order.
+     */
+    public function creativeIds(): array
     {
-        return (int) Timecode::toMilliseconds((string) $this->validated('time'));
+        return array_map(intval(...), $this->validated('creatives'));
     }
 }

@@ -10,8 +10,8 @@ verified in this repository.
 
 Carry forward integration knowledge, not the old application architecture.
 This repository implements the server-side Vimeo API client and catalog
-synchronization described below, plus the development-only Creative pods page
-(`/dev/creative-pods`), where the Content scrub player now lives.
+synchronization described below, plus the development-only Creative breaks page
+(`/dev/creative-breaks`), where the Content scrub player now lives.
 Participant playback now reuses the same schedule player through the survey
 APIs and a minimal watch page. Its controls, five-second Continue requirement
 and mock thank-you redirect are provisional
@@ -26,7 +26,7 @@ survey return/completion contract remains open.
   than an exhaustive device/browser cross-product.
 - Development and administration tools remain laptop-only.
 - No Chromecast, AirPlay, TV connection gates, casting SDKs, or receivers.
-- Creative pod and test-cell ownership is recorded in
+- Creative break and test-cell ownership is recorded in
   [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md).
 - Verify a browser/OS matrix; do not promise universal format compatibility.
 
@@ -166,15 +166,15 @@ is documented by [Nuevo Player Setup](https://www.nuevodevel.com/nuevo/doc).
 The page's `vjs-fluid`, `controls`, and `playsinline` attributes follow that
 setup. Do not add other Nuevo options unless a feature needs them.
 
-Creative pods use the vroll plugin
+Creative breaks use the vroll plugin
 ([decision 0009](decisions/0009-creative-playback-and-pause-creative.md)),
 documented on [Vroll advertising system](https://www.nuevodevel.com/nuevo/showcase/vroll).
 The app passes `player.vroll(list)` one item per Creative with these fields:
 
 - `src` and `type`: the Creative's first resolved source and its MIME type.
-- `offset`: the pod's time in seconds. Items with the same offset play back to
-  back as one pod.
-- `id`: `pod-{position}-creative-{n}`, returned in `vroll` events.
+- `offset`: the break's time in seconds. Items with the same offset play back to
+  back as one break.
+- `id`: `break-{position}-creative-{n}`, returned in `vroll` events.
 - `skip`: seconds before the skip button activates, only when skip is on.
 
 The docs list `href` as required, but the app omits it and `title`. Without
@@ -192,13 +192,13 @@ the secret Vimeo API token. Verify the supplied distribution's requirements.
 ### Ad-blocker check
 
 On 2026-11-16 the schedule preview (`/dev/preview`, Big Buck Bunny with test
-cell `test1`, two pods and a pause Creative) was checked for #22. Nothing on
+cell `test1`, two breaks and a pause Creative) was checked for #22. Nothing on
 the page was blocked or hidden, and no wrapping or renaming is needed.
 
 - **Extensions in Chromium 159**: none, uBlock Origin Lite 2026.1110.1816 in
   its default Optimal mode and in Complete mode, and AdBlock 6.53.0. In each
-  run both pods played and could be skipped, the Content resumed after each
-  pod, and the pause Creative appeared. No app or Vimeo request was blocked.
+  run both breaks played and could be skipped, the Content resumed after each
+  break, and the pause Creative appeared. No app or Vimeo request was blocked.
 - **Controls**: each run also requested
   `pagead2.googlesyndication.com/pagead/js/adsbygoogle.js` and added an element
   with EasyList bait names (`#ad_banner`, `.AdSense`). Every blocker blocked or
@@ -226,7 +226,7 @@ study domain before launch.
 
 The respondent proof of concept was checked on macOS with Microsoft Edge
 157.0.4341.60 using Vimeo HLS and production-built assets on an isolated local
-database. Intake, a skipped first pod, a completed second pod, pause Creative
+database. Intake, a skipped first break, a completed second break, pause Creative
 appearance/disappearance, fullscreen entry/exit, Continue, final-save network
 failure/retry and the thank-you page's real stats request passed. The saved
 database events and totals were read back.
@@ -262,14 +262,45 @@ failures.
   decoding failures.
 - Do not log bearer tokens or unnecessarily expose signed playback URLs.
 
-## Creative pods and test cells
+## Creative breaks and test cells
 
 The data model is recorded in
 [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
-pod positions are marked on `/dev/creative-pods` and stored in
-`020_creative_pods.csv`; test cells and their lineups are also restored from
-ordered CSV files. The page steps
-one frame at the Content's `frame_rate`, which the catalog sync takes as the
+break positions are marked on `/dev/creative-breaks` and stored in
+`020_creative_breaks.csv`. Reusable Creative pods are built on
+`/dev/creative-pods` and stored in `060_creative_pods.csv` and
+`070_creative_pod_creatives.csv`
+([DEC-20261117T214511Z-cork-doorway](decisions/DEC-20261117T214511Z-cork-doorway.md)).
+A Creative pod lineup places pods in order at each break number on
+`/dev/creative-pod-lineups`, stored in `080_creative_pod_lineups.csv` and
+`090_creative_pod_lineup_pods.csv`. Each test cell sets its pause Creative and
+its lineup, restored from `030_pause_creatives.csv` and `100_test_cells.csv`
+([DEC-20261117T224401Z-pine-frame](decisions/DEC-20261117T224401Z-pine-frame.md)).
+Playback plays the cell's lineup pods at each break in order.
+
+Each part defines one thing. A Content defines *when* breaks happen. The test
+cell's lineup defines *which pods* play at each break number. A pod defines
+*which Creatives* play, in order. The break number is the only link between a
+Content and a lineup, so one lineup fits every Content with the same number of
+breaks.
+
+```mermaid
+erDiagram
+    CONTENT ||--o{ CREATIVE_BREAK : "defines when (break 1..n)"
+    TEST_CELL }o--|| PAUSE_CREATIVE : "shows when paused"
+    TEST_CELL }o--|| CREATIVE_POD_LINEUP : "chooses"
+    CREATIVE_POD_LINEUP ||--o{ LINEUP_PLACEMENT : "pods per break number"
+    LINEUP_PLACEMENT }o--|| CREATIVE_POD : "plays, in order"
+    CREATIVE_POD ||--|{ POD_CREATIVE : "Creatives, in order"
+    POD_CREATIVE }o--|| CREATIVE : "is"
+    CREATIVE_BREAK }o..o{ LINEUP_PLACEMENT : "matched by break number at playback"
+```
+
+A break number can hold more than one pod, played in order, or none, in which
+case that break plays nothing. In the current study each break holds one pod and
+every test cell uses the same lineup.
+
+The break page steps one frame at the Content's `frame_rate`, which the catalog sync takes as the
 highest `fps` in the video's `play.progressive` renditions (for the Big Buck
 Bunny test asset, 60 at 720p and above and 30 below). It seeks to the middle
 of the target frame, because browsers can resolve a seek to an exact frame
@@ -278,12 +309,13 @@ study vocabulary, not the old scheduling or delivery mechanisms:
 
 - **Content:** the primary video.
 - **Creative:** a research video presented within the experience.
-- **Creative pod:** an ordered group of Creatives at a presentation position.
+- **Creative break:** a marked time in a Content where Creative interrupts it.
+- **Creative pod:** a reusable, ordered sequence of one or more Creatives.
 - **Test cell:** a research condition influencing the experience.
 
 Do not port the old schedule tables, survey contracts, stitched HLS, Cast
 breaks, or source-switching controller. The app implements the accepted
-Content-pod and test-cell model in this repository's own schema. Stitched HLS
+Content-break and test-cell model in this repository's own schema. Stitched HLS
 is not assumed necessary.
 
 ## Implementation sequence
@@ -292,11 +324,11 @@ is not assumed necessary.
 2. Verify catalog discovery with `php artisan media:sync`.
 3. Confirm Nuevo licensing and the playback/browser baseline.
 4. Build a minimal standalone Nuevo scrub player for development.
-5. Implement the accepted Creative pod and test-cell model in this repository.
+5. Implement the accepted Creative break and test-cell model in this repository.
 6. Validate the agreed browser/OS matrix.
 
 The first milestone is one Vimeo-hosted video playing reliably through Nuevo,
-independently of Creative pods, test cells, surveys, and casting.
+independently of Creative breaks, test cells, surveys, and casting.
 
 ### Acceptance criteria
 

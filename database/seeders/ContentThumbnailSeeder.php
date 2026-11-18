@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ContentThumbnail;
 use App\Support\ContentThumbnailCsv;
+use App\Support\SeedFiles;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ class ContentThumbnailSeeder extends Seeder
             return;
         }
 
-        $restored = \App\Support\SeedFiles::exclusively(function () use ($thumbnailCsv): int {
+        $restored = SeedFiles::exclusively(function () use ($thumbnailCsv): int {
             $rows = $thumbnailCsv->read();
 
             DB::transaction(function () use ($rows): void {

@@ -5,9 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Seeders;
 
 use App\Models\CreativePod;
+use App\Models\CreativePodCreative;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
+use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
+use App\Support\CreativePodLineupCsv;
+use App\Support\CreativePodLineupPodCsv;
+use App\Support\MediaAssetCatalogCsv;
 use Database\Seeders\CreativePodSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,60 +25,132 @@ class CreativePodSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const string PodA = '01m7nr164hzey0dze45637s3nh';
+
+    private const string PodB = '01m7nr164m77phfgphx08avvc9';
+
     public function test_seeder_restores_the_pods_written_by_the_dev_tools(): void
     {
-        $first = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200, 'duration_seconds' => '1800.000']);
-        $second = MediaAsset::factory()->content()->create(['vimeo_video_id' => 100, 'duration_seconds' => '900.000']);
-        CreativePod::factory()->for($first)->create(['position' => 1, 'at_seconds' => '600.040']);
-        CreativePod::factory()->for($first)->create(['position' => 2, 'at_seconds' => '1200.000']);
-        CreativePod::factory()->for($second)->create(['position' => 1, 'at_seconds' => '450.500']);
-        $expected = $this->podSnapshot();
+        $first = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 100]);
+        $second = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 200]);
+        $preRoll = CreativePod::factory()->create(['key' => self::PodA, 'description' => 'Pre-roll']);
+        $midRoll = CreativePod::factory()->create(['key' => self::PodB, 'description' => 'Mid-roll 1']);
+        $preRoll->podCreatives()->createMany([['sort_order' => 1, 'creative_id' => $second->id], ['sort_order' => 2, 'creative_id' => $first->id]]);
+        $midRoll->podCreatives()->create(['sort_order' => 1, 'creative_id' => $first->id]);
+        $expected = $this->snapshot();
         app(CreativePodCsv::class)->write();
+        app(CreativePodCreativeCsv::class)->write();
         CreativePod::query()->delete();
 
         $this->seed(CreativePodSeeder::class);
         $this->seed(CreativePodSeeder::class);
 
-        $this->assertSame($expected, $this->podSnapshot());
+        $this->assertSame($expected, $this->snapshot());
+        $this->assertSame('key,description'."\n".self::PodA.",Pre-roll\n".self::PodB.",\"Mid-roll 1\"\n", File::get(app(CreativePodCsv::class)->path()));
         $this->assertSame(
-            "vimeo_video_id,position,at_seconds\n100,1,450.500\n200,1,600.040\n200,2,1200.000\n",
-            File::get(app(CreativePodCsv::class)->path()),
+            'creative_pod_key,sort_order,vimeo_video_id'."\n".self::PodA.",1,200\n".self::PodA.",2,100\n".self::PodB.",1,100\n",
+            File::get(app(CreativePodCreativeCsv::class)->path()),
         );
     }
 
-    public function test_pods_missing_from_the_file_are_removed(): void
+    public function test_committed_pods_restore_in_play_order(): void
     {
-        MediaAsset::factory()->content()->create(['vimeo_video_id' => 200, 'duration_seconds' => '1800.000']);
-        CreativePod::factory()->create(['position' => 1, 'at_seconds' => '30.000']);
-        $this->writeCsv(['200,1,600.000']);
+        foreach ([1247738307, 1247738315, 1247738327, 1247738348, 1247738349, 1247738351, 1247738362, 1247738416, 1247738417, 1247738421] as $videoId) {
+            MediaAsset::factory()->creative()->create(['vimeo_video_id' => $videoId]);
+        }
+
+        File::ensureDirectoryExists($this->seedDataPath);
+
+        foreach ([CreativePodCsv::FileName, CreativePodCreativeCsv::FileName] as $fileName) {
+            File::copy(database_path("seeders/data/{$fileName}"), "{$this->seedDataPath}/{$fileName}");
+        }
 
         $this->seed(CreativePodSeeder::class);
 
-        $this->assertSame([[200, 1, '600.000']], $this->podSnapshot());
+        $this->assertSame([
+            ['Pre-roll', [1247738307, 1247738362]],
+            ['Mid-roll 1', [1247738348]],
+            ['Mid-roll 2', [1247738351, 1247738417, 1247738327]],
+            ['Mid-roll 3', [1247738416, 1247738421]],
+            ['Mid-roll 4', [1247738349, 1247738315]],
+        ], array_map(fn (array $pod): array => [$pod[1], $pod[2]], $this->snapshot()));
     }
 
-    public function test_missing_file_leaves_pods_unchanged(): void
+    public function test_missing_files_leave_pods_unchanged(): void
     {
-        $pod = CreativePod::factory()->create();
+        $podCreative = CreativePodCreative::factory()->create();
 
         $this->seed(CreativePodSeeder::class);
 
-        $this->assertModelExists($pod);
+        $this->assertModelExists($podCreative);
+    }
+
+    public function test_missing_lineup_placements_file_blocks_rebuild_when_placements_exist(): void
+    {
+        config(['dev.admin.password' => 'test-only']);
+        $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        $pod = CreativePod::factory()->create(['key' => self::PodA]);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        $assignment = CreativePodLineupPod::factory()->for($pod, 'creativePod')->create();
+        app(MediaAssetCatalogCsv::class)->write();
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300']);
+
+        try {
+            $this->seed(DatabaseSeeder::class);
+            $this->fail('Creative pod rebuild must fail when the lineup placements file is missing.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString(CreativePodLineupPodCsv::FileName, $exception->getMessage());
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertDatabaseCount('creative_pod_lineup_pods', 1);
+        $this->assertDatabaseCount('creative_pods', 1);
+    }
+
+    public function test_invalid_lineup_placements_roll_back_the_pod_rebuild(): void
+    {
+        config(['dev.admin.password' => 'test-only']);
+        $creative = MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
+        $pod = CreativePod::factory()->create(['key' => self::PodA, 'description' => 'Original']);
+        $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
+        $assignment = CreativePodLineupPod::factory()->for($pod, 'creativePod')->create();
+        $lineupKey = $assignment->lineup->key;
+        app(MediaAssetCatalogCsv::class)->write();
+        app(CreativePodLineupCsv::class)->write();
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300']);
+        $this->writeCsv(CreativePodLineupPodCsv::FileName, CreativePodLineupPodCsv::Columns, ["{$lineupKey},1,1,".self::PodB]);
+
+        try {
+            $this->seed(DatabaseSeeder::class);
+            $this->fail('Invalid lineup rows must roll back the pod rebuild.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(CreativePodLineupPodCsv::FileName.' line 2: Creative pod '.self::PodB.' is not in '.CreativePodCsv::FileName.'.', $exception->getMessage());
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertSame('Original', $pod->refresh()->description);
     }
 
     /**
-     * @return array<string, array{list<string>, string}>
+     * @return array<string, array{string, list<string>, string}>
      */
     public static function invalidRows(): array
     {
+        $podA = self::PodA;
+        $podB = self::PodB;
+
         return [
-            'position gap' => [['200,1,10', '200,3,20'], 'line 3: Vimeo video 200 position must be 2, found 3.'],
-            'not later than the previous pod' => [['200,1,10.5', '200,2,10.500'], 'line 3: Vimeo video 200 pod 2 must be later than pod 1.'],
-            'rows split apart' => [['200,1,10', '300,1,10', '200,2,20'], 'line 4: rows for Vimeo video 200 must be listed together.'],
-            'too precise' => [['200,1,10.0001'], 'line 2: at_seconds must be a non-negative number with at most 3 decimal places.'],
-            'unknown video' => [['999,1,10'], 'line 2: Vimeo video 999 is not in the catalog.'],
-            'Creative, not Content' => [['300,1,10'], 'line 2: Vimeo video 300 is not Content.'],
-            'after the end' => [['200,1,1800'], 'line 2: at_seconds 1800.000 must be before the end of Vimeo video 200 (1800.000 s).'],
+            'key not a ULID' => [CreativePodCsv::FileName, ['pre-roll,Pre-roll'], 'line 2: key must be a lowercase ULID.'],
+            'uppercase key' => [CreativePodCsv::FileName, [strtoupper($podA).',Pre-roll'], 'line 2: key must be a lowercase ULID.'],
+            'duplicate description' => [CreativePodCsv::FileName, ["{$podA},Pre-roll", "{$podB},pre-roll"], 'line 3: description pre-roll is listed more than once.'],
+            'pod without Creatives' => [CreativePodCsv::FileName, ["{$podA},Pre-roll", "{$podB},Mid-roll", '01m7nr164v5wcpg320647293np,Spare'], 'line 4: Creative pod 01m7nr164v5wcpg320647293np has no Creatives in '.CreativePodCreativeCsv::FileName.'.'],
+            'sort order gap' => [CreativePodCreativeCsv::FileName, ["{$podA},1,300", "{$podA},3,300"], "line 3: Creative pod {$podA} must continue at sort_order 2."],
+            'rows split apart' => [CreativePodCreativeCsv::FileName, ["{$podA},1,300", "{$podB},1,300", "{$podA},2,300"], "line 4: rows for Creative pod {$podA} must be listed together."],
+            'unknown pod' => [CreativePodCreativeCsv::FileName, ['01m7nr164v5wcpg320647293np,1,300'], 'line 2: Creative pod 01m7nr164v5wcpg320647293np is not in '.CreativePodCsv::FileName.'.'],
+            'unknown video' => [CreativePodCreativeCsv::FileName, ["{$podA},1,999"], 'line 2: Vimeo video 999 is not in the catalog.'],
+            'Content, not Creative' => [CreativePodCreativeCsv::FileName, ["{$podA},1,400"], 'line 2: Vimeo video 400 is not Creative.'],
         ];
     }
 
@@ -79,18 +158,21 @@ class CreativePodSeederTest extends TestCase
      * @param  list<string>  $rows
      */
     #[DataProvider('invalidRows')]
-    public function test_invalid_row_fails_with_its_file_and_line_without_changing_pods(array $rows, string $message): void
+    public function test_invalid_row_fails_with_its_file_and_line_without_changing_pods(string $fileName, array $rows, string $message): void
     {
-        $content = MediaAsset::factory()->content()->create(['vimeo_video_id' => 200, 'duration_seconds' => '1800.000']);
         MediaAsset::factory()->creative()->create(['vimeo_video_id' => 300]);
-        $existing = CreativePod::factory()->for($content)->create(['position' => 1, 'at_seconds' => '5.000']);
-        $this->writeCsv($rows);
+        MediaAsset::factory()->content()->create(['vimeo_video_id' => 400]);
+        $existing = CreativePodCreative::factory()->create();
+        $this->writeCsv(CreativePodCsv::FileName, CreativePodCsv::Columns, [self::PodA.',Pre-roll', self::PodB.',"Mid-roll 1"']);
+        $this->writeCsv(CreativePodCreativeCsv::FileName, CreativePodCreativeCsv::Columns, [self::PodA.',1,300', self::PodB.',1,300']);
+        $columns = [CreativePodCsv::FileName => CreativePodCsv::Columns, CreativePodCreativeCsv::FileName => CreativePodCreativeCsv::Columns][$fileName];
+        $this->writeCsv($fileName, $columns, $rows);
 
         try {
             $this->seed(CreativePodSeeder::class);
-            $this->fail('An invalid pod file must not seed.');
+            $this->fail('An invalid Creative pod file must not seed.');
         } catch (RuntimeException $exception) {
-            $this->assertSame(CreativePodCsv::FileName.' '.$message, $exception->getMessage());
+            $this->assertSame("{$fileName} {$message}", $exception->getMessage());
         }
 
         $this->assertModelExists($existing);
@@ -98,28 +180,29 @@ class CreativePodSeederTest extends TestCase
     }
 
     /**
-     * @return list<array{int, int, string}>
+     * @return list<array{string, string, list<int>}>
      */
-    private function podSnapshot(): array
+    private function snapshot(): array
     {
         return CreativePod::query()
-            ->with('mediaAsset')
+            ->with('podCreatives.creative')
+            ->orderBy('key')
             ->get()
-            ->map(fn (CreativePod $pod): array => [$pod->mediaAsset->vimeo_video_id, $pod->position, $pod->at_seconds])
-            ->sortBy(fn (array $pod): string => $pod[0].'-'.$pod[1])
-            ->values()
+            ->map(fn (CreativePod $pod): array => [
+                $pod->key,
+                $pod->description,
+                $pod->podCreatives->map(fn (CreativePodCreative $row): int => (int) $row->creative->vimeo_video_id)->all(),
+            ])
             ->all();
     }
 
     /**
+     * @param  list<string>  $columns
      * @param  list<string>  $rows
      */
-    private function writeCsv(array $rows): void
+    private function writeCsv(string $fileName, array $columns, array $rows): void
     {
         File::ensureDirectoryExists($this->seedDataPath);
-        File::put(
-            $this->seedDataPath.'/'.CreativePodCsv::FileName,
-            implode(',', CreativePodCsv::Columns)."\n".implode("\n", $rows)."\n",
-        );
+        File::put($this->seedDataPath.'/'.$fileName, implode(',', $columns)."\n".implode("\n", $rows).($rows === [] ? '' : "\n"));
     }
 }

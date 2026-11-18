@@ -7,15 +7,16 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A research condition chosen by the survey: the Creatives for each pod position and one pause Creative (decision 0001).
+ * A research condition chosen by the survey: the pause Creative a participant sees and the Creative pod lineup that plays at the
+ * Content's breaks (DEC-20261117T224401Z-pine-frame). Test cells may share a lineup.
  */
 #[Fillable([
     'key',
     'label',
     'pause_creative_id',
+    'creative_pod_lineup_id',
 ])]
 class TestCell extends Model
 {
@@ -31,12 +32,12 @@ class TestCell extends Model
     }
 
     /**
-     * @return HasMany<TestCellPodCreative, $this>
+     * Null only for a test cell saved before lineups existed; playback reports it.
+     *
+     * @return BelongsTo<CreativePodLineup, $this>
      */
-    public function podCreatives(): HasMany
+    public function lineup(): BelongsTo
     {
-        return $this->hasMany(TestCellPodCreative::class)
-            ->orderBy('pod_position')
-            ->orderBy('sort_order');
+        return $this->belongsTo(CreativePodLineup::class, 'creative_pod_lineup_id');
     }
 }

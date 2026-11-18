@@ -17,8 +17,8 @@
     --color-graphite-100: oklch(0.94 0.004 255);
     --color-playhead: oklch(0.74 0.13 245);
     --color-caution: oklch(0.82 0.14 75);
-    /* Label colour reserved for Creative pod positions. */
-    --color-pod: oklch(0.76 0.15 340);
+    /* Label colour reserved for Creative break positions. */
+    --color-break: oklch(0.76 0.15 340);
 }
 
 @layer base {
@@ -35,13 +35,13 @@
             --color-graphite-100: oklch(0.25 0.012 255);
             --color-playhead: oklch(0.5 0.15 250);
             --color-caution: oklch(0.52 0.12 65);
-            --color-pod: oklch(0.56 0.18 345);
+            --color-break: oklch(0.56 0.18 345);
         }
 
-        /* The picture stays dark in both schemes; pod ticks sit on the player's own control bar. */
+        /* The picture stays dark in both schemes; break ticks sit on the player's own control bar. */
         .dev-shell [data-nuevo-player] {
             color-scheme: dark;
-            --color-pod: oklch(0.76 0.15 340);
+            --color-break: oklch(0.76 0.15 340);
         }
     }
 
@@ -65,14 +65,14 @@
 }
 
 @layer components {
-    /* Pod positions drawn on the Video.js progress bar by creative-pod-marker.js. */
-    .creative-pod-tick {
+    /* Break positions drawn on the Video.js progress bar by creative-break-marker.js. */
+    .creative-break-tick {
         position: absolute;
         top: -3px;
         bottom: -3px;
         width: 3px;
         margin-left: -1.5px;
-        background-color: var(--color-pod);
+        background-color: var(--color-break);
         border-radius: 1px;
         pointer-events: none;
         z-index: 2;
@@ -98,8 +98,8 @@
     }
 
     .schedule-timeline-creative {
-        background-color: color-mix(in oklab, var(--color-pod) 22%, transparent);
-        box-shadow: inset 0 2px 0 var(--color-pod);
+        background-color: color-mix(in oklab, var(--color-break) 22%, transparent);
+        box-shadow: inset 0 2px 0 var(--color-break);
         color: var(--color-graphite-100);
         font-weight: 500;
     }
@@ -108,16 +108,16 @@
         background-image: repeating-linear-gradient(
             -45deg,
             transparent 0 6px,
-            color-mix(in oklab, var(--color-pod) 12%, transparent) 6px 12px
+            color-mix(in oklab, var(--color-break) 12%, transparent) 6px 12px
         );
     }
 
     .schedule-timeline-creative[data-state='playing'] {
-        background-color: color-mix(in oklab, var(--color-pod) 45%, transparent);
+        background-color: color-mix(in oklab, var(--color-break) 45%, transparent);
     }
 
     .schedule-timeline-creative[data-state='played'] {
-        background-color: color-mix(in oklab, var(--color-pod) 12%, transparent);
+        background-color: color-mix(in oklab, var(--color-break) 12%, transparent);
         color: var(--color-graphite-400);
     }
 

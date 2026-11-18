@@ -2,32 +2,31 @@
 
 namespace App\Models;
 
-use Database\Factories\TestCellPodCreativeFactory;
+use Database\Factories\CreativePodCreativeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One Creative in a test cell's ordered lineup for a pod position.
+ * One Creative in a Creative pod, at its place in play order.
  */
 #[Fillable([
-    'test_cell_id',
-    'pod_position',
+    'creative_pod_id',
     'sort_order',
     'creative_id',
 ])]
-class TestCellPodCreative extends Model
+class CreativePodCreative extends Model
 {
-    /** @use HasFactory<TestCellPodCreativeFactory> */
+    /** @use HasFactory<CreativePodCreativeFactory> */
     use HasFactory;
 
     /**
-     * @return BelongsTo<TestCell, $this>
+     * @return BelongsTo<CreativePod, $this>
      */
-    public function testCell(): BelongsTo
+    public function creativePod(): BelongsTo
     {
-        return $this->belongsTo(TestCell::class);
+        return $this->belongsTo(CreativePod::class);
     }
 
     /**
@@ -44,7 +43,6 @@ class TestCellPodCreative extends Model
     protected function casts(): array
     {
         return [
-            'pod_position' => 'integer',
             'sort_order' => 'integer',
         ];
     }

@@ -4,39 +4,59 @@ namespace App\Models;
 
 use Database\Factories\CreativePodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A point in a Content timeline where Creative interrupts playback (decision 0001).
+ * A reusable, ordered sequence of Creatives that plays at a Creative break. The key is a ULID generated on creation.
  */
 #[Fillable([
-    'media_asset_id',
-    'position',
-    'at_seconds',
+    'key',
+    'description',
 ])]
 class CreativePod extends Model
 {
     /** @use HasFactory<CreativePodFactory> */
-    use HasFactory;
+    use HasFactory, HasUlids;
 
     /**
-     * @return BelongsTo<MediaAsset, $this>
+     * The ULID goes in the key column; the integer primary key stays local to each database.
+     *
+     * @return list<string>
      */
-    public function mediaAsset(): BelongsTo
+    public function uniqueIds(): array
     {
-        return $this->belongsTo(MediaAsset::class);
+        return ['key'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'key';
     }
 
     /**
-     * @return array<string, string>
+     * @return HasMany<CreativePodCreative, $this>
      */
-    protected function casts(): array
+    public function podCreatives(): HasMany
     {
-        return [
-            'position' => 'integer',
-            'at_seconds' => 'decimal:3',
-        ];
+        return $this->hasMany(CreativePodCreative::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Total play time of the pod's Creatives. Load podCreatives.creative first.
+     */
+    public function durationSeconds(): float
+    {
+        return (float) $this->podCreatives->sum(fn (CreativePodCreative $podCreative): float => (float) $podCreative->creative->duration_seconds);
+    }
+
+    /**
+     * @return HasMany<CreativePodLineupPod, $this>
+     */
+    public function lineupPlacements(): HasMany
+    {
+        return $this->hasMany(CreativePodLineupPod::class);
     }
 }

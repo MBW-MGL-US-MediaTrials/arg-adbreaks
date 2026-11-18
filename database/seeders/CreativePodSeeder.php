@@ -4,55 +4,89 @@ namespace Database\Seeders;
 
 use App\MediaAssetKind;
 use App\Models\CreativePod;
+use App\Models\CreativePodCreative;
+use App\Models\CreativePodLineupPod;
 use App\Models\MediaAsset;
+use App\Support\CreativePodCreativeCsv;
 use App\Support\CreativePodCsv;
+use App\Support\CreativePodLineupPodCsv;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
- * Makes the Creative pod table match the committed CSV (decision 0006). Runs after the catalog is restored.
+ * Makes Creative pods and their Creatives match the committed CSVs (decision 0006).
+ * Runs after the catalog is restored. Every row is checked before anything changes.
  */
 class CreativePodSeeder extends Seeder
 {
-    public function run(CreativePodCsv $podCsv): void
+    public function run(CreativePodCsv $podCsv, CreativePodCreativeCsv $podCreativeCsv, CreativePodLineupPodCsv $lineupPodCsv, bool $restoreLineups = false): void
     {
-        if (! is_file($podCsv->path())) {
-            $this->command?->warn('No '.CreativePodCsv::FileName.' found; Creative pods were left unchanged.');
+        if (! is_file($podCsv->path()) && ! is_file($podCreativeCsv->path())) {
+            $this->command?->warn('No Creative pod seed files found; Creative pods were left unchanged.');
 
             return;
         }
 
-        $rows = $podCsv->read();
-        $assets = MediaAsset::query()
-            ->whereIn('vimeo_video_id', array_unique(array_column($rows, 'vimeo_video_id')))
+        $pods = $podCsv->read();
+        $podCreatives = $podCreativeCsv->read();
+        $podKeys = array_fill_keys(array_column($pods, 'key'), true);
+        $creatives = MediaAsset::query()
+            ->whereIn('vimeo_video_id', array_unique(array_column($podCreatives, 'vimeo_video_id')))
             ->get()
             ->keyBy('vimeo_video_id');
 
-        foreach ($rows as $row) {
-            $fail = $podCsv->failureAt($row['line']);
-            $asset = $assets->get($row['vimeo_video_id']) ?? $fail("Vimeo video {$row['vimeo_video_id']} is not in the catalog.");
+        foreach ($podCreatives as $row) {
+            $fail = $podCreativeCsv->failureAt($row['line']);
 
-            if ($asset->kind !== MediaAssetKind::Content) {
-                $fail("Vimeo video {$row['vimeo_video_id']} is not Content.");
+            if (! isset($podKeys[$row['creative_pod_key']])) {
+                $fail("Creative pod {$row['creative_pod_key']} is not in ".CreativePodCsv::FileName.'.');
             }
 
-            if ($asset->duration_seconds !== null && (float) $row['at_seconds'] >= (float) $asset->duration_seconds) {
-                $fail("at_seconds {$row['at_seconds']} must be before the end of Vimeo video {$row['vimeo_video_id']} ({$asset->duration_seconds} s).");
+            $creative = $creatives->get($row['vimeo_video_id']) ?? $fail("Vimeo video {$row['vimeo_video_id']} is not in the catalog.");
+
+            if ($creative->kind !== MediaAssetKind::Creative) {
+                $fail("Vimeo video {$row['vimeo_video_id']} is not Creative.");
             }
         }
 
-        DB::transaction(function () use ($rows, $assets): void {
+        $podsWithCreatives = array_fill_keys(array_column($podCreatives, 'creative_pod_key'), true);
+
+        foreach ($pods as $pod) {
+            if (! isset($podsWithCreatives[$pod['key']])) {
+                $podCsv->failureAt($pod['line'])("Creative pod {$pod['key']} has no Creatives in ".CreativePodCreativeCsv::FileName.'.');
+            }
+        }
+
+        DB::transaction(function () use ($pods, $podCreatives, $creatives, $lineupPodCsv, $restoreLineups): void {
+            if (CreativePodLineupPod::query()->exists()) {
+                if (! $restoreLineups || ! is_file($lineupPodCsv->path())) {
+                    throw new RuntimeException('Cannot rebuild Creative pods while lineup placements exist: restore the study setup together with '.CreativePodLineupPodCsv::FileName.'.');
+                }
+
+                CreativePodLineupPod::query()->delete();
+            }
+            CreativePodCreative::query()->delete();
             CreativePod::query()->delete();
 
-            foreach ($rows as $row) {
-                CreativePod::query()->create([
-                    'media_asset_id' => $assets->get($row['vimeo_video_id'])->id,
-                    'position' => $row['position'],
-                    'at_seconds' => $row['at_seconds'],
+            $podIds = [];
+
+            foreach ($pods as $pod) {
+                $podIds[$pod['key']] = CreativePod::query()->create([
+                    'key' => $pod['key'],
+                    'description' => $pod['description'],
+                ])->id;
+            }
+
+            foreach ($podCreatives as $row) {
+                CreativePodCreative::query()->create([
+                    'creative_pod_id' => $podIds[$row['creative_pod_key']],
+                    'sort_order' => $row['sort_order'],
+                    'creative_id' => $creatives->get($row['vimeo_video_id'])->id,
                 ]);
             }
         });
 
-        $this->command?->info('Restored '.count($rows).' Creative pods from '.CreativePodCsv::FileName.'.');
+        $this->command?->info('Restored '.count($pods).' Creative pods with '.count($podCreatives).' Creatives.');
     }
 }

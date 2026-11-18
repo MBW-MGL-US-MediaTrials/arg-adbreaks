@@ -6,21 +6,21 @@ namespace App\Support;
 
 use App\Models\CreativePod;
 use Closure;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * The committed Creative pod positions for each Content, keyed by stable Vimeo video ID (decisions 0005 and 0006).
+ * The committed Creative pods, keyed by their generated ULID.
  *
- * @extends SeedCsv<array{line: int, vimeo_video_id: int, position: int, at_seconds: string}>
+ * @extends SeedCsv<array{line: int, key: string, description: string}>
  */
 class CreativePodCsv extends SeedCsv
 {
-    public const string FileName = '020_creative_pods.csv';
+    public const string FileName = '060_creative_pods.csv';
 
     public const array Columns = [
-        'vimeo_video_id',
-        'position',
-        'at_seconds',
+        'key',
+        'description',
     ];
 
     public function fileName(): string
@@ -40,63 +40,45 @@ class CreativePodCsv extends SeedCsv
     {
         $this->writeRows(
             CreativePod::query()
-                ->join('media_assets', 'media_assets.id', '=', 'creative_pods.media_asset_id')
-                ->orderBy('media_assets.vimeo_video_id')
-                ->orderBy('creative_pods.position')
-                ->select('media_assets.vimeo_video_id', 'creative_pods.position', 'creative_pods.at_seconds')
+                ->orderBy('key')
                 ->lazy()
-                ->map(fn (CreativePod $pod): array => [$pod->vimeo_video_id, $pod->position, $pod->at_seconds]),
+                ->map(fn (CreativePod $pod): array => [$pod->key, $pod->description]),
         );
     }
 
     /**
-     * Rows for each video must be listed together with positions 1..n in order and strictly increasing times.
-     *
-     * @return list<array{line: int, vimeo_video_id: int, position: int, at_seconds: string}>
+     * @return list<array{line: int, key: string, description: string}>
      *
      * @throws RuntimeException
      */
     public function read(): array
     {
-        /** @var array<int, array{position: int, at_milliseconds: int}> $previous */
-        $previous = [];
-        $currentVideoId = null;
+        $seenKeys = [];
+        $seenDescriptions = [];
 
-        return $this->readRows(function (array $row, int $line, Closure $fail) use (&$previous, &$currentVideoId): array {
-            if (! ctype_digit($row['vimeo_video_id']) || (int) $row['vimeo_video_id'] < 1) {
-                $fail('vimeo_video_id must be a positive whole number.');
+        return $this->readRows(function (array $row, int $line, Closure $fail) use (&$seenKeys, &$seenDescriptions): array {
+            if (! self::isKey($row['key'])) {
+                $fail('key must be a lowercase ULID.');
             }
 
-            if (! ctype_digit($row['position']) || (int) $row['position'] < 1) {
-                $fail('position must be a positive whole number.');
+            if (isset($seenKeys[$row['key']])) {
+                $fail("key {$row['key']} is listed more than once.");
             }
 
-            if (preg_match('/^\d+(\.\d{1,3})?$/', $row['at_seconds']) !== 1) {
-                $fail('at_seconds must be a non-negative number with at most 3 decimal places.');
+            $description = trim($row['description']);
+
+            if ($description === '') {
+                $fail('description must not be blank.');
             }
 
-            $videoId = (int) $row['vimeo_video_id'];
-            $position = (int) $row['position'];
-            $atMilliseconds = (int) round((float) $row['at_seconds'] * 1000);
-
-            if ($videoId !== $currentVideoId && isset($previous[$videoId])) {
-                $fail("rows for Vimeo video {$videoId} must be listed together.");
+            if (isset($seenDescriptions[mb_strtolower($description)])) {
+                $fail("description {$description} is listed more than once.");
             }
 
-            $expectedPosition = ($previous[$videoId]['position'] ?? 0) + 1;
+            $seenKeys[$row['key']] = true;
+            $seenDescriptions[mb_strtolower($description)] = true;
 
-            if ($position !== $expectedPosition) {
-                $fail("Vimeo video {$videoId} position must be {$expectedPosition}, found {$position}.");
-            }
-
-            if (isset($previous[$videoId]) && $atMilliseconds <= $previous[$videoId]['at_milliseconds']) {
-                $fail("Vimeo video {$videoId} pod {$position} must be later than pod ".($position - 1).'.');
-            }
-
-            $currentVideoId = $videoId;
-            $previous[$videoId] = ['position' => $position, 'at_milliseconds' => $atMilliseconds];
-
-            return ['line' => $line, 'vimeo_video_id' => $videoId, 'position' => $position, 'at_seconds' => number_format($atMilliseconds / 1000, 3, '.', '')];
+            return ['line' => $line, 'key' => $row['key'], 'description' => $description];
         });
     }
 
@@ -106,5 +88,10 @@ class CreativePodCsv extends SeedCsv
     public function failureAt(int $line): Closure
     {
         return $this->failure($line);
+    }
+
+    public static function isKey(string $value): bool
+    {
+        return Str::isUlid($value) && $value === strtolower($value);
     }
 }

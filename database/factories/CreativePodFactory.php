@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\CreativePod;
-use App\Models\MediaAsset;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,9 +18,7 @@ class CreativePodFactory extends Factory
     public function definition(): array
     {
         return [
-            'media_asset_id' => MediaAsset::factory()->content(),
-            'position' => 1,
-            'at_seconds' => fake()->randomFloat(3, 1, 9),
+            'description' => 'Pod '.fake()->unique()->numberBetween(1, 99999),
         ];
     }
 }

@@ -12,7 +12,7 @@
     </x-slot:head>
 
     <p class="max-w-[72ch] text-graphite-400">
-        Play a Content with a test cell's Creative pods, pause Creative and pause prompt. Controls, skipping and the five-second Continue requirement are provisional settings for testing.
+        Play a Content with a test cell's Creative breaks, pause Creative and pause prompt. Controls, skipping and the five-second Continue requirement are provisional settings for testing.
     </p>
 
     @if ($contents->isEmpty() || $cells->isEmpty())
@@ -20,7 +20,7 @@
             <p class="font-medium text-graphite-100">{{ $contents->isEmpty() ? 'There is no Content in the catalog yet.' : 'There are no test cells yet.' }}</p>
             <p class="mt-1 text-graphite-400">
                 @if ($contents->isEmpty())
-                    Sync the Content folder in the <a href="{{ route('dev.catalog.index') }}" class="text-playhead underline-offset-4 hover:underline">catalog</a>, mark its pods, then return here.
+                    Sync the Content folder in the <a href="{{ route('dev.catalog.index') }}" class="text-playhead underline-offset-4 hover:underline">catalog</a>, mark its breaks, then return here.
                 @else
                     Add one in <a href="{{ route('dev.test-cells.index', ['cell' => 'new']) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>, then return here.
                 @endif
@@ -33,7 +33,7 @@
                 <select id="preview-content" name="content" required class="{{ $selectClass }}">
                     <option value="">Choose Content</option>
                     @foreach ($contents as $content)
-                        <option value="{{ $content->id }}" @selected($selectedContent?->is($content))>{{ $content->title }} ({{ $plural($content->creative_pods_count, 'pod') }}){{ $content->is_active ? '' : ' · inactive' }}</option>
+                        <option value="{{ $content->id }}" @selected($selectedContent?->is($content))>{{ $content->title }} ({{ $plural($content->creative_breaks_count, 'break') }}){{ $content->is_active ? '' : ' · inactive' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -42,7 +42,7 @@
                 <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
                     <option value="">Choose a test cell</option>
                     @foreach ($cells as $cell)
-                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} ({{ $plural($cell->podCreatives->pluck('pod_position')->unique()->count(), 'position') }})</option>
+                        <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -93,9 +93,20 @@
                         <li>{{ $problem }}</li>
                     @endforeach
                 </ul>
-                <p class="mt-2 text-graphite-400">Fix the pods in <a href="{{ route('dev.creative-pods.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative pods</a> or the lineup in <a href="{{ route('dev.test-cells.index', ['cell' => $selectedCell->id]) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>.</p>
+                <p class="mt-2 text-graphite-400">Fix the breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a>, their pods in <a href="{{ $selectedCell->lineup ? route('dev.creative-pod-lineups.index', ['lineup' => $selectedCell->lineup->key]) : route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:underline">Creative pod lineups</a>, or the test cell's pause Creative and lineup in <a href="{{ route('dev.test-cells.index', ['cell' => $selectedCell->id]) }}" class="text-playhead underline-offset-4 hover:underline">test cells</a>.</p>
             </div>
         @elseif ($schedule)
+            @if ($schedule->warnings !== [])
+                <div class="mt-6 max-w-5xl rounded-md border border-caution/60 bg-graphite-900 px-5 py-4 text-sm" role="status">
+                    <p class="font-medium text-caution">This plays, but check the setup.</p>
+                    <ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-graphite-100">
+                        @foreach ($schedule->warnings as $warning)
+                            <li>{{ $warning }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-2 text-graphite-400">Mark breaks in <a href="{{ route('dev.creative-breaks.index', ['asset' => $selectedContent->id]) }}" class="text-playhead underline-offset-4 hover:underline">Creative breaks</a> and choose their pods in <a href="{{ route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:underline">Creative pod lineups</a>.</p>
+                </div>
+            @endif
             <div
                 data-schedule-preview
                 data-continue-after-ms="{{ $continueAfterMs }}"
@@ -141,7 +152,7 @@
                         </div>
                         <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-graphite-400">
                             <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-graphite-800" aria-hidden="true"></span>Content</span>
-                            <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-pod/45" aria-hidden="true"></span>Creative (pod·order)</span>
+                            <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-break/45" aria-hidden="true"></span>Creative (break·order)</span>
                             <span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-[1px] bg-graphite-900 shadow-[inset_0_2px_0_var(--color-caution)]" aria-hidden="true"></span>Skipped or failed</span>
                             <span>Striped: length unknown until it plays</span>
                         </p>
@@ -161,19 +172,22 @@
                 <aside class="flex min-w-0 flex-col bg-graphite-950" aria-label="Schedule">
                     <div class="flex items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
                         <h2 class="font-medium text-graphite-100">Schedule</h2>
-                        <p class="text-sm text-graphite-400">{{ $plural(count($schedule->pods), 'pod') }}</p>
+                        <p class="text-sm text-graphite-400">{{ $plural(count($schedule->breaks), 'break') }}</p>
                     </div>
                     <ol class="divide-y divide-graphite-700">
-                        @foreach ($schedule->pods as $pod)
+                        @foreach ($schedule->breaks as $creativeBreak)
                             <li class="flex flex-col gap-1.5 px-4 py-3">
                                 <p class="flex items-center gap-2">
-                                    <span class="size-2.5 shrink-0 rounded-full bg-pod" aria-hidden="true"></span>
-                                    <span class="text-sm font-medium text-graphite-100">Pod {{ $pod['position'] }}</span>
-                                    <span class="ml-auto text-sm text-graphite-400 tabular-nums">{{ Timecode::format(Timecode::fromSeconds($pod['at_seconds'])) }}</span>
+                                    <span class="size-2.5 shrink-0 rounded-full bg-break" aria-hidden="true"></span>
+                                    <span class="text-sm font-medium text-graphite-100">Break {{ $creativeBreak['position'] }}</span>
+                                    <span class="ml-auto text-sm text-graphite-400 tabular-nums">{{ Timecode::format(Timecode::fromSeconds($creativeBreak['at_seconds'])) }}</span>
                                 </p>
+                                @if ($creativeBreak['creatives'] === [])
+                                    <p class="pl-4.5 text-sm text-graphite-400">No pods; plays nothing.</p>
+                                @endif
                                 <ol class="flex flex-col gap-0.5 pl-4.5 text-sm">
-                                    @foreach ($pod['creatives'] as $creative)
-                                        <li data-timeline-item="pod-{{ $pod['position'] }}-creative-{{ $loop->iteration }}" class="-mx-1.5 flex gap-2 rounded-sm px-1.5 data-active:bg-pod/20 data-active:text-graphite-50">
+                                    @foreach ($creativeBreak['creatives'] as $creative)
+                                        <li data-timeline-item="break-{{ $creativeBreak['position'] }}-creative-{{ $loop->iteration }}" class="-mx-1.5 flex gap-2 rounded-sm px-1.5 data-active:bg-break/20 data-active:text-graphite-50">
                                             <span class="w-4 shrink-0 text-right text-graphite-400 tabular-nums">{{ $loop->iteration }}</span>
                                             <span class="min-w-0 flex-1 truncate text-graphite-100">{{ $creative['title'] }}</span>
                                             <span class="text-graphite-400 tabular-nums">{{ $creative['duration_seconds'] === null ? '–' : Timecode::format(Timecode::fromSeconds($creative['duration_seconds'])) }}</span>

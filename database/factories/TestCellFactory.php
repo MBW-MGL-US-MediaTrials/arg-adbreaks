@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\CreativePodLineup;
 use App\Models\PauseCreative;
 use App\Models\TestCell;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,6 +23,7 @@ class TestCellFactory extends Factory
             'key' => fake()->unique()->regexify('cell-[a-z0-9]{6}'),
             'label' => fake()->words(2, true),
             'pause_creative_id' => PauseCreative::factory(),
+            'creative_pod_lineup_id' => CreativePodLineup::factory(),
         ];
     }
 }

@@ -2,15 +2,15 @@
 
 namespace Database\Factories;
 
+use App\Models\CreativePod;
+use App\Models\CreativePodCreative;
 use App\Models\MediaAsset;
-use App\Models\TestCell;
-use App\Models\TestCellPodCreative;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<TestCellPodCreative>
+ * @extends Factory<CreativePodCreative>
  */
-class TestCellPodCreativeFactory extends Factory
+class CreativePodCreativeFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -20,8 +20,7 @@ class TestCellPodCreativeFactory extends Factory
     public function definition(): array
     {
         return [
-            'test_cell_id' => TestCell::factory(),
-            'pod_position' => 1,
+            'creative_pod_id' => CreativePod::factory(),
             'sort_order' => 1,
             'creative_id' => MediaAsset::factory()->creative(),
         ];

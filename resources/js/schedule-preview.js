@@ -1,4 +1,4 @@
-import { formatTimecode } from './creative-pod-marker.js';
+import { formatTimecode } from './creative-break-marker.js';
 import { isCreativePlaying, playCreativeSchedule } from './creative-schedule.js';
 import { createPlaybackClock, updateContinue } from './playback-clock.js';
 import { initializeScheduleTimeline } from './schedule-timeline.js';
@@ -35,7 +35,7 @@ export function initializeSchedulePreview(root, player) {
 
         const [, position, , order] = String(id).split('-');
 
-        return `Pod ${position}, Creative ${order} ${EVENT_LABELS[event] ?? event}`;
+        return `Break ${position}, Creative ${order} ${EVENT_LABELS[event] ?? event}`;
     };
 
     const clock = createPlaybackClock(performance.now());

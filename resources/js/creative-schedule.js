@@ -8,22 +8,22 @@ export function isCreativePlaying(player) {
 }
 
 /**
- * Builds the vroll list: Creatives that share a pod time play back to back, in lineup order.
+ * Builds the vroll list: Creatives that share a break time play back to back, in lineup order.
  */
-export function vrollCreatives(pods, { skipAfterSeconds = null } = {}) {
-    return pods.flatMap((pod) =>
-        pod.creatives.map((creative, index) => ({
-            id: `pod-${pod.position}-creative-${index + 1}`,
+export function vrollCreatives(breaks, { skipAfterSeconds = null } = {}) {
+    return breaks.flatMap((creativeBreak) =>
+        creativeBreak.creatives.map((creative, index) => ({
+            id: `break-${creativeBreak.position}-creative-${index + 1}`,
             src: creative.sources[0].src,
             type: creative.sources[0].type,
-            offset: pod.at_seconds,
+            offset: creativeBreak.at_seconds,
             ...(skipAfterSeconds === null ? {} : { skip: skipAfterSeconds }),
         })),
     );
 }
 
 /**
- * The pause Creative's time-left line: whole minutes of Content left, rounded up, so it reaches 0 only at the end. Creative pods are not counted.
+ * The pause Creative's time-left line: whole minutes of Content left, rounded up, so it reaches 0 only at the end. Creative breaks are not counted.
  */
 export function describeTimeLeft(contentSecondsLeft) {
     const minutes = Math.max(0, Math.ceil(contentSecondsLeft / 60));
@@ -231,7 +231,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         'Skip Ad in %%TIME%%': 'Skip in %%TIME%%',
     });
     player.on('vroll', (_event, data) => onEvent(data.event, data.id));
-    player.vroll(vrollCreatives(schedule.pods, { skipAfterSeconds }));
+    player.vroll(vrollCreatives(schedule.breaks, { skipAfterSeconds }));
 
     if (overlay instanceof HTMLElement && schedule.pause_creative) {
         pauseCreative = initializePauseCreative(player, overlay, {

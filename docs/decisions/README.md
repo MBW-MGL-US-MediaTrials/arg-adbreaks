@@ -43,6 +43,8 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [0011](0011-content-thumbnail-candidates.md) | Content thumbnail candidates per approved Content | Accepted | 2026-11-17 |
 | [0012](0012-approved-content-ids-in-survey-api.md) | Approved Content IDs in the survey API | Accepted | 2026-11-17 |
 | [DEC-20261117T212837Z-clay-beam](DEC-20261117T212837Z-clay-beam.md) | Record IDs from an Artisan command | Proposed | 2026-11-17 |
+| [DEC-20261117T214511Z-cork-doorway](DEC-20261117T214511Z-cork-doorway.md) | Creative breaks and reusable Creative pods | Proposed | 2026-11-17 |
+| [DEC-20261117T224401Z-pine-frame](DEC-20261117T224401Z-pine-frame.md) | Test cells choose a Creative pod lineup | Proposed | 2026-11-17 |
 
 Existing numbered records keep their filenames. Two
 parallel branches independently recorded `0010`; use the full title or file link

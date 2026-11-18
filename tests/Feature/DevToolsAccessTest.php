@@ -13,7 +13,7 @@ class DevToolsAccessTest extends TestCase
         $this->get(route('dev.index'))
             ->assertOk()
             ->assertSee('Dev tools')
-            ->assertSee('Creative pods');
+            ->assertSee('Creative breaks');
     }
 
     /**
