@@ -10,6 +10,7 @@ export default defineConfig({
             assets: [
                 'resources/images/content-thumbnails/**/*.{jpg,jpeg,png,webp}',
                 'resources/images/pause-creatives/**/*.{jpg,jpeg,png,webp}',
+                'resources/images/pause-creative-options/**/*.{jpg,jpeg,png,webp}',
             ],
             refresh: true,
             fonts: [

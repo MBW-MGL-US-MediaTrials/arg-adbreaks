@@ -8,6 +8,7 @@ use App\Http\Controllers\Dev\CreativeBreakController;
 use App\Http\Controllers\Dev\CreativePodController;
 use App\Http\Controllers\Dev\CreativePodLineupController;
 use App\Http\Controllers\Dev\ExperienceDefaultsController;
+use App\Http\Controllers\Dev\PauseCreativeApprovalController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
@@ -92,6 +93,13 @@ Route::prefix('dev')
                 Route::post('/', [PauseCreativeController::class, 'store'])->name('store');
                 Route::patch('/{pauseCreative}', [PauseCreativeController::class, 'update'])->name('update');
                 Route::delete('/{pauseCreative}', [PauseCreativeController::class, 'destroy'])->name('destroy');
+            });
+
+        Route::prefix('pause-creative-approval')
+            ->name('pause-creative-approval.')
+            ->group(function (): void {
+                Route::get('/', [PauseCreativeApprovalController::class, 'index'])->name('index');
+                Route::patch('/{option}', [PauseCreativeApprovalController::class, 'apply'])->name('apply');
             });
 
         Route::prefix('test-cells')

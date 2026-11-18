@@ -1,0 +1,43 @@
+id,pause_creative_key,palette,layout,image_file,fill_color,light_background
+L00,loreal-standard,Original standard,"Headline, jar and full bottom lockup",L00.png,#091125,0
+L01,loreal-standard,Midnight Navy,Centered pair,L01.jpg,#091125,0
+L02,loreal-standard,Midnight Navy,Hero jar,L02.jpg,#091125,0
+L03,loreal-standard,Midnight Navy,Wordmark only,L03.jpg,#091125,0
+L04,loreal-standard,Midnight Navy,Full bottom lockup,L04.jpg,#091125,0
+L05,loreal-standard,Black Lacquer,Centered pair,L05.jpg,#0b0908,0
+L06,loreal-standard,Black Lacquer,Hero jar,L06.jpg,#0b0908,0
+L07,loreal-standard,Black Lacquer,Wordmark only,L07.jpg,#0b0908,0
+L08,loreal-standard,Black Lacquer,Full bottom lockup,L08.jpg,#0b0908,0
+L09,loreal-standard,Porcelain White,Centered pair,L09.jpg,#e3ded9,1
+L10,loreal-standard,Porcelain White,Hero jar,L10.jpg,#e3ded9,1
+L11,loreal-standard,Porcelain White,Wordmark only,L11.jpg,#e3ded9,1
+L12,loreal-standard,Porcelain White,Full bottom lockup,L12.jpg,#e3ded9,1
+L13,loreal-standard,Champagne Gold,Centered pair,L13.jpg,#ceb189,1
+L14,loreal-standard,Champagne Gold,Hero jar,L14.jpg,#ceb189,1
+L15,loreal-standard,Champagne Gold,Wordmark only,L15.jpg,#ceb189,1
+L16,loreal-standard,Champagne Gold,Full bottom lockup,L16.jpg,#ceb189,1
+L17,loreal-standard,Bronze Gold,Centered pair,L17.jpg,#382411,0
+L18,loreal-standard,Bronze Gold,Hero jar,L18.jpg,#382411,0
+L19,loreal-standard,Bronze Gold,Wordmark only,L19.jpg,#382411,0
+L20,loreal-standard,Bronze Gold,Full bottom lockup,L20.jpg,#382411,0
+U00,ulta-standard,Original standard,"Headline, bag and logo",U00.png,#7d2a06,0
+U01,ulta-standard,Orange Spotlight,Bag only,U01.jpg,#7d2a06,0
+U02,ulta-standard,Orange Spotlight,Full-scale bag,U02.jpg,#7d2a06,0
+U03,ulta-standard,Orange Seamless,Bag with breathing room,U03.jpg,#ab3809,1
+U04,ulta-standard,Orange Spotlight,Campaign line,U04.jpg,#7d2a06,0
+U05,ulta-standard,Orange Seamless,Two-line headline,U05.jpg,#ab3809,1
+U06,ulta-standard,Pomegranate Studio,Bag only,U06.jpg,#4b0d1e,0
+U07,ulta-standard,Pomegranate Lacquer,Full-scale bag,U07.jpg,#340812,0
+U08,ulta-standard,Pomegranate Lacquer,Bag with breathing room,U08.jpg,#340812,0
+U09,ulta-standard,Pomegranate Studio,Campaign line,U09.jpg,#4b0d1e,0
+U10,ulta-standard,Pomegranate Lacquer,Two-line headline,U10.jpg,#340812,0
+U11,ulta-standard,Lipstick Studio,Bag only,U11.jpg,#650c3a,0
+U12,ulta-standard,Lipstick Color Wash,Full-scale bag,U12.jpg,#a33062,1
+U13,ulta-standard,Lipstick Studio,Bag with breathing room,U13.jpg,#650c3a,0
+U14,ulta-standard,Deep Lipstick,Campaign line,U14.jpg,#3b082b,0
+U15,ulta-standard,Lipstick Studio,Two-line headline,U15.jpg,#650c3a,0
+U16,ulta-standard,Orange Seamless,Bag only,U16.jpg,#ab3809,1
+U17,ulta-standard,Lipstick Color Wash,Bag only,U17.jpg,#a33062,1
+U18,ulta-standard,Deep Lipstick,Full-scale bag,U18.jpg,#3b082b,0
+U19,ulta-standard,Lipstick Color Wash,Campaign line,U19.jpg,#a33062,1
+U20,ulta-standard,Deep Lipstick,Two-line headline,U20.jpg,#3b082b,0
