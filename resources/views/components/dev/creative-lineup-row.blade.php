@@ -1,4 +1,4 @@
-@props(['creatives' => null, 'pods' => null, 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null])
+@props(['creatives' => null, 'pods' => null, 'position' => 0, 'order' => 0, 'selected' => null, 'spare' => false, 'field' => null, 'unavailableTitle' => null])
 
 @php
     use App\Support\Timecode;
@@ -44,6 +44,9 @@
         class="min-h-10 min-w-0 flex-1 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40"
     >
         <option value="">{{ $spare ? "Add a {$noun}…" : "Choose a {$noun}" }}</option>
+        @if ($unavailableTitle !== null)
+            <option value="{{ $selected }}" selected>{{ $unavailableTitle }} · unavailable (replace or remove)</option>
+        @endif
         @foreach ($options as $option)
             <option value="{{ $option['value'] }}" data-duration="{{ $option['duration'] }}" @selected((string) $selected === (string) $option['value'])>{{ $option['label'] }}</option>
         @endforeach

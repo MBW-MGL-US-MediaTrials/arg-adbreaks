@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-16
 - Decision owner: Study owner
+- Thumbnail-ownership provision superseded by [decision 0011](0011-content-thumbnail-candidates.md); other provisions remain accepted.
 - Source: Issue #55, the owner's implementation-proposal approval, and the owner's
   approval of the study deck's examples as the visual target (same day)
 

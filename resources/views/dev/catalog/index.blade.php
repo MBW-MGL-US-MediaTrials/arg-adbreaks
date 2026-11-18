@@ -1,4 +1,6 @@
 @php
+    use App\ApprovedContent;
+    use App\Http\Requests\Dev\SaveContentThumbnailCandidateRequest;
     use App\Http\Requests\Dev\SaveContentThumbnailRequest;
     use App\Http\Requests\Dev\UpdateMediaAssetRequest;
     use App\MediaAssetKind;
@@ -60,13 +62,23 @@
         <p class="text-graphite-400">
             Content and Creative from the Vimeo folders set in <code class="text-graphite-100">VIMEO_CONTENT_FOLDER_URI</code>
             and <code class="text-graphite-100">VIMEO_CREATIVE_FOLDER_URI</code>. Kind comes from the folder.
-            Saving a title, thumbnail or active state also updates the committed seed file.
+            Saving a title, Content ID, thumbnail or active state also updates the committed seed file.
+            The survey API accepts only the approved Content IDs, and each one must be mapped to an active Content here.
         </p>
         <p class="text-graphite-400">
             Each Content needs a thumbnail for its composed pause Creative: a 2:3 portrait image, ideally 1200 × 1800 px or larger
             (JPEG, PNG, or WebP, up to {{ SaveContentThumbnailRequest::MaxImageKilobytes / 1024 }} MB). It is saved in
             <code class="text-graphite-100">resources/images/content-thumbnails</code>; run Vite while uploading, or rebuild the assets before viewing it.
+            Approved Content chooses among <a href="#content-thumbnails" class="text-playhead underline-offset-4 hover:underline">thumbnail candidates</a>;
+            an upload becomes the assigned thumbnail.
         </p>
+
+        @if ($unmappedContentIds !== [])
+            <p class="text-caution">
+                Not mapped to an active Content yet ({{ count($unmappedContentIds) }} of {{ count(ApprovedContent::cases()) }}):
+                {{ implode(', ', $unmappedContentIds) }}. The survey API rejects these until they are mapped.
+            </p>
+        @endif
 
         @if (session('status'))
             <p class="text-graphite-100" role="status">{{ session('status') }}</p>
@@ -142,6 +154,7 @@
                 <thead class="bg-graphite-900 text-graphite-400">
                     <tr>
                         <x-dev.sort-header column="title" label="Title" :$sort :$direction />
+                        <x-dev.sort-header column="content_id" label="Content ID" :$sort :$direction />
                         <th scope="col" class="px-4 py-2.5 font-normal">Thumbnail</th>
                         <x-dev.sort-header column="kind" label="Kind" :$sort :$direction />
                         <x-dev.sort-header column="duration" label="Duration" align="right" :$sort :$direction />
@@ -163,6 +176,8 @@
                             $titleError = $rowErrors->first('title');
                             $titleValue = $rowErrors->any() ? old('title', $asset->title) : $asset->title;
                             $activeValue = $rowErrors->any() ? (bool) old('is_active', $asset->is_active) : $asset->is_active;
+                            $contentIdError = $rowErrors->first('content_id');
+                            $contentIdValue = $rowErrors->any() ? old('content_id', $asset->content_id?->value) : $asset->content_id?->value;
                         @endphp
                         <tr class="align-top transition-colors duration-150 hover:bg-graphite-900">
                             <th scope="row" class="px-4 py-2 font-normal">
@@ -189,12 +204,45 @@
                                     <p id="{{ $formId }}-title-error" class="mt-1 text-xs text-caution">{{ $titleError }}</p>
                                 @endif
                             </th>
+                            <td class="px-4 py-2">
+                                @if ($asset->kind === MediaAssetKind::Content)
+                                    <label for="{{ $formId }}-content-id" class="sr-only">Content ID for {{ $asset->title }}</label>
+                                    <select
+                                        id="{{ $formId }}-content-id"
+                                        form="{{ $formId }}"
+                                        name="content_id"
+                                        @if ($contentIdError) aria-invalid="true" aria-describedby="{{ $formId }}-content-id-error" @endif
+                                        @class([
+                                            'w-full min-w-56 rounded border bg-graphite-950 px-2 py-1 text-graphite-100 transition-colors duration-150 hover:border-graphite-400 focus:border-playhead',
+                                            'border-caution' => $contentIdError,
+                                            'border-graphite-700' => ! $contentIdError,
+                                        ])
+                                    >
+                                        <option value="">Not mapped</option>
+                                        @foreach (ApprovedContent::cases() as $approvedContent)
+                                            <option value="{{ $approvedContent->value }}" @selected($contentIdValue === $approvedContent->value)>{{ $approvedContent->value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @if ($contentIdError)
+                                        <p id="{{ $formId }}-content-id-error" class="mt-1 max-w-56 text-xs text-caution">{{ $contentIdError }}</p>
+                                    @endif
+                                @else
+                                    <span class="text-graphite-400">—</span>
+                                @endif
+                            </td>
                             <td class="min-w-60 px-4 py-2">
                                 @if ($asset->kind === MediaAssetKind::Content)
                                     @php
-                                        $thumbnailErrors = $errors->getBag(SaveContentThumbnailRequest::errorBagFor($asset));
+                                        // Approved Content uploads a new assigned candidate (decision 0011); other Content keeps its own file.
+                                        $hasCandidates = $asset->content_id !== null;
+                                        $thumbnailErrors = $errors->getBag($hasCandidates
+                                            ? SaveContentThumbnailCandidateRequest::errorBagFor($asset->content_id)
+                                            : SaveContentThumbnailRequest::errorBagFor($asset));
                                         $thumbnailUrl = $asset->thumbnailUrl();
                                         $thumbnailAction = $thumbnailUrl ? 'Replace' : 'Upload';
+                                        $thumbnailUploadUrl = $hasCandidates
+                                            ? route('dev.catalog.content-thumbnails.store', $asset->content_id)
+                                            : route('dev.catalog.thumbnail.store', $asset);
                                     @endphp
                                     <div class="flex items-start gap-3">
                                         @if ($thumbnailUrl)
@@ -206,7 +254,7 @@
                                             <span class="flex aspect-[2/3] w-12 shrink-0 items-center justify-center rounded-sm border border-dashed border-caution/70 text-center text-xs text-caution">None</span>
                                         @endif
                                         <div class="flex min-w-0 flex-col items-start gap-1.5">
-                                            <form method="POST" action="{{ route('dev.catalog.thumbnail.store', $asset) }}" enctype="multipart/form-data">
+                                            <form method="POST" action="{{ $thumbnailUploadUrl }}" enctype="multipart/form-data">
                                                 @csrf
                                                 <label class="inline-flex cursor-pointer items-center whitespace-nowrap rounded border border-graphite-700 px-2.5 py-1 text-xs text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-playhead">
                                                     {{ $thumbnailAction }} image…
@@ -222,7 +270,11 @@
                                                     >
                                                 </label>
                                             </form>
-                                            @if ($thumbnailUrl)
+                                            @if ($hasCandidates)
+                                                <a href="#thumbnails-{{ $asset->content_id->value }}" class="text-xs text-graphite-400 underline-offset-4 transition-colors duration-150 hover:text-graphite-100 hover:underline">
+                                                    Choose another<span class="sr-only"> thumbnail for {{ $asset->title }}</span>
+                                                </a>
+                                            @elseif ($thumbnailUrl)
                                                 <form method="POST" action="{{ route('dev.catalog.thumbnail.destroy', $asset) }}">
                                                     @csrf
                                                     @method('DELETE')
@@ -248,7 +300,9 @@
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                 @if ($asset->kind === MediaAssetKind::Content)
-                                    @php($breaksDiffer = $breakCounts->isMismatched($asset, $asset->creative_breaks_count))
+                                    @php
+                                        $breaksDiffer = $breakCounts->isMismatched($asset, $asset->creative_breaks_count);
+                                    @endphp
                                     <a
                                         href="{{ route('dev.creative-breaks.index', ['asset' => $asset->id]) }}"
                                         @class(['underline-offset-4 hover:underline', 'text-caution' => $breaksDiffer, 'text-graphite-100' => ! $breaksDiffer])
@@ -313,4 +367,103 @@
             </table>
         </div>
     @endif
+
+    <section id="content-thumbnails" aria-labelledby="content-thumbnails-heading" class="mt-10 scroll-mt-16">
+        <h2 id="content-thumbnails-heading" class="text-lg font-medium text-graphite-50">Content thumbnails</h2>
+        <p class="mt-1 max-w-[75ch] text-graphite-400">
+            Candidate 2:3 thumbnails for each approved Content. The assigned one appears in the pause Creative; the latest upload or
+            selection is assigned. Avoid artwork with text near the bottom, where the pause Creative draws its play button and progress bar.
+        </p>
+
+        <ul class="mt-4 divide-y divide-graphite-700 rounded-md border border-graphite-700">
+            @foreach (ApprovedContent::cases() as $approved)
+                @php
+                    $candidates = $thumbnailCandidates->get($approved->value, collect());
+                    $mapped = $mappedContent->get($approved->value);
+                    $candidateErrors = $errors->getBag(SaveContentThumbnailCandidateRequest::errorBagFor($approved));
+                    $hasAssigned = $candidates->contains('is_assigned', true);
+                @endphp
+                <li id="thumbnails-{{ $approved->value }}" class="grid scroll-mt-16 gap-4 px-4 py-4 md:grid-cols-[14rem_1fr]">
+                    <div class="flex flex-col gap-1 text-sm">
+                        <h3 class="font-medium text-graphite-50">{{ $approved->title() }}</h3>
+                        <code class="text-xs text-graphite-400">{{ $approved->value }}</code>
+                        @if ($mapped)
+                            <span class="text-graphite-400">{{ $mapped->title }}</span>
+                        @else
+                            <span class="text-graphite-400">Not on Vimeo yet</span>
+                        @endif
+                        <span @class(['tabular-nums', 'text-caution' => ! $hasAssigned, 'text-graphite-400' => $hasAssigned])>
+                            {{ $candidates->count() }} {{ Str::plural('candidate', $candidates->count()) }}{{ $hasAssigned ? '' : ' · none assigned' }}
+                        </span>
+                        @if ($candidateErrors->has('thumbnail'))
+                            <p id="thumbnails-{{ $approved->value }}-error" class="text-xs text-caution" role="alert">{{ $candidateErrors->first('thumbnail') }}</p>
+                        @elseif (session('contentThumbnailStatus.content_id') === $approved->value)
+                            <p class="text-xs text-graphite-100" role="status">{{ session('contentThumbnailStatus.message') }}</p>
+                        @endif
+                    </div>
+
+                    <ul class="flex flex-wrap items-start gap-3" aria-label="Thumbnail candidates for {{ $approved->title() }}">
+                        @foreach ($candidates as $candidate)
+                            @php
+                                $candidateName = "{$approved->title()} candidate {$loop->iteration} of {$loop->count} (".basename($candidate->file).')';
+                            @endphp
+                            <li class="flex w-28 flex-col gap-1.5">
+                                <a
+                                    href="{{ $candidate->url() }}"
+                                    target="_blank"
+                                    rel="noopener"
+                                    @class([
+                                        'block overflow-hidden rounded-sm border transition-colors duration-150',
+                                        'border-playhead outline-2 outline-offset-1 outline-playhead' => $candidate->is_assigned,
+                                        'border-graphite-700 hover:border-graphite-400' => ! $candidate->is_assigned,
+                                    ])
+                                >
+                                    <img src="{{ $candidate->url() }}" alt="{{ $candidateName }}" loading="lazy" class="aspect-[2/3] w-full object-cover">
+                                    <span class="sr-only">{{ $candidate->is_assigned ? ', assigned' : '' }} (opens the full image in a new tab)</span>
+                                </a>
+                                @if ($candidate->is_assigned)
+                                    <span class="flex h-6 items-center text-xs font-medium text-playhead">Assigned</span>
+                                @else
+                                    <div class="flex h-6 items-center justify-between gap-2">
+                                        <form method="POST" action="{{ route('dev.catalog.content-thumbnails.assign', $candidate) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="rounded border border-graphite-700 px-2 py-0.5 text-xs text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800">
+                                                Assign<span class="sr-only"> {{ $candidateName }}</span>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('dev.catalog.content-thumbnails.destroy', $candidate) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-xs text-graphite-400 underline-offset-4 transition-colors duration-150 hover:text-caution hover:underline">
+                                                Remove<span class="sr-only"> {{ $candidateName }}</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </li>
+                        @endforeach
+                        <li class="w-28">
+                            <form method="POST" action="{{ route('dev.catalog.content-thumbnails.store', $approved) }}" enctype="multipart/form-data">
+                                @csrf
+                                <label class="flex aspect-[2/3] w-full cursor-pointer items-center justify-center rounded-sm border border-dashed border-graphite-700 px-2 text-center text-xs text-graphite-400 transition-colors duration-150 hover:border-graphite-400 hover:text-graphite-100 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-playhead">
+                                    Upload and assign…
+                                    <input
+                                        name="thumbnail"
+                                        type="file"
+                                        required
+                                        accept="image/jpeg,image/png,image/webp"
+                                        aria-label="Upload and assign a thumbnail for {{ $approved->title() }}"
+                                        data-submit-on-choose
+                                        @if ($candidateErrors->has('thumbnail')) aria-invalid="true" aria-describedby="thumbnails-{{ $approved->value }}-error" @endif
+                                        class="sr-only"
+                                    >
+                                </label>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            @endforeach
+        </ul>
+    </section>
 </x-dev.layout>

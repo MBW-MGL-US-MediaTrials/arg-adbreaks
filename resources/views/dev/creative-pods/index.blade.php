@@ -12,6 +12,7 @@
     }
 
     $durations = $creatives->pluck('duration_seconds', 'id');
+    $unavailableTitles = $selectedPod?->podCreatives->pluck('creative.title', 'creative_id')->diffKeys($durations);
     $summary = function (array $ids) use ($durations): string {
         $count = count($ids);
         $seconds = collect($ids)->sum(fn ($id) => (float) ($durations[$id] ?? 0));
@@ -131,7 +132,7 @@
                                 </div>
                                 <ol data-rows class="flex flex-col gap-2">
                                     @foreach ($creativeIds as $order => $creativeId)
-                                        <x-dev.creative-lineup-row :creatives="$creatives" field="creatives" :order="$order" :selected="$creativeId" />
+                                        <x-dev.creative-lineup-row :creatives="$creatives" field="creatives" :order="$order" :selected="$creativeId" :unavailable-title="$unavailableTitles[$creativeId] ?? null" />
                                     @endforeach
                                     <x-dev.creative-lineup-row :creatives="$creatives" field="creatives" :order="count($creativeIds)" spare />
                                 </ol>

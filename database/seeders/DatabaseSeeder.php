@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminUserSeeder::class,
             MediaAssetSeeder::class,
+            ContentThumbnailSeeder::class,
             CreativeBreakSeeder::class,
             CreativePodSeeder::class,
             CreativeBreakPodSeeder::class,

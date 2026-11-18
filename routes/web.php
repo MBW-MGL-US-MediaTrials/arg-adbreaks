@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dev\BreakPodController;
 use App\Http\Controllers\Dev\CatalogController;
 use App\Http\Controllers\Dev\CatalogSyncController;
+use App\Http\Controllers\Dev\ContentThumbnailCandidateController;
 use App\Http\Controllers\Dev\ContentThumbnailController;
 use App\Http\Controllers\Dev\CreativeBreakController;
 use App\Http\Controllers\Dev\CreativePodController;
@@ -39,6 +40,9 @@ Route::prefix('dev')
                 Route::patch('/assets/{mediaAsset}', [CatalogController::class, 'update'])->name('update');
                 Route::post('/assets/{mediaAsset}/thumbnail', [ContentThumbnailController::class, 'store'])->name('thumbnail.store');
                 Route::delete('/assets/{mediaAsset}/thumbnail', [ContentThumbnailController::class, 'destroy'])->name('thumbnail.destroy');
+                Route::post('/content/{content}/thumbnails', [ContentThumbnailCandidateController::class, 'store'])->name('content-thumbnails.store');
+                Route::patch('/content-thumbnails/{contentThumbnail}/assign', [ContentThumbnailCandidateController::class, 'assign'])->name('content-thumbnails.assign');
+                Route::delete('/content-thumbnails/{contentThumbnail}', [ContentThumbnailCandidateController::class, 'destroy'])->name('content-thumbnails.destroy');
                 Route::post('/sync-runs', [CatalogSyncController::class, 'store'])->name('sync-runs.store');
                 Route::get('/sync-runs/{mediaSyncRun}', [CatalogSyncController::class, 'show'])->name('sync-runs.show');
             });

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Dev;
 
+use App\ApprovedContent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\UpdateMediaAssetRequest;
 use App\MediaAssetKind;
+use App\Models\ContentThumbnail;
 use App\Models\MediaAsset;
 use App\Models\MediaSyncRun;
 use App\Support\ContentBreakCounts;
@@ -12,6 +14,7 @@ use App\Support\MediaAssetCatalogCsv;
 use App\Support\SeedFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -21,6 +24,7 @@ class CatalogController extends Controller
      */
     public const array SortColumns = [
         'title' => 'title',
+        'content_id' => 'content_id',
         'kind' => 'kind',
         'duration' => 'duration_seconds',
         'breaks' => 'creative_breaks_count',
@@ -41,6 +45,7 @@ class CatalogController extends Controller
         $assets = MediaAsset::query()
             ->when($kind, fn ($query) => $query->where('kind', $kind))
             ->withCount('creativeBreaks')
+            ->with('assignedThumbnail')
             ->orderBy(self::SortColumns[$sort], $direction)
             ->when($sort !== 'title', fn ($query) => $query->orderBy('title'))
             ->orderBy('id')
@@ -54,13 +59,28 @@ class CatalogController extends Controller
             'kindCounts' => MediaAsset::query()->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind'),
             'latestRun' => MediaSyncRun::query()->latest('id')->first(),
             'breakCounts' => ContentBreakCounts::forActiveContent(),
+            'thumbnailCandidates' => ContentThumbnail::query()->get()->sortBy('file')->groupBy(fn (ContentThumbnail $thumbnail): string => $thumbnail->content_id->value),
+            'mappedContent' => MediaAsset::query()->where('kind', MediaAssetKind::Content)->whereNotNull('content_id')
+                ->get()->keyBy(fn (MediaAsset $asset): string => $asset->content_id->value),
+            'unmappedContentIds' => array_values(array_diff(
+                array_column(ApprovedContent::cases(), 'value'),
+                MediaAsset::query()->where('kind', MediaAssetKind::Content)->where('is_active', true)
+                    ->whereNotNull('content_id')->pluck('content_id')->map->value->all(),
+            )),
         ]);
     }
 
     public function update(UpdateMediaAssetRequest $request, MediaAsset $mediaAsset, MediaAssetCatalogCsv $catalogCsv): RedirectResponse
     {
         SeedFiles::transaction([$catalogCsv->path()], function () use ($request, $mediaAsset, $catalogCsv): void {
-            $mediaAsset->update($request->safe()->only(['title', 'is_active']));
+            // A Vimeo sync can move the video into the Creative folder after the request was validated.
+            if ($request->validated('content_id') !== null && $mediaAsset->refresh()->kind !== MediaAssetKind::Content) {
+                throw ValidationException::withMessages([
+                    'content_id' => "{$mediaAsset->title} is no longer Content, so nothing was saved. Reload the catalog and try again.",
+                ])->errorBag(UpdateMediaAssetRequest::errorBagFor($mediaAsset));
+            }
+
+            $mediaAsset->update($request->safe()->only(['title', 'is_active', 'content_id']));
             $catalogCsv->write();
         });
 
