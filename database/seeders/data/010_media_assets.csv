@@ -1,5 +1,5 @@
 vimeo_video_id,kind,content_id,title,thumbnail_file,vimeo_name,vimeo_folder_path,duration_seconds,frame_rate,vimeo_status,vimeo_modified_at,is_active,is_missing_from_vimeo
-1246723172,content,,bbb_sunflower_2160p_60fps_normal,1246723172.jpg,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,60.000,available,2026-11-13T21:07:43Z,1,0
+1246723172,content,,bbb_sunflower_2160p_60fps_normal,1246723172.jpg,bbb_sunflower_2160p_60fps_normal,"Approved Content",635.000,60.000,available,2026-11-13T21:07:43Z,0,0
 1247687546,content,love_is_blind,"Enchanted to Meet You",,"Love is Blind SSN 11, Episode 1_with Ad Breaks","Approved Content",3857.000,60.000,available,2026-11-17T17:15:27Z,1,0
 1247691385,content,ginny_and_georgia,Pilot,,"Ginny & Georgia SSN1, Episode 1_with Ad Breaks","Approved Content",3355.000,60.000,available,2026-11-17T17:42:54Z,1,0
 1247721538,content,missing_you,"Every Breath You Take",,"Missing You SSN 1, Episode 1_with Ad Breaks","Approved Content",2659.000,60.000,available,2026-11-17T18:58:34Z,1,0
