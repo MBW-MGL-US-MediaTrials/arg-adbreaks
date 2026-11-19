@@ -5,15 +5,24 @@ namespace App\Http\Controllers\Dev;
 use App\Http\Controllers\Controller;
 use App\Support\ExperienceDefaultsCsv;
 use App\Support\PlaybackOptions;
+use App\Support\SurveyReturnSettingsCsv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ExperienceDefaultsController extends Controller
 {
-    public function index(ExperienceDefaultsCsv $defaults): View
+    public function index(ExperienceDefaultsCsv $defaults, SurveyReturnSettingsCsv $surveyReturn): View
     {
-        return view('dev.index', ['options' => $defaults->values()]);
+        $configuredUrl = config('survey.return_url');
+
+        return view('dev.index', [
+            'options' => $defaults->values(),
+            'surveyReturn' => $surveyReturn->saved() ?? [
+                'enabled' => (int) filled($configuredUrl),
+                'url' => filled($configuredUrl) ? $configuredUrl : config('survey.suggested_return_url'),
+            ],
+        ]);
     }
 
     public function update(Request $request, ExperienceDefaultsCsv $defaults): RedirectResponse

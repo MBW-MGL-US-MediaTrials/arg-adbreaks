@@ -8,6 +8,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Support\ExperienceDefaultsCsv;
 use App\Support\MediaAssetCatalogCsv;
+use App\Support\SurveyReturnSettingsCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,7 @@ class DatabaseSeederTest extends TestCase
             'pause_delay' => 2.5,
             'prompt' => 0,
             'prompt_at' => 12.5,
+            'pause_creative_limit' => 4,
         ];
         $defaults->save($values);
         DB::table('experience_defaults')->delete();
@@ -139,13 +141,26 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseHas('experience_defaults', ['id' => 1, ...$values]);
     }
 
-    #[TestWith(["0,0,7,2.5,0,12.5\n", 'line 2: The pause creative window seconds field must be at least 1.'])]
-    #[TestWith(["90,0,7,2.5,0,12.5\n91,0,7,2.5,0,12.5\n", 'line 3: expected exactly one defaults row.'])]
+    public function test_reseeding_restores_saved_survey_return_settings(): void
+    {
+        $this->configureAdmin();
+        Http::preventStrayRequests();
+        $settings = app(SurveyReturnSettingsCsv::class);
+        $settings->save(1, 'https://survey.test/resume?source=study');
+        DB::table('survey_return_settings')->delete();
+
+        $this->seed();
+
+        $this->assertSame(['enabled' => 1, 'url' => 'https://survey.test/resume?source=study'], $settings->saved());
+    }
+
+    #[TestWith(["0,0,7,2.5,0,12.5,1\n", 'line 2: The pause creative window seconds field must be at least 1.'])]
+    #[TestWith(["90,0,7,2.5,0,12.5,1\n91,0,7,2.5,0,12.5,1\n", 'line 3: expected exactly one defaults row.'])]
     public function test_seeding_rejects_invalid_experience_defaults_without_restoring_them(string $rows, string $error): void
     {
         $this->configureAdmin();
         File::ensureDirectoryExists($this->seedDataPath);
-        File::put(app(ExperienceDefaultsCsv::class)->path(), "pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at\n".$rows);
+        File::put(app(ExperienceDefaultsCsv::class)->path(), "pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit\n".$rows);
 
         try {
             $this->seed();

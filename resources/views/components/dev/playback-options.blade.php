@@ -6,6 +6,7 @@
         'skip' => ['Skip button'],
         'skip_after' => ['Skip after (s)', 0, 60, 1],
         'pause_delay' => ['Pause delay (s)', 0, 120, 'any'],
+        'pause_creative_limit' => ['Pause Creative limit', 0, \App\Support\PlaybackOptions::MaxPauseCreativeLimit, 1],
         'prompt' => ['Pause prompt'],
         'prompt_at' => ['Prompt at (s)', 0, 14400, 'any'],
         'pause_creative_window_seconds' => ['Pause Creative window (s)', 1, 14400, 1],
@@ -30,7 +31,10 @@
                     <option value="0" class="text-graphite-100" @selected((string) $value === '0')>Off</option>
                 </select>
             @else
-                <input id="{{ $id }}" name="{{ $key }}" type="number" min="{{ $field[1] }}" max="{{ $field[2] }}" step="{{ $field[3] }}" value="{{ $value }}" @if ($preview) placeholder="{{ $options[$key] }}" @else required @endif class="{{ $controlClass }}">
+                <input id="{{ $id }}" name="{{ $key }}" type="number" min="{{ $field[1] }}" max="{{ $field[2] }}" step="{{ $field[3] }}" value="{{ $value }}" @if ($preview) placeholder="{{ $options[$key] }}" @else required @endif @if ($key === 'pause_creative_limit') aria-describedby="{{ $id }}-help" @endif class="{{ $controlClass }}">
+                @if ($key === 'pause_creative_limit')
+                    <p id="{{ $id }}-help" class="text-xs text-graphite-400">Maximum appearances per run. Set to 0 to turn off.</p>
+                @endif
             @endif
             @unless ($preview)
                 @error($key)

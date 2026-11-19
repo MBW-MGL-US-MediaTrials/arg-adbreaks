@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initializePauseCreative, initializePausePrompt, keepEarlyPlayThroughPreroll, playCreativeSchedule } from '../resources/js/creative-schedule.js';
 
-function pauseFixture(t, { play, mediaError = null } = {}) {
+function pauseFixture(t, { play, mediaError = null, limit, delaySeconds = 0, onCountdown, reserve } = {}) {
     const listeners = new Map();
+    const state = { paused: true };
     const classes = new Set();
     const resume = { addEventListener: (event, callback) => listeners.set(`resume:${event}`, callback) };
     const overlay = {
@@ -13,7 +14,7 @@ function pauseFixture(t, { play, mediaError = null } = {}) {
     };
     const player = {
         el: () => ({ appendChild() {}, contains: () => false }),
-        paused: () => true,
+        paused: () => state.paused,
         ended: () => false,
         seeking: () => false,
         currentTime: () => 10,
@@ -40,16 +41,19 @@ function pauseFixture(t, { play, mediaError = null } = {}) {
         delete globalThis.document;
     });
     const controls = initializePauseCreative(player, overlay, {
-        delaySeconds: 0,
+        delaySeconds,
+        limit,
+        reserve,
+        onCountdown,
         onShow: () => events.push('shown'),
         onHide: () => events.push('hidden'),
         onResumeFailed: (message) => failures.push(message),
     });
-    return { listeners, player, overlay, events, failures, classes, controls };
+    return { listeners, player, overlay, events, failures, classes, controls, state };
 }
 
 test('pause Creative emits one show/hide pair when playback resumes and stays hidden during a break', (t) => {
-    const { listeners, overlay, events, classes } = pauseFixture(t);
+    const { listeners, overlay, events, classes } = pauseFixture(t, { limit: 2 });
     listeners.get('pause')();
     assert.equal(overlay.hidden, false);
     assert.equal(classes.has('creative-pause-showing'), true);
@@ -60,8 +64,81 @@ test('pause Creative emits one show/hide pair when playback resumes and stays hi
 
     listeners.get('pause')();
     listeners.get('vroll')(null, { event: 'start' });
+    listeners.get('pause')();
     assert.equal(overlay.hidden, true);
     assert.deepEqual(events, ['shown', 'hidden', 'shown', 'hidden']);
+});
+
+test('by default the pause Creative shows once and duplicate pause events do not dismiss it', (t) => {
+    const { listeners, overlay, events } = pauseFixture(t);
+    listeners.get('pause')();
+    listeners.get('pause')();
+    assert.equal(overlay.hidden, false);
+    listeners.get('play')();
+    listeners.get('pause')();
+    assert.equal(overlay.hidden, true);
+    assert.deepEqual(events, ['shown', 'hidden']);
+});
+
+test('a zero limit does not start a pause countdown', (t) => {
+    const countdown = [];
+    const { listeners, overlay, events } = pauseFixture(t, { limit: 0, onCountdown: (value) => countdown.push(value) });
+    listeners.get('pause')();
+    assert.equal(overlay.hidden, true);
+    assert.deepEqual(events, []);
+    assert.deepEqual(countdown, []);
+});
+
+test('resuming before the pause timer expires does not spend an appearance', (t) => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    const { listeners, overlay, events } = pauseFixture(t, { delaySeconds: 1 });
+    listeners.get('pause')();
+    listeners.get('play')();
+    now = 1000;
+    t.mock.timers.tick(1000);
+    assert.deepEqual(events, []);
+    listeners.get('pause')();
+    now = 2000;
+    t.mock.timers.tick(1000);
+    assert.equal(overlay.hidden, false);
+    assert.deepEqual(events, ['shown']);
+});
+
+test('with a reserve gate the pause Creative shows only after an appearance is granted', async (t) => {
+    const grants = [];
+    const reserve = () => new Promise((resolve) => grants.push(resolve));
+    const { listeners, overlay, events, state } = pauseFixture(t, { limit: 3, reserve });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    listeners.get('pause')();
+    listeners.get('pause')();
+    await settle();
+    assert.equal(overlay.hidden, true);
+    assert.equal(grants.length, 1, 'a second pause while waiting does not reserve again');
+    grants.shift()(true);
+    await settle();
+    assert.equal(overlay.hidden, false);
+
+    listeners.get('play')();
+    listeners.get('pause')();
+    await settle();
+    state.paused = false;
+    grants.shift()(true);
+    await settle();
+    assert.equal(overlay.hidden, true, 'a resume while waiting keeps the frame closed');
+
+    state.paused = true;
+    listeners.get('pause')();
+    await settle();
+    grants.shift()(false);
+    await settle();
+    listeners.get('pause')();
+    await settle();
+    assert.equal(overlay.hidden, true);
+    assert.equal(grants.length, 0, 'a refused reservation ends further attempts');
+    assert.deepEqual(events, ['shown', 'hidden']);
 });
 
 test('the composed frame Resume button restarts playback and emits hide without a failure', async (t) => {

@@ -53,6 +53,8 @@ class WatchController extends Controller
         return response()->view('respondent.watch', [
             'experience' => $experience,
             'schedule' => $schedule,
+            'pauseCreativeRemaining' => max(0, $experience->pause_creative_limit - $experience->pause_creatives_shown),
+            'pausePromptEnabled' => $experience->prompt && $experience->pause_creatives_shown === 0,
             'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
             'autoRedirect' => (bool) config('survey.auto_redirect'),
         ])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
@@ -78,8 +80,6 @@ class WatchController extends Controller
             ->orderByDesc('id')
             ->first();
         abort_if($experience === null, 404, 'We could not find your video. Go back to the survey and try again.');
-        abort_if(blank($state ?? $experience->state), 422, 'Your survey return details are missing. Go back to the survey and open the video link again.');
-
         if ($state !== null) {
             $experience->update(['state' => $state]);
         }
