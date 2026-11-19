@@ -23,6 +23,64 @@ export function vrollCreatives(breaks, { skipAfterSeconds = null } = {}) {
 }
 
 /**
+ * Nuevo's vroll swaps the preroll Creative in with `player.src()` once the Content first loads. That aborts playback the
+ * viewer already started, and on desktop vroll waits for a second Play. Carry the last Content play/pause intent
+ * across that swap, ignoring events that belong to the incoming source.
+ */
+export function keepEarlyPlayThroughPreroll(player, prerollSrc, onPlayFailed = console.error) {
+    let intent = null;
+    let stopped = false;
+    const onPlay = () => {
+        if (player.currentSrc() !== prerollSrc) {
+            intent = 'play';
+        }
+    };
+    const onPause = () => {
+        if (intent === 'play' && player.currentSrc() !== prerollSrc) {
+            intent = 'pause';
+        }
+    };
+    const onLoadStart = () => {
+        if (player.currentSrc() !== prerollSrc) {
+            return;
+        }
+
+        detach();
+
+        if (intent === 'play') {
+            Promise.resolve(player.play()).catch((error) => {
+                if (!stopped && error?.name !== 'AbortError' && !player.error()) {
+                    onPlayFailed('The opening Creative could not start. Press Play to try again.');
+                }
+            });
+        } else if (intent === 'pause') {
+            // Let any vroll play queued for this loadstart (on mobile) reach the tech before cancelling it.
+            queueMicrotask(() => {
+                if (!stopped && player.currentSrc() === prerollSrc) {
+                    player.pause();
+                }
+            });
+        }
+    };
+    const detach = () => {
+        player.off('play', onPlay);
+        player.off('pause', onPause);
+        player.off('loadstart', onLoadStart);
+    };
+
+    player.on('play', onPlay);
+    player.on('pause', onPause);
+    player.on('loadstart', onLoadStart);
+
+    return {
+        stop() {
+            stopped = true;
+            detach();
+        },
+    };
+}
+
+/**
  * The pause Creative's time-left line: whole minutes of Content left, rounded up, so it reaches 0 only at the end. Creative breaks are not counted.
  */
 export function describeTimeLeft(contentSecondsLeft) {
@@ -57,17 +115,23 @@ function updatePauseCreativeFrame(player, overlay) {
 }
 
 /**
- * Shows the pause Creative once the Content has stayed paused for `delaySeconds`, and hides it as soon as playback resumes or seeks.
+ * Shows the pause Creative after `delaySeconds` of pausing, up to `limit` times, and hides it when playback resumes or seeks.
  * `onCountdown` receives the seconds remaining, 0 when the image is showing, or null when no countdown is running.
  * `onHide` fires once when a visible frame closes, including after a failed resume.
  * While it shows, the player's own controls are hidden and the frame's play button resumes the Content.
  * If resuming fails, the frame closes so the player's controls are back, and `onResumeFailed` receives a message to show.
+ * When `reserve` is given, it must resolve true before each appearance shows, so a durable count can enforce `limit`
+ * across reloads; false means no appearances remain, and a rejection lets the next pause try again.
+ * `onExhausted` fires when the limit is reached, even if a reservation did not result in a visible frame.
  */
-export function initializePauseCreative(player, overlay, { delaySeconds, onCountdown = () => {}, onShow = () => {}, onHide = () => {}, onResumeFailed = console.error }) {
+export function initializePauseCreative(player, overlay, { delaySeconds, limit = 1, reserve = null, onCountdown = () => {}, onShow = () => {}, onHide = () => {}, onExhausted = () => {}, onResumeFailed = console.error }) {
     player.el().appendChild(overlay);
 
     let timer = null;
     let stopped = false;
+    let appearances = 0;
+    let pauseCycle = 0;
+    let reservingCycle = null;
     const resume = overlay.querySelector('[data-pause-creative-resume]');
 
     resume?.addEventListener('click', () => {
@@ -89,9 +153,14 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
         });
     });
 
-    const hide = () => {
+    const clearCountdown = () => {
         window.clearInterval(timer);
         timer = null;
+    };
+
+    const hide = () => {
+        pauseCycle++;
+        clearCountdown();
         const wasShowing = !overlay.hidden;
         overlay.hidden = true;
         player.removeClass('creative-pause-showing');
@@ -102,6 +171,7 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
     };
 
     const show = () => {
+        onCountdown(0);
         const hadFocus = player.el().contains(document.activeElement);
 
         updatePauseCreativeFrame(player, overlay);
@@ -116,36 +186,73 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
         onShow();
     };
 
-    const start = () => {
-        if (stopped) {
-            return;
-        }
-        hide();
+    const canShow = () => !stopped && player.paused() && !player.ended() && !player.seeking() && !isCreativePlaying(player);
 
-        if (!player.paused() || player.ended() || player.seeking() || isCreativePlaying(player)) {
-            return;
-        }
-
-        const startedAt = performance.now();
-        const tick = () => {
+    const reserveAndShow = async (cycle) => {
+        reservingCycle = cycle;
+        try {
+            const granted = await reserve();
+            appearances = granted ? appearances + 1 : limit;
             if (stopped) {
                 return;
             }
-            const remaining = Math.max(0, delaySeconds - (performance.now() - startedAt) / 1000);
-            onCountdown(remaining);
 
-            if (remaining === 0) {
-                window.clearInterval(timer);
-                timer = null;
+            if (granted && cycle === pauseCycle && canShow()) {
                 show();
+            } else if (cycle === pauseCycle || appearances >= limit) {
+                clearCountdown();
+                onCountdown(null);
+            }
+            if (appearances >= limit) {
+                onExhausted();
+            }
+        } catch (error) {
+            if (cycle === pauseCycle) {
+                onCountdown(null);
+            }
+            console.error(error);
+        } finally {
+            reservingCycle = null;
+        }
+    };
+
+    const start = () => {
+        if (!canShow() || timer !== null || reservingCycle === pauseCycle || appearances >= limit || !overlay.hidden) {
+            return;
+        }
+
+        const cycle = ++pauseCycle;
+        const startedAt = performance.now();
+        const tick = () => {
+            if (cycle !== pauseCycle || appearances >= limit || !canShow()) {
+                return;
+            }
+            const remaining = Math.max(0, delaySeconds - (performance.now() - startedAt) / 1000);
+            if (remaining > 0) {
+                onCountdown(remaining);
+
+                return;
+            }
+
+            // A newer pause can count down while an older reservation is in flight.
+            if (reservingCycle !== null) {
+                return;
+            }
+
+            clearCountdown();
+            if (reserve) {
+                reserveAndShow(cycle);
+            } else {
+                appearances++;
+                show();
+                if (appearances >= limit) {
+                    onExhausted();
+                }
             }
         };
 
+        timer = window.setInterval(tick, TICK_MS);
         tick();
-
-        if (overlay.hidden) {
-            timer = window.setInterval(tick, TICK_MS);
-        }
     };
 
     player.on('pause', start);
@@ -171,7 +278,8 @@ export function initializePauseCreative(player, overlay, { delaySeconds, onCount
 
 /**
  * Asks the participant to pause: once the Content reaches `atSeconds`, the prompt shows while the Content plays,
- * until `isSatisfied()` reports the pause Creative has been seen. It never shows during a Creative or while paused.
+ * until `isSatisfied()` reports the pause Creative has been seen or the prompt is stopped.
+ * It never shows during a Creative or while paused.
  */
 export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, onShow = () => {} }) {
     player.el().appendChild(prompt);
@@ -209,8 +317,9 @@ export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, 
  * Plays a resolved schedule (ResolveCreativeSchedule) on an initialized Nuevo player.
  * The root holds the schedule JSON in [data-creative-schedule], the pause Creative overlay in [data-pause-creative]
  * and the pause prompt in [data-pause-prompt]. Pass `pausePromptAtSeconds: null` to leave the prompt off.
+ * `reservePauseCreative` (optional) must grant each pause Creative appearance before it shows; see initializePauseCreative.
  */
-export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pauseDelaySeconds, pausePromptAtSeconds = null, onCountdown, onEvent = () => {} }) {
+export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pauseDelaySeconds, pauseCreativeLimit = 1, reservePauseCreative = null, pausePromptAtSeconds = null, onCountdown, onEvent = () => {} }) {
     const scheduleElement = root.querySelector('[data-creative-schedule]');
     const overlay = root.querySelector('[data-pause-creative]');
     const prompt = root.querySelector('[data-pause-prompt]');
@@ -230,23 +339,40 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         'Skip Ad': 'Skip',
         'Skip Ad in %%TIME%%': 'Skip in %%TIME%%',
     });
-    player.on('vroll', (_event, data) => onEvent(data.event, data.id));
-    player.vroll(vrollCreatives(schedule.breaks, { skipAfterSeconds }));
+    const creatives = vrollCreatives(schedule.breaks, { skipAfterSeconds });
+    const showPlaybackFailure = (message) => {
+        if (!(status instanceof HTMLElement)) {
+            console.error(message);
 
-    if (overlay instanceof HTMLElement && schedule.pause_creative) {
+            return;
+        }
+
+        status.textContent = message;
+        status.hidden = false;
+        player.one('playing', () => {
+            if (status.textContent === message) {
+                status.textContent = '';
+                status.hidden = true;
+            }
+        });
+    };
+    // vroll sorts by time and uses the integer part of the earliest offset to detect a preroll.
+    const [first] = [...creatives].sort((a, b) => Number(a.offset) - Number(b.offset));
+    const earlyPlay = first && Number.parseInt(first.offset, 10) === 0
+        ? keepEarlyPlayThroughPreroll(player, first.src, showPlaybackFailure)
+        : null;
+
+    player.on('vroll', (_event, data) => onEvent(data.event, data.id));
+    player.vroll(creatives);
+
+    if (pauseCreativeLimit > 0 && overlay instanceof HTMLElement && schedule.pause_creative) {
         pauseCreative = initializePauseCreative(player, overlay, {
             delaySeconds: pauseDelaySeconds,
+            limit: pauseCreativeLimit,
+            reserve: reservePauseCreative,
             onCountdown,
-            onResumeFailed: (message) => {
-                if (!(status instanceof HTMLElement)) {
-                    console.error(message);
-
-                    return;
-                }
-
-                status.textContent = message;
-                status.hidden = false;
-            },
+            onExhausted: () => pausePrompt?.stop(),
+            onResumeFailed: showPlaybackFailure,
             onShow: () => {
                 pauseCreativeSeen = true;
                 onEvent('pauseCreativeShown', schedule.pause_creative.key);
@@ -265,6 +391,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
 
     return {
         stop() {
+            earlyPlay?.stop();
             pauseCreative?.stop();
             pausePrompt?.stop();
         },

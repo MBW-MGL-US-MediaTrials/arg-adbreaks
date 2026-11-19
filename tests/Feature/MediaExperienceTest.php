@@ -110,15 +110,10 @@ class MediaExperienceTest extends TestCase
         $this->assertFalse(session()->has(RespondentSession::Key));
     }
 
-    public function test_entry_without_link_state_requires_a_saved_survey_state(): void
+    public function test_entry_without_link_state_preserves_any_saved_survey_state(): void
     {
         $experience = $this->openableExperience();
         $entryUrl = '/experience?'.http_build_query(['uuid' => $experience->respondent_id]);
-
-        $this->get($entryUrl)->assertUnprocessable()
-            ->assertSee('Your survey return details are missing.')
-            ->assertSessionMissing(RespondentSession::Key);
-        $this->get(route('respondent.experience'))->assertNotFound();
 
         $experience->update(['state' => 'saved-survey-state']);
 
@@ -143,16 +138,69 @@ class MediaExperienceTest extends TestCase
         $this->get('/experience?uuid='.$experience->respondent_id.'&state=synthetic-state')->assertNotFound();
     }
 
-    public function test_return_is_refused_before_completion_or_without_survey_state(): void
+    public function test_return_is_refused_before_completion(): void
     {
         $experience = $this->openExperience();
 
         $this->post(route('respondent.return'))->assertConflict()->assertSee('Finish watching before returning to the survey.');
 
-        $this->complete($experience);
-        $experience->forceFill(['state' => null])->save();
-        $this->post(route('respondent.return'))->assertConflict()->assertSee('Your survey return details are missing.');
         $this->assertNull($experience->refresh()->returned_at);
+    }
+
+    #[TestWith([null])]
+    #[TestWith(['synthetic state&value'])]
+    public function test_saved_external_destination_overrides_the_environment_and_appends_state_only_if_present(?string $state): void
+    {
+        config(['survey.return_url' => 'https://old-survey.test/']);
+        $url = 'https://new-survey.test/resume';
+        $this->patch(route('dev.survey-return.update'), ['enabled' => '1', 'url' => $url])->assertRedirect();
+        $this->get(route('dev.index'))->assertOk()->assertSee($url);
+
+        $experience = $this->openableExperience();
+        $this->get(route('respondent.experience', array_filter(['uuid' => $experience->respondent_id, 'state' => $state])))
+            ->assertStatus(303);
+        $this->get(route('respondent.experience'))->assertOk();
+        $this->complete($experience->refresh());
+
+        $this->post(route('respondent.return'))->assertStatus(303)
+            ->assertRedirect($state === null ? $url : $url.'?state=synthetic%20state%26value');
+    }
+
+    public function test_saved_internal_destination_overrides_a_configured_external_url(): void
+    {
+        config(['survey.return_url' => 'https://old-survey.test/']);
+        $this->patch(route('dev.survey-return.update'), ['enabled' => '0'])->assertRedirect();
+        $experience = $this->openExperience();
+        $this->complete($experience);
+
+        $this->post(route('respondent.return'))
+            ->assertRedirect(route('dev.api-testing.index').'?state=synthetic-state');
+    }
+
+    public function test_saved_internal_destination_in_production_does_not_expose_state_or_dev_tools(): void
+    {
+        $this->patch(route('dev.survey-return.update'), ['enabled' => '0'])->assertRedirect();
+        $experience = $this->openExperience();
+        $this->complete($experience);
+        $this->app['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);
+
+        $this->post(route('respondent.return'))->assertRedirect(route('respondent.complete'));
+        $this->get(route('respondent.complete'))->assertOk()
+            ->assertSee('You have finished watching.')
+            ->assertDontSee(route('respondent.return'));
+    }
+
+    #[TestWith([null])]
+    #[TestWith(['http://survey.test/resume'])]
+    public function test_external_destination_requires_an_https_endpoint(?string $url): void
+    {
+        $this->from(route('dev.index'))
+            ->patch(route('dev.survey-return.update'), ['enabled' => '1', 'url' => $url])
+            ->assertRedirect(route('dev.index'))
+            ->assertSessionHasErrorsIn('surveyReturn', ['url']);
+
+        $this->assertDatabaseCount('survey_return_settings', 0);
     }
 
     public function test_without_a_return_url_outside_production_the_dev_respondents_page_receives_the_state(): void
@@ -321,6 +369,67 @@ class MediaExperienceTest extends TestCase
         $this->getJson('/api/v1/get-media-experience-results?respondent_id=window-test')->assertOk()->assertExactJson([
             'pause_creative_appeared_in_time_window' => true, 'pause_creative_visible_seconds' => 1.5,
         ]);
+    }
+
+    public function test_a_run_keeps_its_pause_creative_limit_and_reserved_appearances_survive_reload(): void
+    {
+        app(ExperienceDefaultsCsv::class)->save(['pause_creative_limit' => 2]);
+        [, $cell] = $this->playableAssignment();
+        $this->postJson('/api/v1/store-media-experience-parameters', [
+            'respondent_id' => 'limit-test', 'test_cell_id' => $cell->key, 'content_id' => 'love_is_blind',
+        ])->assertCreated();
+        $this->get(route('respondent.experience', ['uuid' => 'limit-test', 'state' => 'test-state']))->assertStatus(303);
+
+        app(ExperienceDefaultsCsv::class)->save(['pause_creative_limit' => 0]);
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-pause-creative-limit="2"', false);
+        $this->postJson(route('respondent.pause-creative'), ['page_id' => MediaExperience::query()->sole()->active_page_id])
+            ->assertOk()->assertExactJson(['granted' => true]);
+
+        // Reload before any playback event is saved: the reserved appearance still counts.
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-pause-creative-limit="1"', false)
+            ->assertSee('data-pause-prompt-at=""', false);
+        $page = MediaExperience::query()->sole()->active_page_id;
+        $this->postJson(route('respondent.pause-creative'), ['page_id' => $page])->assertExactJson(['granted' => true]);
+        $this->postJson(route('respondent.pause-creative'), ['page_id' => $page])->assertExactJson(['granted' => false]);
+        $this->assertDatabaseHas('media_experiences', ['respondent_id' => 'limit-test', 'pause_creative_limit' => 2, 'pause_creatives_shown' => 2]);
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-pause-creative-limit="0"', false)
+            ->assertDontSee('data-pause-creative-resume', false);
+    }
+
+    public function test_a_replaced_page_cannot_reserve_a_pause_creative_appearance(): void
+    {
+        $experience = $this->openExperience();
+        $oldPage = $experience->active_page_id;
+        $this->get(route('respondent.experience'))->assertOk();
+
+        $this->postJson(route('respondent.pause-creative'), ['page_id' => $oldPage])->assertConflict();
+        $this->assertSame(0, $experience->refresh()->pause_creatives_shown);
+    }
+
+    public function test_upgrading_preserves_recorded_pause_appearances_and_existing_reservations(): void
+    {
+        $seen = $this->openExperience();
+        $this->postJson(route('respondent.events'), [
+            'page_id' => $seen->active_page_id,
+            'events' => [$this->event(1, 2000, 1000, 500, 'pause_creative_shown')],
+        ])->assertOk();
+        $unseen = $this->openableExperience();
+        $alreadyCounted = $this->openableExperience(['pause_creative_limit' => 3]);
+        $alreadyCounted->forceFill(['pause_creative_appeared' => true, 'pause_creatives_shown' => 2])->save();
+
+        // The test database already has the newer schema; replay only the data migration.
+        $migration = require database_path('migrations/2026_11_19_143844_backfill_pause_creative_appearances.php');
+        $migration->up();
+
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-pause-creative-limit="0"', false)
+            ->assertSee('data-pause-prompt-at=""', false)
+            ->assertDontSee('data-pause-creative-resume', false);
+        $this->assertSame(0, $unseen->refresh()->pause_creatives_shown);
+        $this->assertSame(2, $alreadyCounted->refresh()->pause_creatives_shown);
     }
 
     public function test_a_late_pause_creative_counts_toward_visibility_but_not_the_window(): void

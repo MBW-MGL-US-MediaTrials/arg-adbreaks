@@ -28,6 +28,46 @@
         @endif
     </section>
 
+    <section id="survey-return" aria-labelledby="survey-return-title" class="mb-8 rounded-md border border-graphite-700 bg-graphite-900 p-5">
+        <h2 id="survey-return-title" class="text-lg font-medium">Survey return</h2>
+        <p class="mt-1 max-w-[72ch] text-sm text-graphite-400">
+            Choose where respondents go after playback. Changes apply the next time a respondent returns.
+        </p>
+        @php
+            $destination = old('enabled', $surveyReturn['enabled']);
+            $endpoint = old('url', $surveyReturn['url']);
+            $controlClass = 'min-h-10 w-full rounded border border-graphite-700 bg-graphite-950 px-3 text-sm focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
+        @endphp
+        <form method="POST" action="{{ route('dev.survey-return.update') }}" class="mt-4 flex max-w-3xl flex-col items-start gap-4">
+            @csrf
+            @method('PATCH')
+            <div class="grid w-full gap-4 sm:grid-cols-3">
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <label for="survey-return-enabled" class="text-sm font-medium">Return destination</label>
+                    <select id="survey-return-enabled" name="enabled" class="{{ $controlClass }}" @error('enabled', 'surveyReturn') aria-invalid="true" aria-describedby="survey-return-enabled-error" @enderror>
+                        <option value="0" @selected(in_array($destination, [0, '0', false], true))>Internal</option>
+                        <option value="1" @selected(in_array($destination, [1, '1', true], true))>External survey</option>
+                    </select>
+                    @error('enabled', 'surveyReturn')
+                        <p id="survey-return-enabled-error" class="text-xs text-caution" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                    <label for="survey-return-url" class="text-sm font-medium">Survey endpoint</label>
+                    <input id="survey-return-url" name="url" type="url" maxlength="2048" value="{{ is_string($endpoint) ? $endpoint : '' }}" class="{{ $controlClass }}" @error('url', 'surveyReturn') aria-invalid="true" aria-describedby="survey-return-url-help survey-return-url-error" @else aria-describedby="survey-return-url-help" @enderror>
+                    <p id="survey-return-url-help" class="text-xs text-graphite-400">Required for external survey returns. The respondent's state is appended when available.</p>
+                    @error('url', 'surveyReturn')
+                        <p id="survey-return-url-error" class="text-xs text-caution" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+            <button type="submit" class="min-h-10 rounded bg-playhead px-4 text-sm font-medium text-graphite-950 hover:bg-graphite-50">Save survey return</button>
+        </form>
+        @if (session('survey-return-status'))
+            <p class="mt-2 text-sm text-graphite-100" role="status">{{ session('survey-return-status') }}</p>
+        @endif
+    </section>
+
     <div class="overflow-x-auto rounded-md border border-graphite-700">
         <table class="w-full min-w-[40rem] text-left text-sm">
             <thead class="bg-graphite-900 text-graphite-400">

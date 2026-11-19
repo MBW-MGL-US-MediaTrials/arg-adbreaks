@@ -9,21 +9,23 @@
     @else
         <div data-respondent-playback data-page-id="{{ $experience->active_page_id }}"
             data-events-url="{{ route('respondent.events') }}"
+            data-pause-creative-url="{{ route('respondent.pause-creative') }}"
             data-continue-after-ms="{{ $continueAfterMs }}" data-auto-redirect="{{ $autoRedirect ? 'true' : 'false' }}" data-watched-ms="{{ $experience->content_watched_ms }}"
             data-skip-after="{{ $experience->skip ? $experience->skip_after : '' }}"
             data-pause-delay="{{ $experience->pause_delay }}"
-            data-pause-prompt-at="{{ $experience->prompt ? $experience->prompt_at : '' }}"
+            data-pause-creative-limit="{{ $pauseCreativeRemaining }}"
+            data-pause-prompt-at="{{ $pausePromptEnabled && $pauseCreativeRemaining > 0 ? $experience->prompt_at : '' }}"
             class="flex flex-col gap-5">
             <script type="application/json" data-creative-schedule>@json($schedule->toPlayerConfig())</script>
             <div data-nuevo-player class="bg-black">
                 <p data-player-error role="alert" class="border border-caution bg-graphite-950 p-4 text-caution" hidden></p>
-                <video id="watch-player" class="video-js vjs-fluid w-full" controls preload="metadata" playsinline aria-label="Play {{ $experience->content->title }}">
+                <video id="watch-player" class="video-js vjs-fluid w-full" preload="metadata" playsinline aria-label="Play {{ $experience->content->title }}">
                     @foreach ($schedule->contentSources as $source)
                         <source src="{{ $source['src'] }}" type="{{ $source['type'] }}">
                     @endforeach
                 </video>
             </div>
-            @if ($schedule->pauseCreative)
+            @if ($schedule->pauseCreative && $pauseCreativeRemaining > 0)
                 <x-pause-creative-frame :pause-creative="$schedule->pauseCreative" :content="$schedule->content" />
                 <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
                     <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Please press pause now.</p>

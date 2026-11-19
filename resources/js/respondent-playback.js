@@ -175,9 +175,32 @@ export function initializeRespondentPlayback(root, player) {
         }
     });
 
+    async function reservePauseCreative() {
+        if (finishing) {
+            return false;
+        }
+        const response = await fetch(root.dataset.pauseCreativeUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify({ page_id: root.dataset.pageId }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || `The pause Creative appearance was not saved (${response.status}).`);
+        }
+
+        return result.granted === true;
+    }
+
     const schedulePlayback = playCreativeSchedule(root, player, {
         skipAfterSeconds: root.dataset.skipAfter === '' ? null : Number(root.dataset.skipAfter),
         pauseDelaySeconds: Number(root.dataset.pauseDelay),
+        pauseCreativeLimit: Number(root.dataset.pauseCreativeLimit),
+        reservePauseCreative,
         pausePromptAtSeconds: root.dataset.pausePromptAt === '' ? null : Number(root.dataset.pausePromptAt),
         onEvent: (event, id) => {
             if (!CREATIVE_EVENTS[event] || finishing) {

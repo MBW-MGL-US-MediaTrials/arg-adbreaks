@@ -20,8 +20,10 @@ export function initializeSchedulePreview(root, player) {
     const countdown = root.querySelector('[data-pause-countdown]');
     const windowResult = root.querySelector('[data-pause-window-result]');
     const windowMs = Number(root.dataset.pauseCreativeWindowSeconds) * 1000;
+    const pauseCreativeLimit = Number(root.dataset.pauseCreativeLimit);
     const pauseImage = root.querySelector('[data-pause-creative] img');
     let pauseShown = false;
+    let pauseAppearances = 0;
     let firstAppearanceMs = null;
     const log = root.querySelector('[data-playback-log]');
     const emptyLog = root.querySelector('[data-playback-log-empty]');
@@ -84,6 +86,7 @@ export function initializeSchedulePreview(root, player) {
         playCreativeSchedule(root, player, {
             skipAfterSeconds: skipAfter === undefined ? null : Number(skipAfter),
             pauseDelaySeconds: Number(root.dataset.pauseDelay),
+            pauseCreativeLimit,
             pausePromptAtSeconds: promptAt === undefined ? null : Number(promptAt),
             onCountdown: (remaining) => {
                 if (!countdown) {
@@ -91,13 +94,16 @@ export function initializeSchedulePreview(root, player) {
                 }
 
                 countdown.textContent = remaining === null
-                    ? 'Pause the Content to start the countdown.'
+                    ? (pauseAppearances >= pauseCreativeLimit ? 'Appearance limit reached.' : 'Pause the Content to start the countdown.')
                     : remaining > 0 ? `Pause Creative in ${remaining.toFixed(1)} s` : 'Pause Creative showing';
             },
             onEvent: (event, id) => {
                 timeline.onEvent(event, id);
                 if (event === 'pauseCreativeShown' || event === 'pauseCreativeHidden') {
                     pauseShown = event === 'pauseCreativeShown';
+                    if (pauseShown) {
+                        pauseAppearances++;
+                    }
                     sample();
                 }
 

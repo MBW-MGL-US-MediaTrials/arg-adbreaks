@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Support\PlaybackOptions;
+use App\Http\Controllers\Dev\ExperienceDefaultsController;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
@@ -56,7 +56,7 @@ class DevNavigationTest extends TestCase
 
     public function test_navigation_links_shipped_tools_and_marks_the_current_one(): void
     {
-        Route::middleware('web')->get('/dev/catalog', fn () => view('dev.index', ['options' => PlaybackOptions::Defaults]))->name('dev.catalog.index');
+        Route::middleware('web')->get('/dev/catalog', [ExperienceDefaultsController::class, 'index'])->name('dev.catalog.index');
         Route::getRoutes()->refreshNameLookups();
         config(['dev.tools' => [
             ['label' => 'Catalog', 'description' => 'Browse media.', 'route' => 'dev.catalog.index', 'issue' => 18],

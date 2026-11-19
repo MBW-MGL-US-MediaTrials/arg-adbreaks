@@ -32,7 +32,7 @@ checkout. Deployments without a Git checkout can set `APP_RELEASE=v1.1`.
 environment, including production, so you can confirm which tag a server runs
 without opening the local-only portal.
 Hover or focus a slice of the study dial to preview its menu. Click, tap, or
-press Enter to keep the menu open and move focus to its first link. The local
+press Enter on a slice to open that area's overview directly. The local
 Respondent flowchart reads top to bottom: store the assignment, open the
 experience, return to the survey, and retrieve results. Each step shows its
 primary endpoint; open a step for details and links into Dev's API testing tool.
@@ -107,9 +107,10 @@ respondent ID, survey state and optional list, then send the assignment. The
 tool shows a live payload preview and the last actual request, HTTP status and
 JSON response. **Open entry link** follows the same link the survey uses; press
 Continue there, or let it return automatically when `SURVEY_AUTO_REDIRECT=true`,
-to come back to the tool with the state. When `SURVEY_RETURN_URL`
-is empty outside production, the return lands back on `/dev/api-testing`, which
-then shows the returned state and fills in the post-media query. Query by
+to come back to the tool with the state. In `/dev` → **Survey return**, choose
+**Internal** to return to `/dev/api-testing`, which shows the returned state
+and fills in the post-media query, or **External survey** and save an HTTPS
+endpoint. The form suggests the current Decipher endpoint. Query by
 respondent ID only. The allowed IDs callout shows approved Content IDs and
 configured Test Cell IDs. Each API section lists its
 endpoint, fields, usage notes and response codes. Empty setup, rejected
@@ -157,15 +158,21 @@ between them:
    to the survey, keeps `state` encrypted with it, and redirects to a clean
    `/experience` URL held in the session. There is no experience to open, and
    the link returns `404`, when every experience has already returned. The
-   link returns `422` if `state` is invalid, or if it is omitted and the run
-   has no saved state. Valid state values are returned unchanged.
+   link returns `422` if a supplied `state` is invalid. If omitted, the app uses
+   any previously saved state for that run.
 
 3. After the completion trigger, the browser returns with a `303` to
-   `SURVEY_RETURN_URL` with `state` appended (`?state=…` or `&state=…`; any
-   `#fragment` is kept). As in VideoAmp, `SURVEY_AUTO_REDIRECT=false` (default)
+   the configured destination. For external survey returns, the app appends
+   `state` when available (`?state=…` or `&state=…`; any `#fragment` is kept).
+   As in VideoAmp, `SURVEY_AUTO_REDIRECT=false` (default)
    waits for Continue; `true` returns automatically through the same protected
-   form. Each experience returns only once. The URL must be HTTPS; production
-   refuses to return without it.
+   form. Each experience returns only once. The saved setting takes precedence
+   over `SURVEY_RETURN_URL` and is restored from `120_survey_return_settings.csv`
+   when seeded. Until a setting is saved, the environment URL is still used;
+   without it, non-production uses `/dev/api-testing` and production refuses to
+   return. When **Internal** is explicitly saved, production shows a completion
+   page instead of opening the dev tools. Use an endpoint without credentials or
+   participant-specific values in this version-controlled setting.
 
 4. Get Media Experience Results:
    `GET /api/v1/get-media-experience-results?respondent_id=synthetic-person-001`,
@@ -190,9 +197,14 @@ between them:
    visible seconds.
 
 The **Experience defaults** section at `/dev` saves the skip button and delay,
-pause delay, pause prompt and its start time, and the pause Creative window
-(initially 600 seconds). Each new respondent run keeps the settings in effect
-when it is stored. On `/dev/preview`, blank number fields and **Default** choices
+pause delay, pause prompt and its start time, the pause Creative window
+(initially 600 seconds), and the pause Creative limit (initially 1 appearance
+per run; 0 turns off both the pause Creative and its prompt; each appearance
+is reserved before it shows, so reloading cannot exceed the limit). A reservation
+still counts if playback resumes before the pause Creative can appear. Existing
+runs with a recorded appearance keep that appearance when upgraded. Each new
+respondent run keeps the settings in effect when it is stored. On
+`/dev/preview`, blank number fields and **Default** choices
 inherit the shared values; changing them affects only that preview. The preview
 reports the window result without creating or modifying a respondent run.
 Saving shared defaults also updates
