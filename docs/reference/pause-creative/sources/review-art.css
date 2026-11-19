@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+body { margin: 0; }
+.artboard {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 921px;
+    height: 768px;
+    padding-left: 92px;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--surface);
+    color: var(--ink);
+}
+.artboard img { display: block; }
+.stack { display: grid; justify-items: center; gap: var(--gap); }
+.headline { margin: 0; text-align: center; }
+.bag {
+    width: var(--size);
+    filter: drop-shadow(0 16px 16px rgb(34 0 10 / 0.30));
+}
+.jar {
+    width: var(--size);
+    filter: drop-shadow(0 20px 19px rgb(26 15 7 / 0.30));
+}
+.ulta .headline {
+    font: 800 43px/1.02 Fraunces, serif;
+    font-variation-settings: "SOFT" 45;
+}
+.ulta .headline strong { font-weight: 900; }
+.ulta .split .headline { font-size: 49px; }
+.loreal .headline {
+    font: 500 var(--type-size)/1.22 Montserrat, sans-serif;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+.lockup { display: grid; justify-items: center; gap: 12px; }
+.lockup .wordmark { width: 218px; }
+.dark-ink .lockup .wordmark { filter: brightness(0); }
+.plate { width: 252px; }
