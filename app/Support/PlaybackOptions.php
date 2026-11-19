@@ -4,8 +4,6 @@ namespace App\Support;
 
 class PlaybackOptions
 {
-    public const int ContinueAfterMs = 5000;
-
     public const int MaxPauseCreativeLimit = 65535;
 
     public const array Defaults = [
@@ -16,6 +14,7 @@ class PlaybackOptions
         'prompt' => 1,
         'prompt_at' => 10,
         'pause_creative_limit' => 1,
+        'continue_after' => 5,
     ];
 
     /** @return array<string, list<string>> */
@@ -29,6 +28,7 @@ class PlaybackOptions
             'prompt' => [$presence, 'boolean'],
             'prompt_at' => [$presence, 'numeric', 'min:0', 'max:14400'],
             'pause_creative_limit' => [$presence, 'integer', 'min:0', 'max:'.self::MaxPauseCreativeLimit],
+            'continue_after' => [$presence, 'integer', 'min:0', 'max:14400'],
         ];
     }
 

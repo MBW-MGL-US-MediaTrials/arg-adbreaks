@@ -507,6 +507,28 @@ class MediaExperienceTest extends TestCase
         ]);
     }
 
+    public function test_continue_uses_the_delay_saved_when_the_run_was_stored(): void
+    {
+        app(ExperienceDefaultsCsv::class)->save(['continue_after' => 8]);
+        [, $cell] = $this->playableAssignment();
+        $this->postJson('/api/v1/store-media-experience-parameters', [
+            'respondent_id' => 'continue-test', 'test_cell_id' => $cell->test_cell_id, 'content_id' => 'love_is_blind',
+        ])->assertCreated();
+        app(ExperienceDefaultsCsv::class)->save(['continue_after' => 2]);
+
+        $this->get(route('respondent.experience', ['uuid' => 'continue-test', 'state' => 'test-state']))->assertStatus(303);
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-continue-after-ms="8000"', false);
+
+        $payload = ['page_id' => MediaExperience::query()->sole()->active_page_id, 'complete' => true];
+        $this->postJson(route('respondent.events'), $payload + [
+            'events' => [$this->event(1, 7999, 7999, 0, 'continue')],
+        ])->assertUnprocessable()->assertJsonPath('errors.complete.0', 'Watch 8 seconds of Content before continuing.');
+        $this->postJson(route('respondent.events'), $payload + [
+            'events' => [$this->event(1, 8000, 8000, 0, 'continue')],
+        ])->assertOk()->assertExactJson(['last_sequence' => 1, 'completed' => true]);
+    }
+
     public function test_completed_history_cannot_be_extended(): void
     {
         $experience = $this->openExperience();

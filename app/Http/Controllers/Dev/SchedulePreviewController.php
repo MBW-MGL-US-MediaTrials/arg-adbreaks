@@ -57,7 +57,7 @@ class SchedulePreviewController extends Controller
             'pauseCreativeLimit' => $effective['pause_creative_limit'],
             'pausePromptEnabled' => (bool) $effective['prompt'] && $effective['pause_creative_limit'] > 0,
             'pausePromptAtSeconds' => $effective['prompt_at'],
-            'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
+            'continueAfterMs' => $effective['continue_after'] * 1000,
             'defaults' => $defaults,
             'overrides' => $overrides,
             'pauseCreativeWindowSeconds' => $effective['pause_creative_window_seconds'],

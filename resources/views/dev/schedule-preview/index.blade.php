@@ -63,6 +63,7 @@
                 <div class="mt-3 flex flex-col gap-1 text-xs text-graphite-400">
                     <p>Pause delay: how long Content must stay paused before the pause Creative appears.</p>
                     <p>Prompt at: when the prompt starts in the Content. It stays up during playback until the pause Creative appears.</p>
+                    <p>Continue after: how much Content must play before Continue appears. Use 0 for no wait.</p>
                 </div>
             </section>
 

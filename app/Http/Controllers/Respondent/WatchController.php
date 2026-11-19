@@ -6,7 +6,6 @@ use App\Actions\ResolveCreativeSchedule;
 use App\Http\Controllers\Controller;
 use App\MediaAssetKind;
 use App\Models\MediaExperience;
-use App\Support\PlaybackOptions;
 use App\Support\RespondentSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +54,7 @@ class WatchController extends Controller
             'schedule' => $schedule,
             'pauseCreativeRemaining' => max(0, $experience->pause_creative_limit - $experience->pause_creatives_shown),
             'pausePromptEnabled' => $experience->prompt && $experience->pause_creatives_shown === 0,
-            'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
+            'continueAfterMs' => $experience->continueAfterMs(),
             'autoRedirect' => (bool) config('survey.auto_redirect'),
         ])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
     }

@@ -129,6 +129,7 @@ class DatabaseSeederTest extends TestCase
             'prompt' => 0,
             'prompt_at' => 12.5,
             'pause_creative_limit' => 4,
+            'continue_after' => 12,
         ];
         $defaults->save($values);
         DB::table('experience_defaults')->delete();
@@ -154,13 +155,13 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(['enabled' => 1, 'url' => 'https://survey.test/resume?source=study'], $settings->saved());
     }
 
-    #[TestWith(["0,0,7,2.5,0,12.5,1\n", 'line 2: The pause creative window seconds field must be at least 1.'])]
-    #[TestWith(["90,0,7,2.5,0,12.5,1\n91,0,7,2.5,0,12.5,1\n", 'line 3: expected exactly one defaults row.'])]
+    #[TestWith(["0,0,7,2.5,0,12.5,1,5\n", 'line 2: The pause creative window seconds field must be at least 1.'])]
+    #[TestWith(["90,0,7,2.5,0,12.5,1,5\n91,0,7,2.5,0,12.5,1,5\n", 'line 3: expected exactly one defaults row.'])]
     public function test_seeding_rejects_invalid_experience_defaults_without_restoring_them(string $rows, string $error): void
     {
         $this->configureAdmin();
         File::ensureDirectoryExists($this->seedDataPath);
-        File::put(app(ExperienceDefaultsCsv::class)->path(), "pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit\n".$rows);
+        File::put(app(ExperienceDefaultsCsv::class)->path(), "pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit,continue_after\n".$rows);
 
         try {
             $this->seed();

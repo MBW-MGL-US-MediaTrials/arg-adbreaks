@@ -3,7 +3,6 @@
 namespace App\Actions;
 
 use App\Models\MediaExperience;
-use App\Support\PlaybackOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -52,8 +51,10 @@ class RecordPlaybackEvents
             }
 
             if ($data['complete'] ?? false) {
-                if ($experience->content_watched_ms < PlaybackOptions::ContinueAfterMs) {
-                    throw ValidationException::withMessages(['complete' => 'Watch five seconds of Content before continuing.']);
+                if ($experience->content_watched_ms < $experience->continueAfterMs()) {
+                    $seconds = trans_choice(':count second|:count seconds', $experience->continue_after);
+
+                    throw ValidationException::withMessages(['complete' => "Watch {$seconds} of Content before continuing."]);
                 }
 
                 $experience->completed_at ??= now();

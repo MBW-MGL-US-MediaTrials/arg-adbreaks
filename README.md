@@ -196,8 +196,9 @@ between them:
    visible seconds.
 
 The **Experience defaults** section at `/dev` saves the skip button and delay,
-pause delay, pause prompt and its start time, the pause Creative window
-(initially 600 seconds), and the pause Creative limit (initially 1 appearance
+pause delay, pause prompt and its start time, **Continue after** (initially 5
+seconds), the pause Creative window (initially 600 seconds), and the pause
+Creative limit (initially 1 appearance
 per run; 0 turns off both the pause Creative and its prompt; each appearance
 is reserved before it shows, so reloading cannot exceed the limit). A reservation
 still counts if playback resumes before the pause Creative can appear. Existing
@@ -232,13 +233,14 @@ Hiding that frame records a telemetry event; a failed resume
 also restores the player controls and displays an error. Controls remain
 provisional, not the final participant control design.
 
-Continue appears after five seconds of wall-clock Content playback (not pauses,
-buffering, seeks or Creative playback), including at different playback speeds.
+Continue appears after the configured seconds of wall-clock Content playback
+(not pauses, buffering, seeks or Creative playback), including at different
+playback speeds. Set **Continue after** to 0 for no wait.
 Clicking it saves final telemetry before returning to the survey. With
 `SURVEY_AUTO_REDIRECT=true`, reaching the trigger does the same without a click;
 Continue appears only to retry a failed final save. Reloading `/experience`
 after completion shows a short finished page with a Continue button.
-`/dev/preview` shows the same temporary timer.
+`/dev/preview` uses the shared Continue delay unless you override it for that preview.
 
 Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
 completions/skips/errors, pause Creative show/hide, fullscreen, focus, document
