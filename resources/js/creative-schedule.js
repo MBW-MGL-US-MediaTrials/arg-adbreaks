@@ -122,14 +122,16 @@ function updatePauseCreativeFrame(player, overlay) {
  * If resuming fails, the frame closes so the player's controls are back, and `onResumeFailed` receives a message to show.
  * When `reserve` is given, it must resolve true before each appearance shows, so a durable count can enforce `limit`
  * across reloads; false means no appearances remain, and a rejection lets the next pause try again.
+ * `onExhausted` fires when the limit is reached, even if a reservation did not result in a visible frame.
  */
-export function initializePauseCreative(player, overlay, { delaySeconds, limit = 1, reserve = null, onCountdown = () => {}, onShow = () => {}, onHide = () => {}, onResumeFailed = console.error }) {
+export function initializePauseCreative(player, overlay, { delaySeconds, limit = 1, reserve = null, onCountdown = () => {}, onShow = () => {}, onHide = () => {}, onExhausted = () => {}, onResumeFailed = console.error }) {
     player.el().appendChild(overlay);
 
     let timer = null;
     let stopped = false;
     let appearances = 0;
-    let reserving = false;
+    let pauseCycle = 0;
+    let reservingCycle = null;
     const resume = overlay.querySelector('[data-pause-creative-resume]');
 
     resume?.addEventListener('click', () => {
@@ -151,9 +153,14 @@ export function initializePauseCreative(player, overlay, { delaySeconds, limit =
         });
     });
 
-    const hide = () => {
+    const clearCountdown = () => {
         window.clearInterval(timer);
         timer = null;
+    };
+
+    const hide = () => {
+        pauseCycle++;
+        clearCountdown();
         const wasShowing = !overlay.hidden;
         overlay.hidden = true;
         player.removeClass('creative-pause-showing');
@@ -164,6 +171,7 @@ export function initializePauseCreative(player, overlay, { delaySeconds, limit =
     };
 
     const show = () => {
+        onCountdown(0);
         const hadFocus = player.el().contains(document.activeElement);
 
         updatePauseCreativeFrame(player, overlay);
@@ -180,68 +188,71 @@ export function initializePauseCreative(player, overlay, { delaySeconds, limit =
 
     const canShow = () => !stopped && player.paused() && !player.ended() && !player.seeking() && !isCreativePlaying(player);
 
-    const reserveAndShow = () => {
-        reserving = true;
-        Promise.resolve()
-            .then(reserve)
-            .then((granted) => {
-                if (!granted) {
-                    appearances = limit;
-                    onCountdown(null);
-
-                    return;
-                }
-                appearances++;
-                if (canShow() && overlay.hidden) {
-                    show();
-                } else {
-                    onCountdown(null);
-                }
-            })
-            .catch((error) => {
-                onCountdown(null);
-                console.error(error);
-            })
-            .finally(() => {
-                reserving = false;
-            });
-    };
-
-    const start = () => {
-        if (stopped || reserving || appearances >= limit || !overlay.hidden) {
-            return;
-        }
-        hide();
-
-        if (!canShow()) {
-            return;
-        }
-
-        const startedAt = performance.now();
-        const tick = () => {
+    const reserveAndShow = async (cycle) => {
+        reservingCycle = cycle;
+        try {
+            const granted = await reserve();
+            appearances = granted ? appearances + 1 : limit;
             if (stopped) {
                 return;
             }
-            const remaining = Math.max(0, delaySeconds - (performance.now() - startedAt) / 1000);
-            onCountdown(remaining);
 
-            if (remaining === 0) {
-                window.clearInterval(timer);
-                timer = null;
-                if (reserve) {
-                    reserveAndShow();
-                } else {
-                    appearances++;
-                    show();
+            if (granted && cycle === pauseCycle && canShow()) {
+                show();
+            } else if (cycle === pauseCycle || appearances >= limit) {
+                clearCountdown();
+                onCountdown(null);
+            }
+            if (appearances >= limit) {
+                onExhausted();
+            }
+        } catch (error) {
+            if (cycle === pauseCycle) {
+                onCountdown(null);
+            }
+            console.error(error);
+        } finally {
+            reservingCycle = null;
+        }
+    };
+
+    const start = () => {
+        if (!canShow() || timer !== null || reservingCycle === pauseCycle || appearances >= limit || !overlay.hidden) {
+            return;
+        }
+
+        const cycle = ++pauseCycle;
+        const startedAt = performance.now();
+        const tick = () => {
+            if (cycle !== pauseCycle || appearances >= limit || !canShow()) {
+                return;
+            }
+            const remaining = Math.max(0, delaySeconds - (performance.now() - startedAt) / 1000);
+            if (remaining > 0) {
+                onCountdown(remaining);
+
+                return;
+            }
+
+            // A newer pause can count down while an older reservation is in flight.
+            if (reservingCycle !== null) {
+                return;
+            }
+
+            clearCountdown();
+            if (reserve) {
+                reserveAndShow(cycle);
+            } else {
+                appearances++;
+                show();
+                if (appearances >= limit) {
+                    onExhausted();
                 }
             }
         };
 
+        timer = window.setInterval(tick, TICK_MS);
         tick();
-
-        if (overlay.hidden && !reserving) {
-            timer = window.setInterval(tick, TICK_MS);
-        }
     };
 
     player.on('pause', start);
@@ -267,7 +278,8 @@ export function initializePauseCreative(player, overlay, { delaySeconds, limit =
 
 /**
  * Asks the participant to pause: once the Content reaches `atSeconds`, the prompt shows while the Content plays,
- * until `isSatisfied()` reports the pause Creative has been seen. It never shows during a Creative or while paused.
+ * until `isSatisfied()` reports the pause Creative has been seen or the prompt is stopped.
+ * It never shows during a Creative or while paused.
  */
 export function initializePausePrompt(player, prompt, { atSeconds, isSatisfied, onShow = () => {} }) {
     player.el().appendChild(prompt);
@@ -359,6 +371,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
             limit: pauseCreativeLimit,
             reserve: reservePauseCreative,
             onCountdown,
+            onExhausted: () => pausePrompt?.stop(),
             onResumeFailed: showPlaybackFailure,
             onShow: () => {
                 pauseCreativeSeen = true;

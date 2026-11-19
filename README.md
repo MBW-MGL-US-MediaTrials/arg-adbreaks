@@ -200,7 +200,9 @@ The **Experience defaults** section at `/dev` saves the skip button and delay,
 pause delay, pause prompt and its start time, the pause Creative window
 (initially 600 seconds), and the pause Creative limit (initially 1 appearance
 per run; 0 turns off both the pause Creative and its prompt; each appearance
-is saved before it shows, so reloading cannot exceed the limit). Each new
+is reserved before it shows, so reloading cannot exceed the limit). A reservation
+still counts if playback resumes before the pause Creative can appear. Existing
+runs with a recorded appearance keep that appearance when upgraded. Each new
 respondent run keeps the settings in effect when it is stored. On
 `/dev/preview`, blank number fields and **Default** choices
 inherit the shared values; changing them affects only that preview. The preview

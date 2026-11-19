@@ -409,6 +409,29 @@ class MediaExperienceTest extends TestCase
         $this->assertSame(0, $experience->refresh()->pause_creatives_shown);
     }
 
+    public function test_upgrading_preserves_recorded_pause_appearances_and_existing_reservations(): void
+    {
+        $seen = $this->openExperience();
+        $this->postJson(route('respondent.events'), [
+            'page_id' => $seen->active_page_id,
+            'events' => [$this->event(1, 2000, 1000, 500, 'pause_creative_shown')],
+        ])->assertOk();
+        $unseen = $this->openableExperience();
+        $alreadyCounted = $this->openableExperience(['pause_creative_limit' => 3]);
+        $alreadyCounted->forceFill(['pause_creative_appeared' => true, 'pause_creatives_shown' => 2])->save();
+
+        // The test database already has the newer schema; replay only the data migration.
+        $migration = require database_path('migrations/2026_11_19_143844_backfill_pause_creative_appearances.php');
+        $migration->up();
+
+        $this->get(route('respondent.experience'))->assertOk()
+            ->assertSee('data-pause-creative-limit="0"', false)
+            ->assertSee('data-pause-prompt-at=""', false)
+            ->assertDontSee('data-pause-creative-resume', false);
+        $this->assertSame(0, $unseen->refresh()->pause_creatives_shown);
+        $this->assertSame(2, $alreadyCounted->refresh()->pause_creatives_shown);
+    }
+
     public function test_a_late_pause_creative_counts_toward_visibility_but_not_the_window(): void
     {
         $experience = $this->openExperience();

@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initializePauseCreative, initializePausePrompt, keepEarlyPlayThroughPreroll, playCreativeSchedule } from '../resources/js/creative-schedule.js';
 
-function pauseFixture(t, { play, mediaError = null, limit, delaySeconds = 0, onCountdown, reserve } = {}) {
+function pauseFixture(t, { play, mediaError = null, limit, delaySeconds = 0, onCountdown, reserve, withPrompt = false } = {}) {
     const listeners = new Map();
     const state = { paused: true };
     const classes = new Set();
     const resume = { addEventListener: (event, callback) => listeners.set(`resume:${event}`, callback) };
-    const overlay = {
+    class Element {}
+    const overlay = Object.assign(new Element(), {
         hidden: true,
         dataset: { contentDuration: '600' },
         querySelector: (selector) => selector === '[data-pause-creative-resume]' ? resume : null,
-    };
+    });
     const player = {
         el: () => ({ appendChild() {}, contains: () => false }),
         paused: () => state.paused,
@@ -28,18 +29,43 @@ function pauseFixture(t, { play, mediaError = null, limit, delaySeconds = 0, onC
         }),
         on(events, callback) {
             for (const event of Array.isArray(events) ? events : [events]) {
-                listeners.set(event, callback);
+                const previous = listeners.get(event);
+                listeners.set(event, previous ? (...args) => {
+                    previous(...args);
+                    callback(...args);
+                } : callback);
             }
         },
     };
     const events = [];
     const failures = [];
-    globalThis.window = { clearInterval, setInterval };
+    globalThis.window = { clearInterval, setInterval, videojs: { addLanguage() {} } };
     globalThis.document = { activeElement: null };
+    globalThis.HTMLElement = Element;
     t.after(() => {
         delete globalThis.window;
         delete globalThis.document;
+        delete globalThis.HTMLElement;
     });
+    if (withPrompt) {
+        const prompt = Object.assign(new Element(), { hidden: true });
+        const elements = {
+            '[data-creative-schedule]': { textContent: '{"breaks":[],"pause_creative":{"key":"pause"}}' },
+            '[data-pause-creative]': overlay,
+            '[data-pause-prompt]': prompt,
+        };
+        player.language = () => 'en';
+        player.vroll = () => {};
+        playCreativeSchedule({ querySelector: (selector) => elements[selector] }, player, {
+            pauseDelaySeconds: delaySeconds,
+            pauseCreativeLimit: limit,
+            reservePauseCreative: reserve,
+            pausePromptAtSeconds: 1,
+        });
+
+        return { listeners, overlay, prompt, state };
+    }
+
     const controls = initializePauseCreative(player, overlay, {
         delaySeconds,
         limit,
@@ -140,6 +166,69 @@ test('with a reserve gate the pause Creative shows only after an appearance is g
     assert.equal(grants.length, 0, 'a refused reservation ends further attempts');
     assert.deepEqual(events, ['shown', 'hidden']);
 });
+
+for (const [interrupt, restart, settleAt] of [['play', 'pause', 1500], ['seeking', 'seeked', 2300]]) {
+    test(`a reservation from before ${interrupt} cannot show in the next pause`, async (t) => {
+        let now = 0;
+        t.mock.method(performance, 'now', () => now);
+        t.mock.timers.enable({ apis: ['setInterval'] });
+        const advanceTo = (time) => {
+            const elapsed = time - now;
+            now = time;
+            t.mock.timers.tick(elapsed);
+        };
+        const grants = [];
+        const reserve = () => new Promise((resolve) => grants.push(resolve));
+        const { listeners, overlay } = pauseFixture(t, { limit: 2, delaySeconds: 1, reserve });
+
+        listeners.get('pause')();
+        advanceTo(1000);
+        assert.equal(grants.length, 1);
+        listeners.get(interrupt)();
+        advanceTo(1200);
+        listeners.get(restart)();
+        advanceTo(settleAt);
+        assert.equal(grants.length, 1, 'reserve requests do not overlap');
+        grants.shift()(true);
+        await new Promise(setImmediate);
+        assert.equal(overlay.hidden, true, 'the old grant does not display in the new pause');
+
+        if (settleAt < 2200) {
+            advanceTo(2100);
+            assert.equal(grants.length, 0, 'the new pause cannot reserve before its countdown expires');
+        }
+        advanceTo(2400);
+        assert.equal(grants.length, 1, 'the new pause can reserve after its own delay');
+        grants.shift()(true);
+        await new Promise(setImmediate);
+        assert.equal(overlay.hidden, false);
+    });
+}
+
+for (const granted of [true, false]) {
+    test(`the prompt stops when a late reservation ${granted ? 'uses the last appearance' : 'is refused'}`, async (t) => {
+        let settle;
+        const reserve = () => new Promise((resolve) => { settle = resolve; });
+        const { listeners, overlay, prompt, state } = pauseFixture(t, { reserve, withPrompt: true });
+
+        state.paused = false;
+        listeners.get('timeupdate')();
+        assert.equal(prompt.hidden, false);
+        state.paused = true;
+        listeners.get('pause')();
+        await new Promise(setImmediate);
+        state.paused = false;
+        listeners.get('play')();
+        assert.equal(prompt.hidden, false);
+
+        settle(granted);
+        await new Promise(setImmediate);
+        assert.equal(overlay.hidden, true);
+        assert.equal(prompt.hidden, true, 'exhaustion hides the prompt immediately');
+        listeners.get('timeupdate')();
+        assert.equal(prompt.hidden, true);
+    });
+}
 
 test('the composed frame Resume button restarts playback and emits hide without a failure', async (t) => {
     const { listeners, overlay, events, failures, classes } = pauseFixture(t);
