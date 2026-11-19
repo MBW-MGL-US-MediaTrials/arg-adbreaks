@@ -28,10 +28,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('test_cells', function (Blueprint $table) {
-            $table->string('test_cell_id', 32)->change();
-        });
-
-        Schema::table('test_cells', function (Blueprint $table) {
             $table->renameColumn('test_cell_id', 'key');
             $table->string('label')->default('');
         });
