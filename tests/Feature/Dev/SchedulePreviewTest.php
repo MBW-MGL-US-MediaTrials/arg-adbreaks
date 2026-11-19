@@ -87,7 +87,7 @@ class SchedulePreviewTest extends TestCase
             'pause_creative_window_seconds' => 60, 'skip' => 0, 'skip_after' => 7, 'pause_delay' => 2.5, 'prompt' => 1, 'prompt_at' => 30,
         ])
             ->assertRedirect(route('dev.index').'#defaults');
-        $this->assertSame("pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at\n60,0,7,2.5,1,30\n", file_get_contents(app(ExperienceDefaultsCsv::class)->path()));
+        $this->assertSame("pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit\n60,0,7,2.5,1,30,1\n", file_get_contents(app(ExperienceDefaultsCsv::class)->path()));
         $this->from(route('dev.index'))->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 0])
             ->assertSessionHasErrors('pause_creative_window_seconds');
 
@@ -100,6 +100,29 @@ class SchedulePreviewTest extends TestCase
             ->assertDontSee('data-skip-after=', false)->assertSee('data-pause-delay="2.5"', false)->assertSee('data-pause-prompt-at="30"', false);
         $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 14401]))
             ->assertSessionHasErrors('pause_creative_window_seconds');
+    }
+
+    public function test_preview_can_override_the_saved_pause_creative_limit_without_changing_it(): void
+    {
+        [$content, $cell] = $this->contentWithCell();
+        $selection = ['content' => $content->id, 'cell' => $cell->id];
+
+        $this->get(route('dev.schedule-preview.index', $selection))
+            ->assertOk()->assertSee('data-pause-creative-limit="1"', false);
+        $this->patch(route('dev.experience-defaults.update'), ['pause_creative_limit' => 3])
+            ->assertRedirect(route('dev.index').'#defaults');
+        $this->get(route('dev.index'))->assertOk()
+            ->assertSee('name="pause_creative_limit" type="number" min="0" max="65535" step="1" value="3"', false);
+
+        $this->get(route('dev.schedule-preview.index', $selection + ['pause_creative_limit' => 0]))
+            ->assertOk()->assertSee('data-pause-creative-limit="0"', false)
+            ->assertDontSee('data-pause-prompt-at=', false);
+        $this->get(route('dev.schedule-preview.index', $selection + ['pause_creative_limit' => '']))
+            ->assertOk()->assertSee('data-pause-creative-limit="3"', false);
+        $this->from(route('dev.index'))->patch(route('dev.experience-defaults.update'), ['pause_creative_limit' => -1])
+            ->assertSessionHasErrors('pause_creative_limit');
+        $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', $selection + ['pause_creative_limit' => 1.5]))
+            ->assertSessionHasErrors('pause_creative_limit');
     }
 
     public function test_a_break_without_pods_warns_but_still_plays(): void

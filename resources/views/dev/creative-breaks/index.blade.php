@@ -96,7 +96,6 @@
                             <video
                                 id="content-player"
                                 class="video-js vjs-fluid w-full"
-                                controls
                                 preload="metadata"
                                 playsinline
                                 aria-label="Play {{ $contentLabel($selectedAsset) }}"

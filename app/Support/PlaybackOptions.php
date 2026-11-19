@@ -6,6 +6,8 @@ class PlaybackOptions
 {
     public const int ContinueAfterMs = 5000;
 
+    public const int MaxPauseCreativeLimit = 65535;
+
     public const array Defaults = [
         'pause_creative_window_seconds' => 600,
         'skip' => 1,
@@ -13,6 +15,7 @@ class PlaybackOptions
         'pause_delay' => 3,
         'prompt' => 1,
         'prompt_at' => 10,
+        'pause_creative_limit' => 1,
     ];
 
     /** @return array<string, list<string>> */
@@ -25,6 +28,7 @@ class PlaybackOptions
             'pause_delay' => [$presence, 'numeric', 'min:0', 'max:120'],
             'prompt' => [$presence, 'boolean'],
             'prompt_at' => [$presence, 'numeric', 'min:0', 'max:14400'],
+            'pause_creative_limit' => [$presence, 'integer', 'min:0', 'max:'.self::MaxPauseCreativeLimit],
         ];
     }
 

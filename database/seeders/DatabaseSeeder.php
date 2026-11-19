@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Actions\RefreshVimeoPlayback;
 use App\Support\ExperienceDefaultsCsv;
 use App\Support\MediaAssetCatalogCsv;
+use App\Support\SurveyReturnSettingsCsv;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(ExperienceDefaultsCsv $defaults, MediaAssetCatalogCsv $catalog, RefreshVimeoPlayback $refresh): void
+    public function run(ExperienceDefaultsCsv $defaults, MediaAssetCatalogCsv $catalog, RefreshVimeoPlayback $refresh, SurveyReturnSettingsCsv $surveyReturn): void
     {
         $this->call([
             AdminUserSeeder::class,
@@ -25,10 +26,11 @@ class DatabaseSeeder extends Seeder
             CreativeBreakSeeder::class,
         ]);
 
-        DB::transaction(function () use ($defaults): void {
+        DB::transaction(function () use ($defaults, $surveyReturn): void {
             $this->callWith(CreativePodSeeder::class, ['restoreLineups' => true]);
             $this->call([CreativePodLineupSeeder::class, TestCellSeeder::class]);
             $defaults->restore();
+            $surveyReturn->restore();
         });
 
         if (blank(config('services.vimeo.access_token'))) {

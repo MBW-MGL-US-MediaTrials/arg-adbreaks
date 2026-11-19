@@ -99,6 +99,7 @@
                 data-schedule-preview
                 data-continue-after-ms="{{ $continueAfterMs }}"
                 data-pause-delay="{{ $pauseDelaySeconds }}"
+                data-pause-creative-limit="{{ $pauseCreativeLimit }}"
                 data-pause-creative-window-seconds="{{ $pauseCreativeWindowSeconds }}"
                 @if ($skipEnabled) data-skip-after="{{ $skipAfterSeconds }}" @endif
                 @if ($pausePromptEnabled) data-pause-prompt-at="{{ $pausePromptAtSeconds }}" @endif
@@ -116,7 +117,7 @@
                     <div data-nuevo-player class="bg-black">
                         <p data-player-error class="m-3 rounded border border-caution/60 bg-graphite-900 px-4 py-3 text-sm text-caution" role="alert" hidden></p>
                         <div class="mx-auto w-full max-w-[max(32rem,calc((100dvh-34rem)*16/9))]">
-                            <video id="preview-player" class="video-js vjs-fluid w-full" controls preload="metadata" playsinline aria-label="Play {{ $selectedContent->title }}">
+                            <video id="preview-player" class="video-js vjs-fluid w-full" preload="metadata" playsinline aria-label="Play {{ $selectedContent->title }}">
                                 @foreach ($schedule->contentSources as $source)
                                     <source src="{{ $source['src'] }}" type="{{ $source['type'] }}">
                                 @endforeach
@@ -151,7 +152,7 @@
                         <p data-continue-countdown class="basis-full text-graphite-100 tabular-nums">Continue available after 5.0 s more Content playback.</p>
                         <p class="flex items-baseline gap-2">
                             <span class="text-graphite-400">Pause Creative</span>
-                            <output data-pause-countdown aria-live="polite" class="font-medium text-graphite-100 tabular-nums">Pause the Content to start the countdown.</output>
+                            <output data-pause-countdown aria-live="polite" class="font-medium text-graphite-100 tabular-nums">{{ $pauseCreativeLimit > 0 ? 'Pause the Content to start the countdown.' : 'Off' }}</output>
                         </p>
                         <p class="text-graphite-400">Skip button: <span class="text-graphite-100">{{ $skipEnabled ? "after {$skipAfterSeconds} s" : 'off' }}</span></p>
                         <p class="text-graphite-400">Pause prompt: <span class="text-graphite-100">{{ $pausePromptEnabled ? 'from '.Timecode::format(Timecode::fromSeconds($pausePromptAtSeconds)) : 'off' }}</span></p>
@@ -192,7 +193,7 @@
                             <img src="{{ $schedule->pauseCreative['image_url'] }}" alt="" style="background-color: {{ $schedule->pauseCreative['fill_color'] }}" class="h-10 w-16 shrink-0 rounded-sm object-contain object-right">
                             <p class="min-w-0 text-sm">
                                 <span class="block font-medium text-graphite-100">Pause Creative</span>
-                                <span class="block truncate text-graphite-400">{{ $schedule->pauseCreative['label'] }} · after {{ $seconds($pauseDelaySeconds) }} s paused</span>
+                                <span class="block truncate text-graphite-400">{{ $schedule->pauseCreative['label'] }} · {{ $pauseCreativeLimit > 0 ? 'after '.$seconds($pauseDelaySeconds).' s paused' : 'off' }}</span>
                             </p>
                         </li>
                     </ol>

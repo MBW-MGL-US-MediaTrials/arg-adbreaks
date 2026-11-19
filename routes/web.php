@@ -12,9 +12,11 @@ use App\Http\Controllers\Dev\PauseCreativeApprovalController;
 use App\Http\Controllers\Dev\PauseCreativeController;
 use App\Http\Controllers\Dev\RespondentController;
 use App\Http\Controllers\Dev\SchedulePreviewController;
+use App\Http\Controllers\Dev\SurveyReturnSettingsController;
 use App\Http\Controllers\Dev\TestCellController;
 use App\Http\Controllers\NuevoLicenseController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\Respondent\PauseCreativeAppearanceController;
 use App\Http\Controllers\Respondent\PlaybackEventController;
 use App\Http\Controllers\Respondent\SurveyReturnController;
 use App\Http\Controllers\Respondent\WatchController;
@@ -41,7 +43,9 @@ Route::get('/study-images/{collection}', StudyImageController::class)
 Route::prefix('experience')->name('respondent.')->group(function (): void {
     Route::get('/', [WatchController::class, 'show'])->name('experience');
     Route::post('/events', [PlaybackEventController::class, 'store'])->name('events');
+    Route::post('/pause-creative', PauseCreativeAppearanceController::class)->name('pause-creative');
     Route::post('/return', SurveyReturnController::class)->name('return');
+    Route::view('/complete', 'respondent.finished', ['returned' => true])->name('complete');
 });
 
 Route::prefix('dev')
@@ -49,6 +53,7 @@ Route::prefix('dev')
     ->group(function (): void {
         Route::get('/', [ExperienceDefaultsController::class, 'index'])->name('index');
         Route::patch('/experience-defaults', [ExperienceDefaultsController::class, 'update'])->name('experience-defaults.update');
+        Route::patch('/survey-return', SurveyReturnSettingsController::class)->name('survey-return.update');
 
         Route::prefix('catalog')
             ->name('catalog.')
