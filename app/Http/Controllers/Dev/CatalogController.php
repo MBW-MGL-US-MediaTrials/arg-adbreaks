@@ -38,7 +38,7 @@ class CatalogController extends Controller
 
     public function index(Request $request): View
     {
-        $sort = array_key_exists((string) $request->query('sort'), self::SortColumns) ? (string) $request->query('sort') : 'kind';
+        $sort = array_key_exists((string) $request->query('sort'), self::SortColumns) ? (string) $request->query('sort') : 'content_id';
         $direction = $request->query('direction') === 'desc' ? 'desc' : 'asc';
         $kind = MediaAssetKind::tryFrom((string) $request->query('kind'));
 
@@ -46,7 +46,9 @@ class CatalogController extends Controller
             ->when($kind, fn ($query) => $query->where('kind', $kind))
             ->withCount('creativeBreaks')
             ->with('assignedThumbnail')
+            ->when($sort === 'content_id', fn ($query) => $query->orderByRaw('content_id IS NULL'))
             ->orderBy(self::SortColumns[$sort], $direction)
+            ->when($sort === 'content_id', fn ($query) => $query->orderBy('kind'))
             ->when($sort !== 'title', fn ($query) => $query->orderBy('title'))
             ->orderBy('id')
             ->get();

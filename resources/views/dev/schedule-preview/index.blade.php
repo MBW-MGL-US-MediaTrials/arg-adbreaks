@@ -45,7 +45,7 @@
                         <select id="preview-cell" name="cell" required class="{{ $selectClass }}">
                             <option value="">Choose a test cell</option>
                             @foreach ($cells as $cell)
-                                <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->key }} · {{ $cell->label }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
+                                <option value="{{ $cell->id }}" @selected($selectedCell?->is($cell))>{{ $cell->test_cell_id }} · {{ $cell->lineup?->description ?? 'no lineup' }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -63,6 +63,7 @@
                 <div class="mt-3 flex flex-col gap-1 text-xs text-graphite-400">
                     <p>Pause delay: how long Content must stay paused before the pause Creative appears.</p>
                     <p>Prompt at: when the prompt starts in the Content. It stays up during playback until the pause Creative appears.</p>
+                    <p>Continue after: how much Content must play before Continue appears. Use 0 for no wait.</p>
                 </div>
             </section>
 
@@ -111,7 +112,7 @@
                 <section class="flex min-w-0 flex-col bg-graphite-950" aria-label="Preview playback">
                     <div class="flex flex-wrap items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
                         <h2 class="font-medium text-graphite-100">{{ $selectedContent->title }}</h2>
-                        <p class="text-sm text-graphite-400">{{ $selectedCell->key }} · {{ $selectedCell->label }}</p>
+                        <p class="text-sm text-graphite-400">Test cell {{ $selectedCell->test_cell_id }}</p>
                     </div>
 
                     <div data-nuevo-player class="bg-black">
@@ -129,7 +130,7 @@
 
                     {{-- Moved inside the player by creative-schedule.js. Placeholder copy and look until the research team decides (#42). --}}
                     <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
-                        <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Please press pause now.</p>
+                        <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Reminder: <em>Please press pause</em> and take a quick break before continuing.<</p>
                     </div>
 
                     <div class="border-t border-graphite-700 bg-graphite-950 px-4 pt-2.5 pb-3" aria-label="Program timeline" role="group">

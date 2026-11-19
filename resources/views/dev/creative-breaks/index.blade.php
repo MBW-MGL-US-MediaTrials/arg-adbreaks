@@ -1,5 +1,6 @@
 @php
     use App\Http\Requests\Dev\SaveCreativeBreakRequest;
+    use App\Models\MediaAsset;
     use App\Support\Timecode;
 
     $selectClass = 'min-h-10 rounded border border-graphite-700 bg-graphite-950 px-3 text-graphite-100 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
@@ -7,6 +8,7 @@
     $bumpButton = 'min-h-9 min-w-14 rounded border border-graphite-700 px-2.5 text-sm text-graphite-100 transition-colors duration-150 hover:border-graphite-400 hover:bg-graphite-800 disabled:cursor-not-allowed disabled:opacity-40';
     $markErrors = $errors->getBag('mark');
     $frameRateLabel = isset($selectedAsset) && $selectedAsset?->frame_rate !== null ? rtrim(rtrim($selectedAsset->frame_rate, '0'), '.') : null;
+    $contentLabel = fn (MediaAsset $asset): string => $asset->title.' · '.($asset->content_id?->value ?? "Vimeo {$asset->vimeo_video_id}");
 @endphp
 
 <x-dev.layout title="Creative breaks">
@@ -32,7 +34,7 @@
                     <select id="break-content" name="asset" required class="{{ $selectClass }}">
                         <option value="">Choose Content</option>
                         @foreach ($contents as $content)
-                            <option value="{{ $content->id }}" @selected($selectedAsset?->is($content))>{{ $content->title }} ({{ $content->creative_breaks_count === 1 ? '1 break' : "{$content->creative_breaks_count} breaks" }}{{ $breakCounts->isMismatched($content, $content->creative_breaks_count) ? ' · differs' : '' }})</option>
+                            <option value="{{ $content->id }}" @selected($selectedAsset?->is($content))>{{ $contentLabel($content) }} ({{ $content->creative_breaks_count === 1 ? '1 break' : "{$content->creative_breaks_count} breaks" }}{{ $breakCounts->isMismatched($content, $content->creative_breaks_count) ? ' · differs' : '' }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -69,7 +71,7 @@
         @if ($selectedAsset)
             @if (! $selectedSource || blank($selectedSource->url))
                 <div class="mt-6 max-w-5xl rounded-md border border-caution/60 bg-graphite-900 px-5 py-4 text-sm" role="alert">
-                    <p class="font-medium text-caution">No playback source is available for {{ $selectedAsset->title }}.</p>
+                    <p class="font-medium text-caution">No playback source is available for {{ $contentLabel($selectedAsset) }}.</p>
                     <p class="mt-1 text-graphite-400">Sync with Vimeo to refresh this Content's playback links, then try again.</p>
                 </div>
             @else
@@ -81,7 +83,7 @@
                 >
                     <section class="flex min-w-0 flex-col bg-graphite-950" aria-label="Content playback">
                         <div class="flex flex-wrap items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
-                            <h2 class="font-medium text-graphite-100">{{ $selectedAsset->title }}</h2>
+                            <h2 class="font-medium text-graphite-100">{{ $contentLabel($selectedAsset) }}</h2>
                             <p class="text-sm text-graphite-400">
                                 {{ strtoupper($selectedSource->source_key) }}{{ $selectedSource->resolution ? " · {$selectedSource->resolution}" : '' }}
                             </p>
@@ -96,7 +98,7 @@
                                 class="video-js vjs-fluid w-full"
                                 preload="metadata"
                                 playsinline
-                                aria-label="Play {{ $selectedAsset->title }}"
+                                aria-label="Play {{ $contentLabel($selectedAsset) }}"
                             >
                                 <source src="{{ $selectedSource->url }}" type="{{ $selectedSource->mime_type }}">
                             </video>

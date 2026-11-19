@@ -26,10 +26,10 @@ class RespondentToolTest extends TestCase
             ->assertViewHas('contents', fn (Collection $contents): bool => $contents->modelKeys() === [$content->id])
             ->assertViewHas('cells', fn (Collection $cells): bool => $cells->modelKeys() === [$cell->id])
             ->assertSee('value="love_is_blind"', false)
-            ->assertSee('value="'.$cell->key.'"', false)
+            ->assertSee('value="'.$cell->test_cell_id.'"', false)
             ->assertSee('Allowed Content and Test Cell IDs')
             ->assertSee('<code>bridgerton</code>', false)
-            ->assertSee('<code>'.$cell->key.'</code>', false)
+            ->assertSee('<code>'.$cell->test_cell_id.'</code>', false)
             ->assertDontSee('value="experience_id"', false)
             ->assertSee(route('api.store-media-experience-parameters'))
             ->assertSee(route('api.get-media-experience-results'));

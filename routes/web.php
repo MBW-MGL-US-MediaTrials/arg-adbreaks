@@ -20,8 +20,10 @@ use App\Http\Controllers\Respondent\PauseCreativeAppearanceController;
 use App\Http\Controllers\Respondent\PlaybackEventController;
 use App\Http\Controllers\Respondent\SurveyReturnController;
 use App\Http\Controllers\Respondent\WatchController;
+use App\Http\Controllers\StudyImageController;
 use App\Http\Controllers\VersionController;
 use App\Http\Middleware\RequireLocalEnvironment;
+use App\Support\StudyImage;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(RequireLocalEnvironment::class)->group(function (): void {
@@ -33,6 +35,10 @@ Route::middleware(RequireLocalEnvironment::class)->group(function (): void {
 Route::get('/version', VersionController::class)->name('version');
 
 Route::get('/nuevo/license', NuevoLicenseController::class)->name('nuevo.license');
+
+Route::get('/study-images/{collection}', StudyImageController::class)
+    ->whereIn('collection', [StudyImage::PauseCreatives, StudyImage::ContentThumbnails])
+    ->name('study-images.show');
 
 Route::prefix('experience')->name('respondent.')->group(function (): void {
     Route::get('/', [WatchController::class, 'show'])->name('experience');

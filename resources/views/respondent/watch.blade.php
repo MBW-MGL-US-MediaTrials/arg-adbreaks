@@ -28,7 +28,7 @@
             @if ($schedule->pauseCreative && $pauseCreativeRemaining > 0)
                 <x-pause-creative-frame :pause-creative="$schedule->pauseCreative" :content="$schedule->content" />
                 <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
-                    <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Please press pause now.</p>
+                    <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Reminder: <em>Please press pause</em> and take a quick break before continuing.</p>
                 </div>
             @endif
             <p data-save-status role="alert" class="max-w-[72ch] text-caution" hidden></p>

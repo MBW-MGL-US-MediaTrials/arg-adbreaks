@@ -63,16 +63,15 @@ Creative's visual target is in
 [`docs/reference/pause-creative/`](docs/reference/pause-creative/).
 For visual QA, the Dev **Pause Creatives** tab previews the playback fill and
 fade without the Content box. Click a preview to open the original image.
-The Laravel Vite plugin registers both image trees through its `assets`
-option. The app resolves image URLs with `Vite::asset(...)`, not public-storage
-URLs or an image-serving controller.
 
-Keep `composer run dev` running while authoring images. Without the Vite
-development server, new uploads require `npm run build` before viewing them.
-Production deployment must build after any new or replaced source image so the
-Vite manifest contains the current fingerprinted file. Uploads do not start a
-build automatically. Commit the image and the updated seed CSV together; build
-outputs remain ignored. See [decision 0010](docs/decisions/0010-composed-pause-creative-and-vite-images.md).
+The Laravel Vite plugin registers both image trees through its `assets`
+option. The app prefers Vite URLs. If a new image isn't in the build yet,
+Laravel serves it directly from the source image directory. Uploads don't
+start a build. On a server using built assets, replacing an image that's
+already in the manifest under the same filename still requires a rebuild to
+show the replacement. Build as usual for deployments so images get
+fingerprinted URLs. Commit the image and updated seed CSV together; build
+outputs remain ignored. See [the image fallback decision](docs/decisions/DEC-20261118T201044Z-basalt-pavilion.md).
 
 For a server deployment under a subdirectory, set both URL values in `.env`
 before building:
@@ -137,8 +136,8 @@ between them:
    }
    ```
 
-   `list` is optional. `test_cell_id` is the stable configured string (`key` in
-   `100_test_cells.csv`), not the Test Cell table's numeric primary key. `content_id` must be
+   `list` is optional. `test_cell_id` is the stable survey value in
+   `100_test_cells.csv`, not the test cell's internal database primary key. `content_id` must be
    one of the research team's approved Content IDs (`App\ApprovedContent`):
    `love_is_blind`, `the_ultimatum`, `his_and_hers`, `missing_you`, `bridgerton`,
    `ginny_and_georgia`, `my_life_with_the_walter_boys`, `virgin_river`,
@@ -197,8 +196,9 @@ between them:
    visible seconds.
 
 The **Experience defaults** section at `/dev` saves the skip button and delay,
-pause delay, pause prompt and its start time, the pause Creative window
-(initially 600 seconds), and the pause Creative limit (initially 1 appearance
+pause delay, pause prompt and its start time, **Continue after** (initially 5
+seconds), the pause Creative window (initially 600 seconds), and the pause
+Creative limit (initially 1 appearance
 per run; 0 turns off both the pause Creative and its prompt; each appearance
 is reserved before it shows, so reloading cannot exceed the limit). A reservation
 still counts if playback resumes before the pause Creative can appear. Existing
@@ -233,13 +233,14 @@ Hiding that frame records a telemetry event; a failed resume
 also restores the player controls and displays an error. Controls remain
 provisional, not the final participant control design.
 
-Continue appears after five seconds of wall-clock Content playback (not pauses,
-buffering, seeks or Creative playback), including at different playback speeds.
+Continue appears after the configured seconds of wall-clock Content playback
+(not pauses, buffering, seeks or Creative playback), including at different
+playback speeds. Set **Continue after** to 0 for no wait.
 Clicking it saves final telemetry before returning to the survey. With
 `SURVEY_AUTO_REDIRECT=true`, reaching the trigger does the same without a click;
 Continue appears only to retry a failed final save. Reloading `/experience`
 after completion shows a short finished page with a Continue button.
-`/dev/preview` shows the same temporary timer.
+`/dev/preview` uses the shared Continue delay unless you override it for that preview.
 
 Playback telemetry records play/pause/seek/stall/end/error, Creative starts,
 completions/skips/errors, pause Creative show/hide, fullscreen, focus, document
@@ -367,7 +368,8 @@ cells in one transaction so a later seed error does not leave broken assignments
 [DEC-20261117T224401Z-pine-frame](docs/decisions/DEC-20261117T224401Z-pine-frame.md).
 
 Pause Creatives follow in `030_pause_creatives.csv` and test cells in
-`100_test_cells.csv`. A test cell sets its pause Creative and its Creative pod
+`100_test_cells.csv`. The test cell ID is its only display identifier; there is
+no separate label. A test cell sets its pause Creative and its Creative pod
 lineup; in this study every test cell uses the same lineup. Playback plays the
 cell's lineup pods for each break in order. A blank lineup key in the CSV
 preserves a migrated, unassigned cell until it is edited in `/dev/test-cells`;

@@ -17,7 +17,7 @@
         and the artwork's left edge fades into it. Each test cell shows one. Every save updates the database,
         <code class="text-graphite-100">030_pause_creatives.csv</code>, and the image in
         <code class="text-graphite-100">resources/images/pause-creatives</code>; commit them to keep the change.
-        Run Vite while uploading, or rebuild the assets before viewing new or replaced images.
+        New images are available immediately. If Vite is not running, rebuild the assets to see replacements saved under the same filename.
     </p>
     <p class="mt-2 text-sm text-graphite-400">
         Previews show a sample thumbnail where the viewer's Content will appear. Open a preview to see the original artwork.

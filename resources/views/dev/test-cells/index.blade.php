@@ -5,7 +5,7 @@
 
 <x-dev.layout title="Test cells">
     <p class="max-w-[72ch] text-graphite-400">
-        The survey assigns each participant a test cell by its key. A test cell sets its pause Creative and the
+        The survey sends <code class="text-graphite-100">test_cell_id</code> to assign a test cell. A test cell sets its pause Creative and the
         <a href="{{ route('dev.creative-pod-lineups.index') }}" class="text-playhead underline-offset-4 hover:text-graphite-50 hover:underline">Creative pod lineup</a>
         that plays at breaks; test cells can share a lineup. Every save updates the database and <code class="text-graphite-100">100_test_cells.csv</code>;
         commit it to keep the change.
@@ -41,10 +41,9 @@
                                 ])
                             >
                                 <span class="flex items-baseline justify-between gap-3">
-                                    <span class="font-medium text-graphite-100">{{ $cell->key }}</span>
+                                    <span class="font-medium text-graphite-100">{{ $cell->test_cell_id }}</span>
                                     <span class="truncate text-xs text-graphite-400">{{ $cell->pauseCreative->label }}</span>
                                 </span>
-                                <span class="truncate text-sm text-graphite-400">{{ $cell->label }}</span>
                                 <span @class(['truncate text-xs', 'text-graphite-400' => $cell->lineup, 'text-caution' => ! $cell->lineup])>{{ $cell->lineup?->description ?? 'No Creative pod lineup' }}</span>
                             </a>
                         </li>
@@ -64,7 +63,7 @@
                 </p>
             @else
                 <div class="flex flex-wrap items-baseline justify-between gap-2 bg-graphite-900 px-4 py-2.5">
-                    <h2 id="editor-heading" class="font-medium text-graphite-100">{{ $selectedCell ? $selectedCell->key : 'New test cell' }}</h2>
+                    <h2 id="editor-heading" class="font-medium text-graphite-100">{{ $selectedCell ? 'Test cell '.$selectedCell->test_cell_id : 'New test cell' }}</h2>
                 </div>
 
                 @if ($pauses->isEmpty())
@@ -92,44 +91,23 @@
                     @endif
 
                     <div class="grid items-start gap-4 px-4 py-4 md:grid-cols-2">
-                        <div class="flex flex-col gap-1.5">
-                            @if ($selectedCell)
-                                <span class="text-sm font-medium text-graphite-100">Key</span>
-                                <span class="flex min-h-10 items-center text-graphite-100">{{ $selectedCell->key }}</span>
-                                <p class="text-xs text-graphite-400">The survey sends this key. It cannot change.</p>
-                            @else
-                                <label for="cell-key" class="text-sm font-medium text-graphite-100">Key</label>
-                                <input
-                                    id="cell-key"
-                                    name="key"
-                                    value="{{ old('key') }}"
-                                    required
-                                    maxlength="32"
-                                    autocomplete="off"
-                                    spellcheck="false"
-                                    aria-describedby="cell-key-hint{{ $errors->has('key') ? ' cell-key-error' : '' }}"
-                                    @if ($errors->has('key')) aria-invalid="true" @endif
-                                    @class([$fieldClass, 'border-caution' => $errors->has('key'), 'border-graphite-700' => ! $errors->has('key')])
-                                >
-                                <p id="cell-key-hint" class="text-xs text-graphite-400">The value the survey sends. {{ ucfirst(\App\Support\SetupKey::Rule) }}.</p>
-                                @if ($errors->has('key'))
-                                    <p id="cell-key-error" class="text-xs text-caution">{{ $errors->first('key') }}</p>
-                                @endif
-                            @endif
-                        </div>
-                        <div class="flex flex-col gap-1.5">
-                            <label for="cell-label" class="text-sm font-medium text-graphite-100">Label</label>
+                        <div class="flex flex-col gap-1.5 md:col-span-2">
+                            <label for="test-cell-id" class="text-sm font-medium text-graphite-100">Test cell ID</label>
                             <input
-                                id="cell-label"
-                                name="label"
-                                value="{{ old('label', $selectedCell?->label) }}"
+                                id="test-cell-id"
+                                name="test_cell_id"
+                                value="{{ old('test_cell_id', $selectedCell?->test_cell_id) }}"
                                 required
-                                maxlength="255"
-                                @if ($errors->has('label')) aria-invalid="true" aria-describedby="cell-label-error" @endif
-                                @class([$fieldClass, 'border-caution' => $errors->has('label'), 'border-graphite-700' => ! $errors->has('label')])
+                                maxlength="100"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="test-cell-id-hint{{ $errors->has('test_cell_id') ? ' test-cell-id-error' : '' }}"
+                                @if ($errors->has('test_cell_id')) aria-invalid="true" @endif
+                                @class([$fieldClass, 'border-caution' => $errors->has('test_cell_id'), 'border-graphite-700' => ! $errors->has('test_cell_id')])
                             >
-                            @if ($errors->has('label'))
-                                <p id="cell-label-error" class="text-xs text-caution">{{ $errors->first('label') }}</p>
+                            <p id="test-cell-id-hint" class="text-xs text-graphite-400">Match the survey’s test cell nomenclature exactly, for example 1_loveisblind_loveisblind_loreal.</p>
+                            @if ($errors->has('test_cell_id'))
+                                <p id="test-cell-id-error" class="text-xs text-caution">{{ $errors->first('test_cell_id') }}</p>
                             @endif
                         </div>
                         <div class="flex flex-col gap-1.5">
@@ -176,7 +154,7 @@
                 </form>
 
                 @if ($selectedCell)
-                    <form method="POST" action="{{ route('dev.test-cells.destroy', $selectedCell) }}" data-confirm="Delete test cell {{ $selectedCell->key }}? Participants assigned to it could no longer play." class="flex justify-end border-t border-graphite-700 px-4 py-3">
+                    <form method="POST" action="{{ route('dev.test-cells.destroy', $selectedCell) }}" data-confirm="Delete test cell {{ $selectedCell->test_cell_id }}? Participants assigned to it could no longer play." class="flex justify-end border-t border-graphite-700 px-4 py-3">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="min-h-9 rounded px-3 text-sm text-graphite-400 transition-colors duration-150 hover:bg-graphite-800 hover:text-caution">Delete test cell</button>

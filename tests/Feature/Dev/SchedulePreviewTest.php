@@ -26,6 +26,7 @@ class SchedulePreviewTest extends TestCase
             ->assertSee('data-pause-delay="2.5"', false)
             ->assertSee('data-pause-prompt-at="45.5"', false)
             ->assertSee('https:\/\/player.test\/creative.mp4', false)
+            ->assertSee('Test cell cell-a')
             ->assertDontSee("This combination can't play yet.", false);
     }
 
@@ -83,18 +84,20 @@ class SchedulePreviewTest extends TestCase
         $selection = ['content' => $content->id, 'cell' => $cell->id];
 
         $this->patch(route('dev.experience-defaults.update'), [
-            'pause_creative_window_seconds' => 60, 'skip' => 0, 'skip_after' => 7, 'pause_delay' => 2.5, 'prompt' => 1, 'prompt_at' => 30,
+            'pause_creative_window_seconds' => 60, 'skip' => 0, 'skip_after' => 7, 'pause_delay' => 2.5, 'prompt' => 1, 'prompt_at' => 30, 'continue_after' => 12,
         ])
             ->assertRedirect(route('dev.index').'#defaults');
-        $this->assertSame("pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit\n60,0,7,2.5,1,30,1\n", file_get_contents(app(ExperienceDefaultsCsv::class)->path()));
+        $this->assertSame("pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit,continue_after\n60,0,7,2.5,1,30,1,12\n", file_get_contents(app(ExperienceDefaultsCsv::class)->path()));
         $this->from(route('dev.index'))->patch(route('dev.experience-defaults.update'), ['pause_creative_window_seconds' => 0])
             ->assertSessionHasErrors('pause_creative_window_seconds');
 
-        $this->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 5, 'skip' => 1, 'skip_after' => 0, 'pause_delay' => 0, 'prompt' => 0]))
+        $this->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 5, 'skip' => 1, 'skip_after' => 0, 'pause_delay' => 0, 'prompt' => 0, 'continue_after' => 0]))
             ->assertOk()->assertSee('data-pause-creative-window-seconds="5"', false)
+            ->assertSee('data-continue-after-ms="0"', false)
             ->assertSee('data-skip-after="0"', false)->assertSee('data-pause-delay="0"', false)->assertDontSee('data-pause-prompt-at=', false);
-        $this->get(route('dev.schedule-preview.index', $selection))
+        $this->get(route('dev.schedule-preview.index', $selection + ['continue_after' => '']))
             ->assertOk()->assertSee('data-pause-creative-window-seconds="60"', false)
+            ->assertSee('data-continue-after-ms="12000"', false)
             ->assertSee('Default: Off')->assertSee('placeholder="7"', false)
             ->assertDontSee('data-skip-after=', false)->assertSee('data-pause-delay="2.5"', false)->assertSee('data-pause-prompt-at="30"', false);
         $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', $selection + ['pause_creative_window_seconds' => 14401]))
@@ -122,6 +125,14 @@ class SchedulePreviewTest extends TestCase
             ->assertSessionHasErrors('pause_creative_limit');
         $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', $selection + ['pause_creative_limit' => 1.5]))
             ->assertSessionHasErrors('pause_creative_limit');
+    }
+
+    public function test_negative_continue_delay_is_rejected_in_defaults_and_preview(): void
+    {
+        $this->from(route('dev.index'))->patch(route('dev.experience-defaults.update'), ['continue_after' => -1])
+            ->assertSessionHasErrors('continue_after');
+        $this->from(route('dev.schedule-preview.index'))->get(route('dev.schedule-preview.index', ['continue_after' => -1]))
+            ->assertSessionHasErrors('continue_after');
     }
 
     public function test_a_break_without_pods_warns_but_still_plays(): void
@@ -169,7 +180,7 @@ class SchedulePreviewTest extends TestCase
         $creative = MediaAsset::factory()->creative()->create();
         $creative->sources()->create(['source_key' => 'progressive', 'url' => 'https://player.test/creative.mp4', 'mime_type' => 'video/mp4', 'is_default' => true, 'sort_order' => 0]);
 
-        $cell = TestCell::factory()->create(['key' => 'cell-a']);
+        $cell = TestCell::factory()->create(['test_cell_id' => 'cell-a']);
         $pod = CreativePod::factory()->create();
         $pod->podCreatives()->create(['sort_order' => 1, 'creative_id' => $creative->id]);
         CreativePodLineupPod::factory()->create(['creative_pod_lineup_id' => $cell->creative_pod_lineup_id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $pod->id]);

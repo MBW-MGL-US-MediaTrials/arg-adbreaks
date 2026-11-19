@@ -31,7 +31,7 @@ class SchedulePreviewController extends Controller
             ->orderBy('title')
             ->orderBy('id')
             ->get();
-        $cells = TestCell::query()->with('lineup')->orderBy('key')->get();
+        $cells = TestCell::query()->with('lineup')->orderBy('test_cell_id')->get();
 
         $selectedContent = isset($options['content']) ? $contents->firstWhere('id', (int) $options['content']) : null;
         $selectedCell = isset($options['cell']) ? $cells->firstWhere('id', (int) $options['cell']) : null;
@@ -57,7 +57,7 @@ class SchedulePreviewController extends Controller
             'pauseCreativeLimit' => $effective['pause_creative_limit'],
             'pausePromptEnabled' => (bool) $effective['prompt'] && $effective['pause_creative_limit'] > 0,
             'pausePromptAtSeconds' => $effective['prompt_at'],
-            'continueAfterMs' => PlaybackOptions::ContinueAfterMs,
+            'continueAfterMs' => $effective['continue_after'] * 1000,
             'defaults' => $defaults,
             'overrides' => $overrides,
             'pauseCreativeWindowSeconds' => $effective['pause_creative_window_seconds'],

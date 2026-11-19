@@ -1,2 +1,2 @@
-pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit
-600,1,1,3,1,10,1
+pause_creative_window_seconds,skip,skip_after,pause_delay,prompt,prompt_at,pause_creative_limit,continue_after
+600,1,1,3,1,420,1,5

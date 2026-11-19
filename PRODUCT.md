@@ -38,9 +38,10 @@ reliably, with no confusion or dead ends.
 
 - Participant data that can identify a person, such as an IP address, must
   never be committed to the repository and must stay in ignored storage.
-- The proof of concept's completion trigger is five seconds of Content
-  playback. The respondent then returns to the survey with its `state` value,
-  by Continue or automatically, depending on `SURVEY_AUTO_REDIRECT`
+- The proof of concept's completion trigger is a configurable duration of
+  Content playback, defaulting to five seconds. The respondent then returns
+  to the survey with its `state` value, by Continue or automatically, depending
+  on `SURVEY_AUTO_REDIRECT`
   ([DEC-20261118T142919Z-basalt-walkway](docs/decisions/DEC-20261118T142919Z-basalt-walkway.md)).
   The final completion trigger, and which return mode the study uses, remain
   open.

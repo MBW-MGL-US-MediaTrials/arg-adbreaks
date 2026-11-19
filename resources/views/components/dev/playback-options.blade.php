@@ -10,6 +10,7 @@
         'prompt' => ['Pause prompt'],
         'prompt_at' => ['Prompt at (s)', 0, 14400, 'any'],
         'pause_creative_window_seconds' => ['Pause Creative window (s)', 1, 14400, 1],
+        'continue_after' => ['Continue after (s)', 0, 14400, 1],
     ];
     $controlClass = 'min-h-10 w-full rounded border border-graphite-700 bg-graphite-950 px-3 text-sm tabular-nums placeholder:text-graphite-400 focus:border-playhead focus:outline-none focus:ring-2 focus:ring-playhead/40';
 @endphp

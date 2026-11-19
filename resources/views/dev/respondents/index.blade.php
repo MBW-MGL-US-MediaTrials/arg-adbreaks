@@ -86,7 +86,7 @@
                         <p class="text-graphite-400">Stable strings from the <a href="{{ route('dev.test-cells.index') }}" class="text-playhead underline underline-offset-4">configured test cells</a>, not local database IDs.</p>
                         <ul class="flex flex-col gap-1">
                             @forelse ($cells as $cell)
-                                <li class="break-words"><code>{{ $cell->key }}</code> <span class="text-graphite-400">· {{ $cell->label }}</span></li>
+                                <li class="break-words"><code>{{ $cell->test_cell_id }}</code></li>
                             @empty
                                 <li>No test cells configured.</li>
                             @endforelse
@@ -137,7 +137,7 @@
                             <select id="respondent-cell" name="test_cell_id" required class="{{ $inputClass }}">
                                 <option value="">Choose a Test Cell ID</option>
                                 @foreach ($cells as $cell)
-                                    <option value="{{ $cell->key }}">{{ $cell->key }} · {{ $cell->label }}</option>
+                                    <option value="{{ $cell->test_cell_id }}">{{ $cell->test_cell_id }}</option>
                                 @endforeach
                             </select>
                         </div>

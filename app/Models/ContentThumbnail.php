@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\ApprovedContent;
+use App\Support\StudyImage;
 use Database\Factories\ContentThumbnailFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Vite;
 
 /**
  * A candidate 2:3 thumbnail for an approved Content (decision 0011). Each Content has at most one assigned candidate,
@@ -30,7 +30,7 @@ class ContentThumbnail extends Model
 
     public function url(): string
     {
-        return Vite::asset('resources/images/content-thumbnails/'.$this->file);
+        return StudyImage::url(StudyImage::ContentThumbnails, $this->file);
     }
 
     /**

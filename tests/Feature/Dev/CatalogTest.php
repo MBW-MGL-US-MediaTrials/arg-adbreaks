@@ -88,6 +88,17 @@ class CatalogTest extends TestCase
             ->assertSeeInOrder(['Long', 'Medium', 'Short']);
     }
 
+    public function test_catalog_defaults_to_content_id_order_with_unmapped_assets_last(): void
+    {
+        MediaAsset::factory()->content()->create(['title' => 'First by title', 'content_id' => ApprovedContent::VirginRiver]);
+        MediaAsset::factory()->content()->create(['title' => 'Unmapped title', 'content_id' => null]);
+        MediaAsset::factory()->content()->create(['title' => 'Last by title', 'content_id' => ApprovedContent::Bridgerton]);
+
+        $this->get(route('dev.catalog.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Last by title', 'First by title', 'Unmapped title']);
+    }
+
     public function test_unknown_sort_column_falls_back_to_the_default_order(): void
     {
         MediaAsset::factory()->creative()->create(['title' => 'A Creative']);

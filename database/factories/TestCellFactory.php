@@ -20,8 +20,7 @@ class TestCellFactory extends Factory
     public function definition(): array
     {
         return [
-            'key' => fake()->unique()->regexify('cell-[a-z0-9]{6}'),
-            'label' => fake()->words(2, true),
+            'test_cell_id' => fake()->unique()->regexify('cell-[a-z0-9]{6}'),
             'pause_creative_id' => PauseCreative::factory(),
             'creative_pod_lineup_id' => CreativePodLineup::factory(),
         ];

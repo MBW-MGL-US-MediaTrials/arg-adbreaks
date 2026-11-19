@@ -132,7 +132,7 @@ class ResolveCreativeScheduleTest extends TestCase
         $content = MediaAsset::factory()->content()->withThumbnail()->create();
         $this->addSource($content, 'hls', 'https://player.test/content.m3u8', 'application/x-mpegURL');
         CreativeBreak::factory()->for($content)->create(['position' => 1, 'at_seconds' => 10]);
-        $cell = TestCell::factory()->create(['key' => 'cell-a', 'creative_pod_lineup_id' => null]);
+        $cell = TestCell::factory()->create(['test_cell_id' => 'cell-a', 'creative_pod_lineup_id' => null]);
 
         $schedule = app(ResolveCreativeSchedule::class)->handle($content, $cell);
 

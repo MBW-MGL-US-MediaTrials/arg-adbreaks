@@ -46,7 +46,7 @@ class CreativePodLineupSeederTest extends TestCase
         CreativePodLineupPod::factory()->create(['creative_pod_lineup_id' => $lineup->id, 'break_position' => 1, 'sort_order' => 1, 'creative_pod_id' => $preRoll->id]);
         CreativePodLineupPod::factory()->create(['creative_pod_lineup_id' => $lineup->id, 'break_position' => 3, 'sort_order' => 1, 'creative_pod_id' => $midRoll->id]);
         CreativePodLineupPod::factory()->create(['creative_pod_lineup_id' => $lineup->id, 'break_position' => 3, 'sort_order' => 2, 'creative_pod_id' => $preRoll->id]);
-        $cell = TestCell::factory()->for($lineup, 'lineup')->create(['key' => 'cell-a']);
+        $cell = TestCell::factory()->for($lineup, 'lineup')->create(['test_cell_id' => 'cell-a']);
         $pauseImage = app(PauseCreativeCsv::class)->imagePath($cell->pauseCreative->image_file);
         File::ensureDirectoryExists(dirname($pauseImage));
         File::put($pauseImage, 'image bytes');

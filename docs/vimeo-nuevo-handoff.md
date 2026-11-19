@@ -15,7 +15,7 @@ synchronization described below, plus the development-only Creative breaks page
 Participant playback now reuses the same schedule player through the survey
 APIs and a minimal watch page, entered from and returned to the survey as in
 [DEC-20261118T142919Z-basalt-walkway](decisions/DEC-20261118T142919Z-basalt-walkway.md).
-Its controls and five-second Continue requirement are provisional
+Its controls and configurable Continue delay (five seconds by default) are provisional
 ([decision 0010](decisions/0010-media-experience-proof-of-concept.md)); the final
 completion trigger remains open.
 
@@ -312,7 +312,10 @@ failures.
 The data model is recorded in
 [decision 0001](decisions/0001-creative-pod-and-test-cell-model.md). Creative
 break positions are marked on `/dev/creative-breaks` and stored in
-`020_creative_breaks.csv`. Reusable Creative pods are built on
+`020_creative_breaks.csv`. The Content picker shows the title and Content ID
+(or the Vimeo ID if unmapped) so repeated titles can be told apart. The Content
+catalog sorts by Content ID by default, with unmapped entries last.
+Reusable Creative pods are built on
 `/dev/creative-pods` and stored in `060_creative_pods.csv` and
 `070_creative_pod_creatives.csv`
 ([DEC-20261117T214511Z-cork-doorway](decisions/DEC-20261117T214511Z-cork-doorway.md)).

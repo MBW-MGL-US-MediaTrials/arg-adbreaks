@@ -12,7 +12,7 @@
     <section id="defaults" aria-labelledby="defaults-title" class="mb-8 rounded-md border border-graphite-700 bg-graphite-900 p-5">
         <h2 id="defaults-title" class="text-lg font-medium">Experience defaults</h2>
         <p id="default-window-help" class="mt-1 max-w-[72ch] text-sm text-graphite-400">
-            The pause Creative window counts active Content playback, not pauses, buffering or Creative breaks.
+            The pause Creative window and Continue delay count only active Content playback.
             Changes apply to new respondent experiences. A <a href="{{ route('dev.schedule-preview.index') }}" class="text-playhead underline underline-offset-4">preview</a> can override any setting without changing the shared defaults.
         </p>
         <form method="POST" action="{{ route('dev.experience-defaults.update') }}" class="mt-4 flex max-w-3xl flex-col items-start gap-4">

@@ -191,7 +191,7 @@ class PauseCreativesTest extends TestCase
         $this->get(route('dev.pause-creatives.index'))
             ->assertOk()
             ->assertSee(asset('build/assets/brand-a-fingerprint.png'), false)
-            ->assertDontSee('/pause-creatives/brand-a/image', false);
+            ->assertDontSee('/study-images/', false);
     }
 
     private function pausePath(string $file): string

@@ -22,7 +22,7 @@ class TestCellController extends Controller
     {
         $cells = TestCell::query()
             ->with(['pauseCreative', 'lineup'])
-            ->orderBy('key')
+            ->orderBy('test_cell_id')
             ->get();
 
         $selectedCell = null;
@@ -47,22 +47,22 @@ class TestCellController extends Controller
 
     public function store(SaveTestCellRequest $request, SaveTestCell $saveCell): RedirectResponse
     {
-        $cell = $saveCell->handle(new TestCell, $request->safe()->only(['key', 'label', 'pause_creative_id', 'creative_pod_lineup_id']));
+        $cell = $saveCell->handle(new TestCell, $request->safe()->only(['test_cell_id', 'pause_creative_id', 'creative_pod_lineup_id']));
 
-        return to_route('dev.test-cells.index', ['cell' => $cell->id])->with('status', "Added {$cell->key}.");
+        return to_route('dev.test-cells.index', ['cell' => $cell->id])->with('status', "Added test cell {$cell->test_cell_id}.");
     }
 
     public function update(SaveTestCellRequest $request, TestCell $testCell, SaveTestCell $saveCell): RedirectResponse
     {
-        $saveCell->handle($testCell, $request->safe()->only(['label', 'pause_creative_id', 'creative_pod_lineup_id']));
+        $saveCell->handle($testCell, $request->safe()->only(['test_cell_id', 'pause_creative_id', 'creative_pod_lineup_id']));
 
-        return to_route('dev.test-cells.index', ['cell' => $testCell->id])->with('status', "Saved {$testCell->key}.");
+        return to_route('dev.test-cells.index', ['cell' => $testCell->id])->with('status', "Saved test cell {$testCell->test_cell_id}.");
     }
 
     public function destroy(TestCell $testCell, DeleteTestCell $deleteCell): RedirectResponse
     {
         $deleteCell->handle($testCell);
 
-        return to_route('dev.test-cells.index')->with('status', "Deleted {$testCell->key}.");
+        return to_route('dev.test-cells.index')->with('status', "Deleted test cell {$testCell->test_cell_id}.");
     }
 }
