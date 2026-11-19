@@ -17,7 +17,7 @@
             <script type="application/json" data-creative-schedule>@json($schedule->toPlayerConfig())</script>
             <div data-nuevo-player class="bg-black">
                 <p data-player-error role="alert" class="border border-caution bg-graphite-950 p-4 text-caution" hidden></p>
-                <video id="watch-player" class="video-js vjs-fluid w-full" controls preload="metadata" playsinline aria-label="Play {{ $experience->content->title }}">
+                <video id="watch-player" class="video-js vjs-fluid w-full" preload="metadata" playsinline aria-label="Play {{ $experience->content->title }}">
                     @foreach ($schedule->contentSources as $source)
                         <source src="{{ $source['src'] }}" type="{{ $source['type'] }}">
                     @endforeach

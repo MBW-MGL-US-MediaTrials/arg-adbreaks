@@ -191,14 +191,16 @@ The docs list `href` as required, but the app omits it and `title`. Without
 "Skip Ad in %%TIME%%" pass through `player.localize`, so the app replaces them
 with `videojs.addLanguage`.
 
-A preroll (a break at offset 0) is loaded by vroll on the Content's first
+A preroll (the earliest break when its offset truncates to 0 seconds) is loaded by vroll on the Content's first
 `loadeddata`, through `player.src()`. In Nuevo 15.7.0 (read from the
 minified `plugins/vroll.js`, so not a documented API), that swap aborts any
 playback the viewer already started, and vroll calls `play()` again only
 for `preload="none"` or a mobile user agent. On desktop an early Play was
 therefore dropped and the player stayed paused at 0.
 `keepEarlyPlayThroughPreroll` in `resources/js/creative-schedule.js` starts
-the preroll when Play came before the swap.
+the preroll when Play came before the swap, unless the viewer paused first.
+If the replay request is rejected without a media error, the player prompts
+the viewer to press Play again.
 
 The source license endpoint safely serialized JavaScript defining
 `window.licenseKey`, set a JavaScript content type, disabled caching, and failed
@@ -282,7 +284,9 @@ Vimeo streams. The app relies on these
 
 The `<source>` elements are moved into Video.js's `sources` option before
 initialization. If they stay, Video.js keeps the browser's in-progress native
-load and never consults VHS. Safari and iOS keep native HLS.
+load and never consults VHS. Safari and iOS keep native HLS. The player
+templates omit native controls so viewers cannot start playback before the
+shared player initializes and registers the schedule. Playback requires JavaScript.
 
 Progressive MP4 seeks repeat Vimeo's uncached `progressive_redirect`, and
 some took more than 20 s in testing. Keep MP4 as a development-tool fallback,

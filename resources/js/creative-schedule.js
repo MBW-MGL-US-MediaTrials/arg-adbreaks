@@ -24,35 +24,60 @@ export function vrollCreatives(breaks, { skipAfterSeconds = null } = {}) {
 
 /**
  * Nuevo's vroll swaps the preroll Creative in with `player.src()` once the Content first loads. That aborts playback the
- * viewer already started, and on desktop vroll waits for a second Play. If Play came before the swap, this starts the
- * preroll Creative as soon as it begins loading, as vroll itself does on phones.
+ * viewer already started, and on desktop vroll waits for a second Play. Carry the last Content play/pause intent
+ * across that swap, ignoring events that belong to the incoming source.
  */
-export function keepEarlyPlayThroughPreroll(player, prerollSrc) {
-    let playRequested = false;
+export function keepEarlyPlayThroughPreroll(player, prerollSrc, onPlayFailed = console.error) {
+    let intent = null;
+    let stopped = false;
     const onPlay = () => {
-        playRequested = true;
+        if (player.currentSrc() !== prerollSrc) {
+            intent = 'play';
+        }
+    };
+    const onPause = () => {
+        if (intent === 'play' && player.currentSrc() !== prerollSrc) {
+            intent = 'pause';
+        }
     };
     const onLoadStart = () => {
         if (player.currentSrc() !== prerollSrc) {
             return;
         }
 
-        stop();
+        detach();
 
-        if (playRequested) {
-            // Video.js reports media errors through its own error event, and vroll handles a failed Creative.
-            Promise.resolve(player.play()).catch(() => {});
+        if (intent === 'play') {
+            Promise.resolve(player.play()).catch((error) => {
+                if (!stopped && error?.name !== 'AbortError' && !player.error()) {
+                    onPlayFailed('The opening Creative could not start. Press Play to try again.');
+                }
+            });
+        } else if (intent === 'pause') {
+            // Let any vroll play queued for this loadstart (on mobile) reach the tech before cancelling it.
+            queueMicrotask(() => {
+                if (!stopped && player.currentSrc() === prerollSrc) {
+                    player.pause();
+                }
+            });
         }
     };
-    const stop = () => {
+    const detach = () => {
         player.off('play', onPlay);
+        player.off('pause', onPause);
         player.off('loadstart', onLoadStart);
     };
 
     player.on('play', onPlay);
+    player.on('pause', onPause);
     player.on('loadstart', onLoadStart);
 
-    return { stop };
+    return {
+        stop() {
+            stopped = true;
+            detach();
+        },
+    };
 }
 
 /**
@@ -264,8 +289,27 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         'Skip Ad in %%TIME%%': 'Skip in %%TIME%%',
     });
     const creatives = vrollCreatives(schedule.breaks, { skipAfterSeconds });
-    const preroll = creatives.find((creative) => Number(creative.offset) === 0);
-    const earlyPlay = preroll ? keepEarlyPlayThroughPreroll(player, preroll.src) : null;
+    const showPlaybackFailure = (message) => {
+        if (!(status instanceof HTMLElement)) {
+            console.error(message);
+
+            return;
+        }
+
+        status.textContent = message;
+        status.hidden = false;
+        player.one('playing', () => {
+            if (status.textContent === message) {
+                status.textContent = '';
+                status.hidden = true;
+            }
+        });
+    };
+    // vroll sorts by time and uses the integer part of the earliest offset to detect a preroll.
+    const [first] = [...creatives].sort((a, b) => Number(a.offset) - Number(b.offset));
+    const earlyPlay = first && Number.parseInt(first.offset, 10) === 0
+        ? keepEarlyPlayThroughPreroll(player, first.src, showPlaybackFailure)
+        : null;
 
     player.on('vroll', (_event, data) => onEvent(data.event, data.id));
     player.vroll(creatives);
@@ -274,16 +318,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
         pauseCreative = initializePauseCreative(player, overlay, {
             delaySeconds: pauseDelaySeconds,
             onCountdown,
-            onResumeFailed: (message) => {
-                if (!(status instanceof HTMLElement)) {
-                    console.error(message);
-
-                    return;
-                }
-
-                status.textContent = message;
-                status.hidden = false;
-            },
+            onResumeFailed: showPlaybackFailure,
             onShow: () => {
                 pauseCreativeSeen = true;
                 onEvent('pauseCreativeShown', schedule.pause_creative.key);

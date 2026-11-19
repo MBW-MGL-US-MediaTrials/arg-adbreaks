@@ -92,6 +92,7 @@ export function initializeNuevoPlayer(root) {
 
     try {
         player = window.videojs(video, {
+            // The templates omit native controls so Play cannot race the source reset above.
             controls: true,
             fluid: true,
             html5: streamingOptions({ isAppleNativeHls }),

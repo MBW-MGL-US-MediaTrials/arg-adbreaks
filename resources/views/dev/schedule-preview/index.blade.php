@@ -116,7 +116,7 @@
                     <div data-nuevo-player class="bg-black">
                         <p data-player-error class="m-3 rounded border border-caution/60 bg-graphite-900 px-4 py-3 text-sm text-caution" role="alert" hidden></p>
                         <div class="mx-auto w-full max-w-[max(32rem,calc((100dvh-34rem)*16/9))]">
-                            <video id="preview-player" class="video-js vjs-fluid w-full" controls preload="metadata" playsinline aria-label="Play {{ $selectedContent->title }}">
+                            <video id="preview-player" class="video-js vjs-fluid w-full" preload="metadata" playsinline aria-label="Play {{ $selectedContent->title }}">
                                 @foreach ($schedule->contentSources as $source)
                                     <source src="{{ $source['src'] }}" type="{{ $source['type'] }}">
                                 @endforeach
