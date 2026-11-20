@@ -335,7 +335,7 @@ export function playCreativeSchedule(root, player, { skipAfterSeconds = null, pa
     const schedule = JSON.parse(scheduleElement.textContent);
 
     window.videojs.addLanguage(player.language(), {
-        Advertisement: 'Creative',
+        Advertisement: 'Ad',
         'Skip Ad': 'Skip',
         'Skip Ad in %%TIME%%': 'Skip in %%TIME%%',
     });
