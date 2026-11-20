@@ -130,7 +130,7 @@
 
                     {{-- Moved inside the player by creative-schedule.js. Placeholder copy and look until the research team decides (#42). --}}
                     <div data-pause-prompt hidden class="pointer-events-none absolute inset-x-0 top-[8%] z-[1] flex justify-center px-4">
-                        <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Reminder: <em>Please press pause</em> and take a quick break before continuing.<</p>
+                        <p class="rounded bg-black px-5 py-3 text-center text-lg font-medium text-white">Reminder: <b>Please press pause</b> and take a quick break before continuing.</p>
                     </div>
 
                     <div class="border-t border-graphite-700 bg-graphite-950 px-4 pt-2.5 pb-3" aria-label="Program timeline" role="group">
