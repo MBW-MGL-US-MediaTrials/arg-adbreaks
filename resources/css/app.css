@@ -21,6 +21,8 @@
     --color-caution: oklch(0.82 0.14 75);
     /* Label colour reserved for Creative break positions. */
     --color-break: oklch(0.76 0.15 340);
+    /* Netflix brand red, used for the participant pause prompt. */
+    --color-netflix-red: rgb(229 9 20);
 }
 
 @layer base {

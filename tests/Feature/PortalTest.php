@@ -92,7 +92,8 @@ class PortalTest extends TestCase
         $this->get('/admin')
             ->assertOk()
             ->assertSee('href="'.route('home').'"', false)
-            ->assertSee('Planned');
+            ->assertSee('Planned')
+            ->assertDontSeeText('Live production');
     }
 
     public function test_the_respondent_journey_shows_the_survey_round_trip_and_links_to_api_testing(): void
@@ -131,8 +132,14 @@ class PortalTest extends TestCase
         $this->app->instance('env', 'production');
 
         $this->get('/')->assertNotFound();
-        $this->get('/admin')->assertNotFound();
         $this->get('/respondent')->assertNotFound();
+    }
+
+    public function test_staging_still_does_not_expose_admin(): void
+    {
+        $this->app->instance('env', 'staging');
+
+        $this->get('/admin')->assertNotFound();
     }
 
     public function test_production_reports_the_checked_out_release_tag(): void

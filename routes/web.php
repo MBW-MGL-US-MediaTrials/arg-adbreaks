@@ -23,14 +23,18 @@ use App\Http\Controllers\Respondent\WatchController;
 use App\Http\Controllers\StudyImageController;
 use App\Http\Controllers\VersionController;
 use App\Http\Middleware\RequireLocalEnvironment;
+use App\Http\Middleware\RequireStaffAccess;
 use App\Support\StudyImage;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(RequireLocalEnvironment::class)->group(function (): void {
     Route::get('/', PortalController::class)->name('home');
-    Route::view('/admin', 'portal.admin')->name('admin.index');
     Route::view('/respondent', 'portal.respondent')->name('respondent.index');
 });
+
+Route::view('/admin', 'portal.admin')
+    ->middleware(RequireStaffAccess::class.':local')
+    ->name('admin.index');
 
 Route::get('/version', VersionController::class)->name('version');
 
@@ -50,6 +54,7 @@ Route::prefix('experience')->name('respondent.')->group(function (): void {
 
 Route::prefix('dev')
     ->name('dev.')
+    ->middleware(RequireStaffAccess::class)
     ->group(function (): void {
         Route::get('/', [ExperienceDefaultsController::class, 'index'])->name('index');
         Route::patch('/experience-defaults', [ExperienceDefaultsController::class, 'update'])->name('experience-defaults.update');

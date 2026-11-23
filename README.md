@@ -37,17 +37,19 @@ Respondent flowchart reads top to bottom: store the assignment, open the
 experience, return to the survey, and retrieve results. Each step shows its
 primary endpoint; open a step for details and links into Dev's API testing tool.
 
-The three portal pages (`/`, `/admin`, and the `/respondent` overview) return
-404 outside `local`. Before enabling `/` and `/admin` in production, protect
-both with a staff password and show Dev as unavailable without linking to it.
-Panelists still begin at the survey-provided playback URL, and the survey API
-and live respondent routes are not part of this staff access rule.
+The portal at `/` and the `/respondent` overview remain local-only. The survey
+API and live respondent routes are unchanged.
 
-`/dev` has no sign-in: the tools are for local development machines. All
-`/dev` requests return 404 when Laravel's resolved environment is `production`
-(`APP_ENV=production`), including when routes are cached. Open `/dev` at the
-configured `APP_URL`. Non-production environments are not authenticated:
-add access control before exposing one beyond a local machine.
+With `APP_ENV=production`, open `/dev` or `/admin` directly over HTTPS. The
+browser prompts for the [seeded administrator](#bootstrap-administrator-account)
+username and password. The same gate covers Dev pages, background requests,
+and writes. Both areas show an amber **Live production** warning after sign-in.
+Serve production over HTTPS only and make sure the web server forwards the
+`Authorization` header to PHP.
+
+Local access remains password-free. In other non-production environments
+`/admin` stays unavailable, and `/dev` remains unauthenticated. Add access
+control before exposing a non-production deployment beyond a local machine.
 
 ### Study images and Vite
 
@@ -272,15 +274,17 @@ npm run build
 
 ### Bootstrap administrator account
 
-The default seeder creates an administrator account for later use. Set
-`DEV_ADMIN_PASSWORD` in the ignored local `.env`, then run:
+The default seeder creates the administrator account used for production staff
+access. Set `DEV_ADMIN_PASSWORD` in the environment, then run:
 
 ```sh
 php artisan migrate --seed
 ```
 
 The default username is `admin`, configurable with `DEV_ADMIN_USERNAME`;
-`DEV_ADMIN_EMAIL` sets the account's email.
+`DEV_ADMIN_EMAIL` sets the account's email. On production, keep
+`DEV_ADMIN_USERNAME` set to the seeded account's username. Sign-in checks
+the stored password hash, not the bootstrap environment variable.
 
 The seeder hashes the password and creates the account only if its username
 does not exist. Re-seeding never resets an existing account's password. Missing
