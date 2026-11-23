@@ -2,7 +2,7 @@
 
 @php
     $availableTools = collect(config('dev.tools'))->filter(fn (array $tool): bool => filled($tool['route']));
-    $environment = app()->environment();
+    $isProduction = app()->isProduction();
 @endphp
 
 <!DOCTYPE html>
@@ -27,7 +27,11 @@
             class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-20 focus:rounded focus:bg-playhead focus:px-3 focus:py-1.5 focus:text-sm focus:font-medium focus:text-graphite-950"
         >Skip to content</a>
 
-        <header class="sticky top-0 z-10 border-t-2 border-b border-t-playhead border-b-playhead/35 bg-[color-mix(in_oklab,var(--color-graphite-900),var(--color-playhead)_15%)]">
+        <header @class([
+            'sticky top-0 z-10 border-t-2 border-b',
+            'border-t-caution border-b-caution/50 bg-[color-mix(in_oklab,var(--color-graphite-900),var(--color-caution)_20%)]' => $isProduction,
+            'border-t-playhead border-b-playhead/35 bg-[color-mix(in_oklab,var(--color-graphite-900),var(--color-playhead)_15%)]' => ! $isProduction,
+        ])>
             <div class="flex min-h-12 flex-wrap items-stretch gap-x-6 px-4 sm:px-6">
                 <div class="flex min-h-12 shrink-0 items-center gap-3 text-sm font-semibold">
                     @if (app()->isLocal())
@@ -66,14 +70,11 @@
                 @endif
 
                 <div class="ml-auto flex items-center gap-4 text-sm text-graphite-400">
-                    <span
-                        @class([
-                            'rounded border px-1.5 py-0.5 text-xs font-medium',
-                            'border-caution/60 text-caution' => $environment === 'production',
-                            'border-graphite-700 text-graphite-400' => $environment !== 'production',
-                        ])
-                        title="Application environment"
-                    >{{ $environment }}</span>
+                    @if ($isProduction)
+                        <x-portal.production-warning />
+                    @else
+                        <span class="rounded border border-graphite-700 px-1.5 py-0.5 text-xs font-medium text-graphite-400" title="Application environment">{{ app()->environment() }}</span>
+                    @endif
                 </div>
             </div>
         </header>
