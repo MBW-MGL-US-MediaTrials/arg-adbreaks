@@ -18,6 +18,56 @@ Open http://localhost:8000. The setup command installs dependencies, creates
 the local `.env`, generates the application key, runs migrations, and builds
 the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
+SQLite connections use WAL journaling, a 5-second busy timeout,
+and `IMMEDIATE` transactions so concurrent participant writes can wait for
+the lock. `synchronous=FULL` keeps acknowledged commits durable across OS
+crashes and power loss. In WAL mode, `NORMAL` can lose recent acknowledged
+writes; the participant browser will not resend them.
+Override them with `DB_JOURNAL_MODE`, `DB_BUSY_TIMEOUT`, `DB_SYNCHRONOUS` and
+`DB_TRANSACTION_MODE`.
+
+For maintenance, run this from the deployed application directory with the
+same environment and config cache as the application. It resolves the
+effective SQLite path (including `DB_DATABASE` or `DB_URL`) without opening
+the database. It stops if the configured source is not an existing file:
+
+```sh
+db_path=$(php artisan tinker --no-interaction --execute '
+    $connection = DB::connection();
+    if ($connection->getDriverName() !== "sqlite") {
+        throw new RuntimeException("The default connection is not SQLite.");
+    }
+    $path = realpath($connection->getDatabaseName());
+    if ($path === false || ! is_file($path)) {
+        throw new RuntimeException("The configured SQLite file does not exist.");
+    }
+    echo $path;
+')
+```
+
+To convert an existing database before deploying this change, run the
+following while traffic is quiet. Confirm it prints `wal`:
+
+```sh
+test -f "$db_path" &&
+    sqlite3 -bail -cmd '.timeout 10000' "$db_path" 'PRAGMA journal_mode=WAL;'
+```
+
+To back up a WAL database, use SQLite's backup command rather than copying
+the main file alone, which can miss recent writes. The example creates a
+new private backup directory; move the verified backup to protected storage:
+
+```sh
+test -f "$db_path" &&
+    backup_dir=$(mktemp -d) &&
+    sqlite3 -bail -readonly -cmd '.timeout 10000' "$db_path" \
+        ".backup '$backup_dir/study.sqlite'" &&
+    sqlite3 -bail -readonly "$backup_dir/study.sqlite" \
+        "PRAGMA quick_check; SELECT name FROM sqlite_schema WHERE name = 'playback_events';"
+```
+
+Confirm the backup check prints `ok` and `playback_events`.
+
 ### Development-team access
 
 With `APP_ENV=local`, `/` is the study portal. It links to `/dev`, the
