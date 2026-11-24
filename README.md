@@ -63,7 +63,7 @@ test -f "$db_path" &&
     sqlite3 -bail -readonly -cmd '.timeout 10000' "$db_path" \
         ".backup '$backup_dir/study.sqlite'" &&
     sqlite3 -bail -readonly "$backup_dir/study.sqlite" \
-        'PRAGMA quick_check; SELECT name FROM sqlite_schema WHERE name = "playback_events";'
+        "PRAGMA quick_check; SELECT name FROM sqlite_schema WHERE name = 'playback_events';"
 ```
 
 Confirm the backup check prints `ok` and `playback_events`.
