@@ -51,6 +51,7 @@ set the old record's status to `Superseded`, linking to the replacement.
 | [DEC-20261118T193700Z-pine-doorway](DEC-20261118T193700Z-pine-doorway.md) | Control and standard pause Creatives | Proposed | 2026-11-18 |
 | [DEC-20261118T201044Z-basalt-pavilion](DEC-20261118T201044Z-basalt-pavilion.md) | Serve new study images before the next Vite build | Proposed | 2026-11-18 |
 | [DEC-20261118T224331Z-quartz-dome](DEC-20261118T224331Z-quartz-dome.md) | Stream HLS through Video.js outside Apple browsers | Proposed | 2026-11-18 |
+| [DEC-20261124T154610Z-iron-staircase](DEC-20261124T154610Z-iron-staircase.md) | Use Redis for sessions and cache | Accepted | 2026-11-24 |
 
 Existing numbered records keep their filenames. Two
 parallel branches independently recorded `0010`; use the full title or file link
