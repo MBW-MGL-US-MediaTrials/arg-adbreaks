@@ -18,6 +18,21 @@ Open http://localhost:8000. The setup command installs dependencies, creates
 the local `.env`, generates the application key, runs migrations, and builds
 the frontend assets. Keep `.env` and the local SQLite database out of Git.
 
+SQLite connections use WAL journaling, a 5-second busy timeout,
+`synchronous=NORMAL` and `IMMEDIATE` transactions so concurrent participant
+writes wait for the lock instead of failing with "database is locked".
+Override them with `DB_JOURNAL_MODE`, `DB_BUSY_TIMEOUT`, `DB_SYNCHRONOUS` and
+`DB_TRANSACTION_MODE`. When deploying this to an existing database, convert it
+once first, while traffic is quiet:
+
+```sh
+sqlite3 -cmd ".timeout 10000" database/database.sqlite "PRAGMA journal_mode=WAL;"
+```
+
+The command prints `wal` on success. In WAL mode, recent writes can sit in
+`database.sqlite-wal`, so back up with `sqlite3 database/database.sqlite
+".backup <file>"` rather than copying the database file alone.
+
 ### Development-team access
 
 With `APP_ENV=local`, `/` is the study portal. It links to `/dev`, the
