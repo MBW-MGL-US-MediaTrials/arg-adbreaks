@@ -403,6 +403,13 @@ returns a nonzero exit status and leaves renewal due for the next hour; monitor
 command failures. Use a persistent cache store (for example, `database`) to
 preserve the cadence across invocations.
 
+Each output line starts with a UTC timestamp. A renewal lists every video it
+checked as refreshed (with the new HLS/MP4 expiry), skipped (Vimeo has no
+playable links yet, for example while transcoding) or failed (existing links
+kept), then a summary. A skipped hour states when renewal is next due. Append
+the output to a log file to keep this history, for example
+`>> storage/logs/playback-refresh.log 2>&1`.
+
 Scheduled runs renew missing links and look 14 hours ahead (the 12-hour
 interval plus two hours of buffer). After upgrading an existing deployment,
 run `php artisan media:refresh-playback` once after migrations to check the

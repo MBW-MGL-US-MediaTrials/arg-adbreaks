@@ -29,7 +29,8 @@ class RefreshVimeoPlaybackCommandTest extends TestCase
         $unknown->save();
         $fresh = $this->source(300, now()->addHours(3));
         $recentUnknown = $this->source(350, null);
-        $missingSource = MediaAsset::factory()->create(['vimeo_video_id' => 400]);
+        $missingSource = MediaAsset::factory()->create(['vimeo_video_id' => 400, 'title' => 'First Look']);
+        MediaAsset::factory()->create(['vimeo_video_id' => 450, 'title' => 'Still Encoding']);
         MediaAsset::factory()->create(['vimeo_video_id' => 500, 'is_missing_from_vimeo' => true]);
         Http::preventStrayRequests();
         Http::fake([
@@ -40,13 +41,19 @@ class RefreshVimeoPlaybackCommandTest extends TestCase
                 ]],
                 ['uri' => '/videos/200', 'play' => ['hls' => ['link' => $unknown->url]]],
                 ['uri' => '/videos/400', 'play' => ['hls' => ['link' => 'https://player.vimeo.com/first.m3u8']]],
+                ['uri' => '/videos/450', 'status' => 'transcoding'],
             ]]),
         ]);
 
-        $this->artisan('media:refresh-playback')->expectsOutput('Refreshed playback links for 3 Vimeo videos.')->assertSuccessful();
+        $this->artisan('media:refresh-playback')
+            ->expectsOutputToContain('": HLS expires 2026-11-19 16:00:00 UTC, MP4 expires 2026-11-19 17:00:00 UTC.')
+            ->expectsOutput('[2026-11-18 16:00:00 UTC] Refreshed 400 "First Look": HLS expiry not reported.')
+            ->expectsOutput('[2026-11-18 16:00:00 UTC] Skipped 450 "Still Encoding": no playable links yet (Vimeo status: transcoding).')
+            ->expectsOutput('[2026-11-18 16:00:00 UTC] Refreshed playback links for 3 Vimeo videos (1 skipped).')
+            ->assertSuccessful();
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'uris=%2Fvideos%2F100%2C%2Fvideos%2F200%2C%2Fvideos%2F400&'));
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'uris=%2Fvideos%2F100%2C%2Fvideos%2F200%2C%2Fvideos%2F400%2C%2Fvideos%2F450&'));
         $this->assertSame('https://player.vimeo.com/new.m3u8', $nearExpiry->fresh()->url);
         $this->assertSame('2026-11-19 16:00:00', $nearExpiry->fresh()->expires_at->toDateTimeString());
         $this->assertDatabaseHas('media_sources', ['source_key' => 'mp4', 'expires_at' => '2026-11-19 17:00:00']);
@@ -93,18 +100,18 @@ class RefreshVimeoPlaybackCommandTest extends TestCase
             ]]]]]);
 
         $this->artisan('media:refresh-playback', ['--scheduled' => true])
-            ->expectsOutput('Refreshed playback links for 1 Vimeo videos.')->assertSuccessful();
+            ->expectsOutput('[2026-11-18 16:00:20 UTC] Refreshed playback links for 1 Vimeo videos (0 skipped).')->assertSuccessful();
 
         $this->travelTo(now()->setDate(2026, 11, 19)->setTime(3, 0));
         $this->artisan('media:refresh-playback', ['--scheduled' => true])
-            ->expectsOutput('Playback renewal is not due.')->assertSuccessful();
+            ->expectsOutput('[2026-11-19 03:00:00 UTC] Playback renewal is not due until 2026-11-19 04:00:00 UTC.')->assertSuccessful();
 
         Http::assertSentCount(1);
         $this->assertSame('https://player.vimeo.com/first-renewal.m3u8', $source->fresh()->url);
 
         $this->travel(1)->hour();
         $this->artisan('media:refresh-playback', ['--scheduled' => true])
-            ->expectsOutput('Refreshed playback links for 1 Vimeo videos.')->assertSuccessful();
+            ->expectsOutput('[2026-11-19 04:00:00 UTC] Refreshed playback links for 1 Vimeo videos (0 skipped).')->assertSuccessful();
 
         Http::assertSentCount(2);
         $this->assertSame('https://player.vimeo.com/second-renewal.m3u8', $source->fresh()->url);
@@ -124,14 +131,17 @@ class RefreshVimeoPlaybackCommandTest extends TestCase
                 'link_expiration_time' => '2026-11-19T18:00:00Z',
             ]]]]]);
         $kernel = $this->app->make(Kernel::class);
+        $output = new BufferedOutput;
         $run = fn (): int => $kernel->handle(
             new ArrayInput(['command' => 'media:refresh-playback', '--scheduled' => true]),
-            new BufferedOutput,
+            $output,
         );
 
         $this->assertSame(1, $run());
+        $this->assertStringContainsString('[2026-11-18 16:00:00 UTC] Playback renewal failed after 0 refreshed, 0 skipped, 0 failed:', $output->fetch());
         $this->travel(1)->hour();
         $this->assertSame(1, $run());
+        $this->assertStringContainsString('[2026-11-18 17:00:00 UTC] Failed 100 "', $output->fetch());
         $this->assertSame($source->url, $source->fresh()->url);
 
         $this->travel(1)->hour();
