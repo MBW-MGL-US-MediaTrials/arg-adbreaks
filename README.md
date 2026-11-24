@@ -5,7 +5,9 @@ This repo holds the laravel application for working with the media files and ser
 
 The application uses Laravel 13 with SQLite by default. Install PHP 8.5 or
 newer (the minimum in `composer.json`), Composer, and a Node.js version
-supported by Vite 8 (20.19+ or 22.12+).
+supported by Vite 8 (20.19+ or 22.12+). The example environment uses Redis
+for sessions and cache; start a local Redis service and enable the PhpRedis
+extension. SQLite still stores study data and queued jobs.
 
 From the repository root:
 
@@ -17,6 +19,31 @@ composer run dev
 Open http://localhost:8000. The setup command installs dependencies, creates
 the local `.env`, generates the application key, runs migrations, and builds
 the frontend assets. Keep `.env` and the local SQLite database out of Git.
+
+For local development without Redis, set `SESSION_DRIVER=database` and
+`CACHE_STORE=database` in `.env`. Existing deployments keep their current
+settings until their environment is updated.
+
+### Redis on a shared server
+
+Use a private, authenticated Redis instance with persistence enabled for
+sessions. Assign each deployment its own pair of Redis databases via
+`REDIS_DB` (sessions) and `REDIS_CACHE_DB` (cache). Laravel's `cache:clear`
+flushes the entire cache database, regardless of key prefixes. Don't share
+that database with any other deployment or with sessions. Don't use
+`cache:clear --locks` when cache locks share the session database.
+
+To move a live study, pause new traffic and let in-flight requests finish
+before copying unexpired sessions. Preserve each session ID, payload and
+remaining lifetime, and keep the application key and session-cookie settings
+unchanged. Changing `SESSION_DRIVER` alone does not migrate sessions.
+Switch `SESSION_DRIVER` and `CACHE_STORE` to `redis`, rebuild the config
+cache, and verify that an existing session and playback-event save still
+work before resuming traffic. Changing cache stores also resets cached
+state, including the scheduled Vimeo renewal marker; the next hourly
+invocation can therefore run a renewal.
+
+### SQLite
 
 SQLite connections use WAL journaling, a 5-second busy timeout,
 and `IMMEDIATE` transactions so concurrent participant writes can wait for
@@ -450,8 +477,8 @@ example, in the app user's crontab (substitute the actual paths):
 No every-minute Laravel scheduler or queue worker is required. After success,
 the next 11 hourly invocations skip renewal without calling Vimeo. A failure
 returns a nonzero exit status and leaves renewal due for the next hour; monitor
-command failures. Use a persistent cache store (for example, `database`) to
-preserve the cadence across invocations.
+command failures. Use a persistent cache store (for example, `redis` or
+`database`) to preserve the cadence across invocations.
 
 Each output line starts with a UTC timestamp. A renewal lists every video it
 checked as refreshed (with the new HLS/MP4 expiry), skipped (Vimeo has no
