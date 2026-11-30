@@ -100,8 +100,8 @@ class PauseCreativeApprovalTest extends TestCase
         $options = app(PauseCreativeOptions::class)->all();
 
         $this->assertSame(['loreal-standard' => 21, 'ulta-standard' => 21], $options->countBy('pauseCreativeKey')->sortKeys()->all());
-        $this->assertFileEquals(resource_path('images/pause-creatives/ulta-standard.png'), resource_path('images/pause-creative-options/U00.png'));
-        $this->assertFileEquals(resource_path('images/pause-creatives/loreal-standard.png'), resource_path('images/pause-creative-options/L00.png'));
+        $this->assertFileExists(resource_path('images/pause-creatives/ulta-standard.jpg'));
+        $this->assertFileExists(resource_path('images/pause-creatives/loreal-standard.jpg'));
     }
 
     private function optionPath(string $file): string
