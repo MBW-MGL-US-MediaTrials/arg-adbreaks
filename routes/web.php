@@ -27,8 +27,9 @@ use App\Http\Middleware\RequireStaffAccess;
 use App\Support\StudyImage;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', PortalController::class)->name('home');
+
 Route::middleware(RequireLocalEnvironment::class)->group(function (): void {
-    Route::get('/', PortalController::class)->name('home');
     Route::view('/respondent', 'portal.respondent')->name('respondent.index');
 });
 

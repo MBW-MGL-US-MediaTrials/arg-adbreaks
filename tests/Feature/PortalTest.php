@@ -123,7 +123,7 @@ class PortalTest extends TestCase
 
     #[TestWith([false])]
     #[TestWith([true])]
-    public function test_production_hides_the_local_landing_pages(bool $compiled): void
+    public function test_production_shows_a_public_landing_page_and_hides_the_local_portal(bool $compiled): void
     {
         if ($compiled) {
             Route::setCompiledRoutes(Route::getRoutes()->compile());
@@ -131,7 +131,10 @@ class PortalTest extends TestCase
 
         $this->app->instance('env', 'production');
 
-        $this->get('/')->assertNotFound();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Staff sign-in')
+            ->assertDontSee('Respondent');
         $this->get('/respondent')->assertNotFound();
     }
 

@@ -97,7 +97,8 @@ Confirm the backup check prints `ok` and `playback_events`.
 
 ### Development-team access
 
-With `APP_ENV=local`, `/` is the study portal. It links to `/dev`, the
+With `APP_ENV=local`, `/` is the study portal; in other environments it is a
+short public landing page with a staff sign-in link. The portal links to `/dev`, the
 planned `/admin` area, and a `/respondent` overview for staff. To add a Dev
 tool to the portal, Dev overview, and Dev header, register its named route in
 `config/dev.php`; there's no homepage template to update.
